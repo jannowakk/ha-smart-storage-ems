@@ -1,153 +1,286 @@
-# Szybki Start: Jak Uruchomić Home Assistant OS na Windowsie w 10 Minut
+# Kompletny Poradnik Krok po Kroku: Instalacja Home Assistant i Smart Storage EMS (dla początkujących)
 
-Praktyczny przewodnik krok po kroku dla każdego, kto chce bezpłatnie i bez ryzyka przetestować Home Assistant na swoim domowym komputerze lub laptopie z systemem Windows 10/11.
-
----
-
-## Dlaczego ta metoda jest najlepsza na start?
-
-Wielu użytkowników odkłada rozpoczęcie przygody z Home Assistant, uważając, że wymaga to natychmiastowego zakupu minikomputera (np. Raspberry Pi lub terminala) i zaawansowanej wiedzy z zakresu Linuksa. 
-
-Zastosowanie darmowego programu **VirtualBox** oraz oficjalnego dysku **Home Assistant OS (HAOS)** pozwala postawić kompletne, w pełni funkcjonalne środowisko w kilkanaście minut na Twoim obecnym komputerze:
-
-- **100% Darmowe i bezpieczne:** Nie wydajesz ani grosza i nie ingerujesz w pliki swojego systemu Windows.
-- **Pełny Home Assistant OS (HAOS):** Otrzymujesz oficjalny system z pełnym Sklepem z dodatkami (Add-ons), obsługą HACS, wbudowanym systemem kopii zapasowych oraz automatycznymi aktualizacjami.
-- **Widoczność w domowej sieci LAN (Karta zmostkowana):** Wirtualny Home Assistant otrzymuje własny, niezależny adres IP z Twojego domowego routera (dokładnie tak, jakby był osobnym fizycznym urządzeniem wpiętym kablem). Dzięki temu natychmiast wykrywa w sieci domowej falowniki PV, magazyny energii, liczniki, pompy ciepła i dongle ESPHome.
-- **Banalna migracja w przyszłości:** Gdy po kilku tygodniach testów zdecydujesz się przenieść system na dedykowany minikomputer, wystarczy pobrać jeden plik kopii zapasowej (*Kopia zapasowa / Backup*) i wgrać go na nowy sprzęt.
+Praktyczny, bogato ilustrowany przewodnik dla każdego właściciela falownika i magazynu energii, który chce bezpłatnie i bez ryzyka uruchomić Home Assistant na swoim komputerze, a następnie zainstalować najnowszą wersję integracji **Smart Storage EMS**.
 
 ---
 
-## Wymagania wstępne
-
-1. Komputer z systemem **Windows 10 lub Windows 11** (dowolna edycja: Home lub Pro).
-2. Minimum **4 GB pamięci RAM** (zalecane 8 GB lub więcej, aby przeznaczyć 2–4 GB dla HA).
-3. Około **15–20 GB wolnego miejsca** na dysku SSD.
-4. **Włączona wirtualizacja sprzętowa w procesorze (VT-x / AMD-V):** W większości nowoczesnych komputerów jest włączona fabrycznie. Możesz to sprawdzić w Menadżerze Zadań Windows (*Wydajność -> Procesor -> Wirtualizacja: Włączona*).
-
----
-
-## Instrukcja Krok po Kroku
-
-### Krok 1: Pobranie niezbędnych plików
-
-1. **Pobierz i zainstaluj Oracle VM VirtualBox:**
-   - Wejdź na oficjalną stronę: [https://www.virtualbox.org/wiki/Downloads](https://www.virtualbox.org/wiki/Downloads)
-   - Pobierz wersję dla **Windows hosts** i zainstaluj ją ze standardowymi opcjami.
-2. **Pobierz oficjalny wirtualny dysk Home Assistant OS:**
-   - Wejdź na oficjalną stronę pobierania: [https://www.home-assistant.io/installation/windows](https://www.home-assistant.io/installation/windows)
-   - W sekcji instalacji wirtualnej kliknij odnośnik do pobrania obrazu **VirtualBox (.vdi)** (zostanie pobrany spakowany plik, np. `haos_ova-XX.X.vdi.zip`).
-3. **Rozpakuj dysk:**
-   - Rozpakuj pobrany plik `.zip` do stałego, bezpiecznego folderu na dysku, np.:
-     ```text
-     C:\HomeAssistant\haos_ova-XX.X.vdi
-     ```
+## Spis Treści
+1. [Dlaczego warto zacząć od testu na własnym komputerze?](#1-dlaczego-warto-zacząć-od-testu-na-własnym-komputerze)
+2. [Część I: Przygotowanie plików (Dwa darmowe pobrania)](#część-i-przygotowanie-plików)
+3. [Część II: Konfiguracja Maszyny Wirtualnej w VirtualBox](#część-ii-konfiguracja-maszyny-wirtualnej-w-virtualbox)
+4. [Część III: Pierwsze Uruchomienie i Logowanie do Home Assistant](#część-iii-pierwsze-uruchomienie-i-logowanie-do-home-assistant)
+5. [Część IV: Instalacja integracji Smart Storage EMS (Wersja Beta) przez HACS](#część-iv-instalacja-integracji-smart-storage-ems-wersja-beta-przez-hacs)
+6. [Część V: Pierwsze uruchomienie Kreatora Falownika](#część-v-pierwsze-uruchomienie-kreatora-falownika)
+7. [Część VI: Bezpieczne testy „na sucho” i kolejny krok](#część-vi-bezpieczne-testy-na-sucho-i-kolejny-krok)
 
 ---
 
-### Krok 2: Utworzenie Maszyny Wirtualnej w VirtualBox
+## 1. Dlaczego warto zacząć od testu na własnym komputerze?
 
-1. Uruchom program **Oracle VM VirtualBox**.
-2. Kliknij niebieską ikonę **Nowa (New)** na górnym pasku.
-3. Wypełnij formularz podstawowy:
-   - **Nazwa:** `Home Assistant`
-   - **Folder maszyny:** Domyślny lub Twój dedykowany folder.
-   - **Obraz ISO:** Pozostaw puste (*Brak zaznaczenia*).
-   - **Typ:** `Linux`
-   - **Wersja:** `Other Linux (64-bit)`
-4. Kliknij **Dalej (Next)**.
-5. **Konfiguracja sprzętowa (RAM, procesor i EFI):**
-   - **Pamięć podstawowa (RAM):** Ustaw minimum `2048 MB` (zalecane `4096 MB`, jeśli dysponujesz 8–16 GB RAM w komputerze).
-   - **Procesory (CPU):** Przydziel `2 procesory` (2 vCPU).
-   - **Włącz EFI:** W VirtualBox 7.x na tym samym ekranie pod suwakiem procesorów znajduje się pole wyboru **Włącz EFI (tylko specjalne systemy operacyjne)** *(ang. Enable EFI (special OSes only))* – **zaznacz je już tutaj!**
-   - Kliknij **Dalej (Next)**.
-6. **Wybór dysku twardego:**
-   - Zaznacz opcję: **Użyj istniejącego pliku wirtualnego dysku twardego**.
-   - Kliknij małą ikonę folderu ze strzałką obok listy rozwijanej, kliknij **Dodaj (Add)** i wskaż rozpakowany w Kroku 1 plik `haos_ova-XX.X.vdi`.
-   - Zaznacz dodany dysk na liście i kliknij **Wybierz (Choose)**.
-7. Kliknij **Dalej (Next)**, sprawdź podsumowanie i kliknij **Zakończ (Finish)**.
+Wielu właścicieli instalacji fotowoltaicznych i magazynów energii odkłada wdrożenie Home Assistanta z obawy przed skomplikowaną konfiguracją Linuksa lub koniecznością zakupu w ciemno dodatkowego sprzętu (terminala czy minikomputera).
+
+Dzięki darmowemu programowi **VirtualBox** możesz postawić oficjalny system **Home Assistant OS (HAOS)** na swoim domowym laptopie lub komputerze stacjonarnym w 15 minut:
+* **0 zł wydatków na start** – korzystasz wyłącznie z darmowego, oficjalnego oprogramowania.
+* **100% bezpieczeństwa** – system działa w odizolowanym wirtualnym środowisku, nie modyfikując plików Twojego Windowsa czy macOS.
+* **Pełna widoczność urządzeń domowych** – zmostkowana karta sieciowa sprawia, że Home Assistant otrzymuje własny adres IP w Twojej sieci domowej i od razu widzi Twój falownik, licznik energii czy dongle ESPHome.
+* **Banalna migracja w przyszłości** – gdy przekonasz się do systemu, całą konfigurację przeniesiesz jednym plikiem kopii zapasowej (*Backup*) na stały terminal pracujący całą dobę.
 
 ---
 
-### Krok 3: Dwa Krytyczne Ustawienia (Nie pomijaj!)
+## Część I: Przygotowanie plików
 
-Przed kliknięciem przycisku **Uruchom** musisz sprawdzić dwa kluczowe parametry w konfiguracji maszyny. Bez nich Home Assistant OS nie wystartuje lub nie połączy się z urządzeniami w Twojej sieci domowej.
+Zanim przejdziesz do tworzenia maszyny, pobierz na swój dysk dwa darmowe pliki:
 
-Zaznacz maszynę `Home Assistant` na liście po lewej stronie i kliknij żółtą ikonę **Ustawienia (Settings)** u góry:
-
-1. **Włączenie obsługi EFI (Bezwzględny wymóg HAOS):**
-   - Wejdź w zakładkę: **System -> Płyta główna (Motherboard)**.
-   - Upewnij się, że zaznaczona jest opcja: **Włącz EFI (tylko specjalne systemy operacyjne)** *(ang. Enable EFI (special OSes only))*.
-   - *Dlaczego to konieczne?* Dysk Home Assistant OS posiada tablicę partycji GPT oraz nowoczesny bootloader UEFI. Jeśli ta opcja jest wyłączona, tradycyjny BIOS maszyny wirtualnej nie rozpozna dysku i wyświetli błąd: `FATAL: No bootable medium found! System halted`.
-2. **Karta sieciowa zmostkowana (Wymóg komunikacji w sieci LAN):**
-   - Wejdź w zakładkę: **Sieć -> Karta 1 (Network -> Adapter 1)**.
-   - Upewnij się, że opcja *Włącz kartę sieciową* jest zaznaczona.
-   - Zmień pole **Podłączona do:** *(Attached to:)* z domyślnego `NAT` na **Karta sieciowa zmostkowana** *(Bridged Adapter)*.
-   - W polu **Nazwa** *(Name)* wybierz z listy rozwijanej Twoją fizyczną kartę sieciową, przez którą komputer łączy się z domowym routerem (Twoja karta Wi-Fi lub przewodowa karta Ethernet/LAN).
-   - *(Wskazówka dla połączeń Wi-Fi)*: Rozwiń sekcję **Zaawansowane (Advanced)** poniżej i ustaw **Tryb bezkrytyczny** *(Promiscuous Mode)* na **Pozwól wszystkim** *(Allow All)*. Zapewnia to stabilny przepływ pakietów na kartach bezprzewodowych.
-   - *Dlaczego to konieczne?* W domyślnym trybie `NAT` maszyna jest odizolowana za podwójnym adresem IP i nie ma bezpośredniego kontaktu z Twoim domem. Tryb zmostkowany sprawia, że Home Assistant staje się pełnoprawnym urządzeniem w Twoim routerze (otrzymuje własny adres IP, np. `192.168.1.150`), dzięki czemu natychmiast widzi falowniki, dongle ESPHome, pompy ciepła i liczniki energii.
-3. Kliknij **OK**, aby zapisać ustawienia.
+1. **Oracle VM VirtualBox:**
+   * Wejdź na oficjalną stronę: [https://www.virtualbox.org/wiki/Downloads](https://www.virtualbox.org/wiki/Downloads)
+   * Pobierz instalator dla swojego systemu (np. *Windows hosts* lub *macOS / Intel / Apple silicon*).
+   * Zainstaluj program ze standardowymi ustawieniami.
+2. **Oficjalny wirtualny dysk Home Assistant OS (HAOS):**
+   * Wejdź na oficjalną stronę pobierania: [https://www.home-assistant.io/installation/windows](https://www.home-assistant.io/installation/windows)
+   * W sekcji instalacji wirtualnej pobierz gotowy obraz **VirtualBox (.vdi)** (plik `haos_ova-XX.X.vdi.zip`).
+   * **Rozpakuj pobrany plik ZIP** do bezpiecznego, stałego folderu na dysku (np. `C:\HomeAssistant\haos_ova-XX.X.vdi`).
 
 ---
 
-### Krok 4: Uruchomienie i pierwsze logowanie
+## Część II: Konfiguracja Maszyny Wirtualnej w VirtualBox
 
+### Krok 1: Utworzenie nowej maszyny
+Otwórz program VirtualBox i kliknij niebieską ikonę **Nowa (New)** na górnym pasku narzędzi.
+* **VM Name (Nazwa):** Wpisz np. `HA-testowy` lub `Home Assistant`.
+* **VM Folder (Folder maszyny):** Pozostaw domyślny lub wskaż własny katalog.
+* **ISO Image (Obraz ISO):** Pozostaw puste (`<nie wybrano>`).
+* **OS (System operacyjny):** Wybierz `Linux`.
+* **OS Distribution (Dystrybucja):** Wybierz `Other Linux`.
+* **OS Version (Wersja):** Wybierz `Other Linux (64-bit)` (lub wersję ARM dla komputerów Apple Silicon).
+
+![Krok 1 - Nowa Maszyna Wirtualna](images/tutorial/01-vbox-new-vm.png)
+
+Kliknij niebieski przycisk **Dalej (Next)**.
+
+---
+
+### Krok 2: Przydział pamięci RAM, procesorów i włączenie EFI
+W oknie specyfikacji sprzętu wirtualnego:
+* **Base Memory (Pamięć RAM):** Ustaw minimum `2048 MB` (2 GB). Jeśli Twój komputer ma 8 GB RAM lub więcej, zalecamy `4096 MB` (4 GB).
+* **Number of CPUs (Procesory):** Przydziel `2 procesory` (2 vCPU).
+* **Use EFI (Włącz EFI):** **Koniecznie zaznacz to pole wyboru!** Dysk Home Assistant OS posiada nowoczesny bootloader UEFI. Bez zaznaczenia tej opcji system nie wystartuje.
+
+![Krok 2 - Pamięć, Procesor i EFI](images/tutorial/02-vbox-hardware-efi.png)
+
+Kliknij **Dalej (Next)**.
+
+---
+
+### Krok 3: Podsumowanie kreatora
+Sprawdź podsumowanie konfiguracji (RAM: 2048 MB, Procesory: 2, Use EFI: true) i kliknij **Zakończ (Finish)**.
+
+![Krok 3 - Podsumowanie konfiguracji](images/tutorial/03-vbox-summary.png)
+
+---
+
+### Krok 4: Wejście w Ustawienia maszyny
+Maszyna pojawi się na liście po lewej stronie ze statusem *Wyłączona*. Zaznacz ją i kliknij żółtą ikonę **Ustawienia (Settings)** na górnym pasku.
+
+![Krok 4 - Menu Ustawienia](images/tutorial/04-vbox-settings-menu.png)
+
+---
+
+### Krok 5: Zmostkowanie karty sieciowej (Kluczowy krok!)
+Domyślnie VirtualBox ustawia sieć w trybie NAT (izolując maszynę od Twojego domu). Aby Home Assistant widział Twój falownik, licznik energii i dongle w sieci LAN:
+1. W oknie ustawień przejdź do zakładki **Sieć (Network)** -> **Karta 1**.
+2. Upewnij się, że zaznaczono *Włącz kartę sieciową*.
+3. Zmień opcję **Podłączona do:** z `NAT` na **Mostkowana karta sieciowa (bridged)**.
+
+![Krok 5 - Mostkowana karta sieciowa](images/tutorial/05-vbox-network-bridged.png)
+
+W polu *Nazwa* upewnij się, że wybrana jest Twoja faktyczna karta sieciowa (karta Wi-Fi lub przewodowa Ethernet, przez którą komputer łączy się z domowym routerem). 
+
+Po zatwierdzeniu w podsumowaniu sieci zobaczysz wpis wskazujący na mostkowanie z Twoją domową siecią:
+
+![Krok 5b - Zapisane ustawienia sieci](images/tutorial/06-vbox-network-saved.png)
+
+---
+
+### Krok 6: Podpięcie pobranego dysku Home Assistant OS (.vdi)
+1. W ustawieniach maszyny przejdź do zakładki **Pamięć (Storage)**.
+2. Zaznacz kontroler dysków i kliknij ikonę dodawania dysku twardego lub wybierz opcję **Wybierz plik dysku...** *(Choose a disk file...)*.
+
+![Krok 6a - Wybór pliku dysku](images/tutorial/07-vbox-storage-select-disk.png)
+
+3. Wskaż rozpakowany wcześniej plik `haos_ova-XX.X.vdi` (lub odpowiednik ARM).
+4. Po dodaniu dysku upewnij się, że jest on przypisany do kontrolera jako główny dysk rozruchowy:
+
+![Krok 6b - Dysk podpięty poprawnie](images/tutorial/08-vbox-storage-disk-attached.png)
+
+5. Kliknij **OK**, aby zapisać wszystkie zmiany.
+
+---
+
+## Część III: Pierwsze Uruchomienie i Logowanie do Home Assistant
+
+### Krok 7: Start maszyny i otwarcie w przeglądarce
 1. Zaznacz maszynę i kliknij zieloną strzałkę **Uruchom (Start)**.
-2. Otworzy się okno konsoli maszyny. Zobaczysz proces uruchamiania jądra Linuksa i usług systemowych.
-3. Po około 1–2 minutach w konsoli pojawi się logo Home Assistant oraz komunikat powitalny z adresami sieciowymi:
-   ```text
-   Welcome to Home Assistant
-   Home Assistant URL: http://homeassistant.local:8123
-   IPv4 address for eth0: 192.168.1.XXX
-   ```
-4. Zminimalizuj okno VirtualBox (nie zamykaj go – maszyna musi działać w tle).
-5. Otwórz swoją ulubioną przeglądarkę internetową na komputerze (Chrome, Edge, Firefox, Brave) i wpisz w pasku adresu:
+2. W oknie konsoli pojawi się proces ładowania jądra Linuksa. Po około 1–2 minutach wyświetli się powitanie oraz przypisany adres IP (np. `192.168.1.XXX` lub `172.16.1.XXX`).
+3. Zminimalizuj okno VirtualBox (maszyna musi działać w tle).
+4. Otwórz swoją przeglądarkę (Chrome, Edge, Firefox, Brave) i wpisz w pasku adresu:
    ```text
    http://homeassistant.local:8123
    ```
-   *(Wskazówka: Jeśli adres `homeassistant.local:8123` nie otworzy się z powodu braku mDNS w Twojej sieci, wpisz bezpośredni adres IP wyświetlony w konsoli, np. `http://192.168.1.150:8123`)*.
+   *(lub bezpośredni adres IP wyświetlony w konsoli z portem `:8123`, np. `http://172.16.1.199:8123`)*.
+
+![Krok 7 - Wpisanie adresu w przeglądarce](images/tutorial/09-browser-enter-ip.png)
 
 ---
 
-### Krok 5: Utworzenie konta i gotowość do pracy
+### Krok 8: Ekran powitalny
+W przeglądarce otworzy się oficjalny kreator powitalny Home Assistant. Kliknij niebieski przycisk **Stwórz swój inteligentny dom**.
 
-1. Przy pierwszym wejściu zobaczysz ekran powitalny przygotowywania instalacji (może potrwać kilka minut, gdy system pobiera najświeższe pakiety bazowe).
-2. Wybierz opcję **Utwórz moje inteligentne mieszkanie**.
-3. Podaj swoje imię, nazwę użytkownika oraz bezpieczne hasło.
-4. Ustaw nazwę swojej instalacji oraz lokalizację (potrzebną do precyzyjnych danych wschodu/zachodu słońca i prognoz pogody).
-5. Home Assistant automatycznie przeskanuje Twoją domową sieć i zaproponuje dodanie pierwszych wykrytych urządzeń (telewizory, głośniki, bramki Zigbee, falowniki).
-
-Gratulacje! Twój lokalny Home Assistant działa i jest gotowy do instalacji zaawansowanych integracji, w tym **Smart Storage EMS** oraz sterowania magazynem energii.
+![Krok 8 - Ekran powitalny](images/tutorial/10-ha-welcome-screen.png)
 
 ---
 
-## Najczęstsze pytania i rozwiązywanie problemów (Troubleshooting)
+### Krok 9: Utworzenie pierwszego konta administratora
+Wypełnij formularz użytkownika:
+* **Imię:** Twoje imię (np. Jan).
+* **Nazwa użytkownika:** Twój login (np. `jan`).
+* **Hasło:** Wpisz i potwierdź bezpieczne hasło logowania.
 
-### 1. Maszyna wita błędem UEFI Interactive Shell i nie ładuje systemu
-- **Przyczyna:** Wyłączona opcja EFI.
-- **Rozwiązanie:** Wyłącz maszynę, wejdź w *Ustawienia -> System -> Płyta główna* i upewnij się, że zaznaczono opcję **Włącz EFI**.
+![Krok 9 - Formularz rejestracji konta](images/tutorial/11-ha-create-account.png)
 
-### 2. Błąd podczas startu: "VT-x / AMD-V is not available"
-- **Przyczyna:** Wirtualizacja procesora jest wyłączona w BIOS/UEFI Twojej płyty głównej.
-- **Rozwiązanie:** Uruchom komputer ponownie, wejdź do BIOS/UEFI (zazwyczaj klawisz `F2`, `F12` lub `Del` przy starcie) i włącz opcję *Intel Virtualization Technology (VT-x)* lub *AMD-V / SVM Mode*.
-
-### 3. Nie mogę otworzyć strony `http://homeassistant.local:8123`
-- **Przyczyna:** Niektóre domowe routery nie przekazują rozgłoszeń domen lokalnych `.local`.
-- **Rozwiązanie:** Spójrz na czarne okno konsoli maszyny wirtualnej, odczytaj przypisany adres IPv4 (np. `192.168.1.85`) i otwórz w przeglądarce `http://192.168.1.85:8123`. Upewnij się również, że w Karcie 1 maszyny wybrano tryb *Karta sieciowa zmostkowana (Bridged)*.
+Kliknij **Utwórz konto**.
 
 ---
 
-## Kolejny krok: Przejście z laptopa na dedykowany sprzęt 24/7
+### Krok 10: Opcje analityczne i lokalizacja
+W kolejnym kroku możesz dostosować anonimowe udostępnianie danych diagnostycznych (lub pozostawić wyłączone) i kliknąć **Dalej**.
 
-Testowanie na laptopie to idealny poligon doświadczalny, aby bezkosztowo „dotknąć” systemu i sprawdzić go w boju. Docelowo warto jednak postawić Home Assistant na dedykowanym, energooszczędnym sprzęcie pracującym całą dobę.
+![Krok 10 - Opcje analityki](images/tutorial/12-ha-analytics.png)
 
-Poniżej zestawienie realnych cen poleasingowych urządzeń na Allegro za **kompletne zestawy gotowe do pracy** (zwracaj szczególną uwagę, aby oferta zawierała **oryginalny zasilacz**, min. 8 GB RAM i dysk SSD):
+---
 
-| Sprzęt | Przykładowe modele | Realny koszt na Allegro (zestaw kompletny) | Pobór prądu |
+### Krok 11: Gotowy pulpit główny Home Assistant
+Zostaniesz przekierowany do głównego pulpitu nawigacyjnego Home Assistant. Gratulacje! Twój własny, w pełni funkcjonalny serwer automatyki domowej działa lokalnie na Twoim komputerze.
+
+![Krok 11 - Pulpit główny Home Assistant](images/tutorial/13-ha-dashboard-ready.png)
+
+---
+
+## Część IV: Instalacja integracji Smart Storage EMS (Wersja Beta) przez HACS
+
+### Krok 12: Wejście w Katalog społeczności (HACS)
+W menu po lewej stronie kliknij **Ustawienia (Settings)**, a następnie wybierz kafelek **Katalog społeczności (HACS / Community)**:
+
+![Krok 12 - Menu Ustawienia i Katalog Społeczności](images/tutorial/14-ha-settings-hacs.png)
+
+---
+
+### Krok 13: Akceptacja regulaminu
+Przy pierwszym uruchomieniu HACS wyświetli standardowe ostrzeżenie informujące, że dodatki społeczności są tworzone przez niezależnych deweloperów. Zaznacz pole wyboru **Rozumiem ryzyko i zgadzam się** i kliknij **Kontynuuj**.
+
+![Krok 13 - Regulamin Katalogu Społeczności](images/tutorial/15-hacs-disclaimer.png)
+
+---
+
+### Krok 14: Wyszukanie integracji Smart Storage EMS
+W pasku wyszukiwania u góry wpisz:
+```text
+smart storage ems
+```
+Na liście wyników pojawi się integracja **Smart Storage EMS** stworzona przez `@jannowakk`. Kliknij w nią:
+
+![Krok 14 - Wyszukanie integracji w HACS](images/tutorial/16-hacs-search-smart-storage.png)
+
+---
+
+### Krok 15: Karta produktu integracji
+Zobaczysz oficjalną kartę integracji w HACS z opisem, dokumentacją oraz przyciskiem instalacji:
+
+![Krok 15 - Karta Smart Storage EMS w HACS](images/tutorial/17-hacs-product-page.png)
+
+---
+
+### Krok 16: Włączenie wersji testowych (Beta)
+Najnowsze wsparcie dla falowników Deye, Hoymiles, FoxESS oraz Sofar Solar znajduje się w kanale wydań testowych (Beta). Aby pobrać najświeższą wersję:
+1. Kliknij **ikonę trzech pionowych kropek** w prawym górnym rogu karty integracji.
+2. W rozwiniętym menu kliknij **Zainstaluj inną wersję** *(lub włącz przełącznik „Uwzględnij wersje testowe”)*:
+
+![Krok 16 - Menu wyboru wersji testowych](images/tutorial/18-hacs-menu-options.png)
+
+Pojawi się okno dialogowe z wyborem wersji:
+
+![Krok 16b - Okno instalacji wersji](images/tutorial/19-hacs-install-dialog.png)
+
+---
+
+### Krok 17: Wybór najnowszej wersji Beta (np. v1.5.0b4)
+1. Rozwiń listę rozwijaną **Wersja**.
+2. Na samej górze listy zaznacz najnowsze wydanie przedpremierowe, np.:
+   ```text
+   v1.5.0b4 (Pre-release) – Dynamic Inverter Setup Wizard, Deye ESPHome...
+   ```
+
+![Krok 17a - Zaznaczenie wersji v1.5.0b4](images/tutorial/20-hacs-select-beta-v150b4.png)
+
+3. Upewnij się, że wybrana wersja to `v1.5.0b4` i kliknij niebieski przycisk **Zainstaluj**:
+
+![Krok 17b - Potwierdzenie instalacji wersji beta](images/tutorial/21-hacs-confirm-v150b4.png)
+
+Po zakończeniu pobierania Home Assistant poprosi o ponowne uruchomienie systemu (*Restart*), aby załadować nowe moduły Pythona.
+
+---
+
+## Część V: Pierwsze uruchomienie Kreatora Falownika
+
+Po zrestartowaniu Home Assistanta przejdź do: **Ustawienia -> Urządzenia oraz usługi -> Dodaj integrację** i wyszukaj **Smart Storage EMS**.
+
+Otworzy się nowoczesny, 2-etapowy kreator konfiguracji:
+
+![Krok 18 - Kreator konfiguracji falownika](images/tutorial/22-ems-wizard-inverter-step1.png)
+
+* **Wybór producenta falownika:** W polu *Typ falownika* wybierz swój model:
+  * **GoodWe** (serie ET / ES / EH / Lynx)
+  * **Deye / SunSynk / Sol-Ark [BETA]**
+  * **Hoymiles HIT-(5–20)L-G3 [BETA]**
+  * **Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH) [BETA]**
+  * **FoxESS (H1 / H3 / AIO / KH) [BETA]**
+* **Czysty formularz:** Formularz dynamicznie ukryje zbędne pola innych producentów i zapyta Cię wyłącznie o sensory istotne dla Twojej instalacji (SoC baterii, produkcja PV, zużycie domu).
+
+---
+
+## Część VI: Bezpieczne testy „na sucho” (bez dotykania falownika)
+
+Wielu początkujących użytkowników obawia się, że integracja od razu zacznie przestawiać parametry falownika lub rozładuje baterię w nieodpowiednim momencie. 
+
+Możesz w bardzo prosty sposób uruchomić system **w trybie czystego obserwatora**:
+
+### Jak przetestować działanie integracji w 100% bezpiecznie:
+
+1. **W Kroku 1 konfiguracji:**
+   * Wskaż wyłącznie swoje **sensory odczytowe** (poziom naładowania baterii SoC, bieżąca produkcja PV, aktualne zużycie domu).
+2. **W Kroku 2 konfiguracji (Nastawniki i regulatory):**
+   * **Pozostaw pola sterujące puste** (lub wskaż wirtualnych pomocników testowych `input_number` / `input_select` z Home Assistanta).
+   * Dzięki temu integracja ma wszystkie dane potrzebne do kalkulacji, ale **fizycznie nie wysyła żadnych komend zapisu do Twojego falownika**.
+3. **Podgląd wyników na dedykowanej karcie wykresów:**
+   * Dodaj do swojego pulpitu kartę `custom:smart-storage-chart-card`.
+   * Solver matematyczny w tle będzie co 30 minut analizować pogodę, profil zużycia domu i ceny energii, rysując na wykresie optymalny plan ładowania i rozładowania na 48 godzin.
+   * Twój falownik pracuje dokładnie tak jak do tej pory na swoich fabrycznych ustawieniach, a Ty na wykresie możesz przez kilka dni spokojnie porównywać decyzje algorytmu z rzeczywistością.
+4. **Włączenie pełnego sterowania:**
+   * Dopiero gdy przekonasz się do trafności wyliczanych planów, wchodzisz w opcje integracji i uzupełniasz encje sterujące falownika, przełączając system w pełny tryb automatyczny (`Auto MPC`).
+
+---
+
+### Kolejny krok: Przejście z komputera na dedykowany terminal (24/7)
+Gdy przekonasz się do możliwości systemu, laptopa możesz odciążyć, kupując poleasingowy, energooszczędny terminal (Thin Client) na Allegro:
+
+| Sprzęt | Przykładowe modele | Realny koszt na Allegro (z zasilaczem i SSD) | Pobór prądu |
 | :--- | :--- | :---: | :---: |
 | **Terminal Thin Client** | HP T630 | 220 – 320 zł | 5 – 8 W |
 | **Nowoczesny Terminal 4-core** | Dell Wyse 5070 / Fujitsu Futro S740 (Celeron J4105) | 350 – 450 zł | 4 – 6 W |
 | **Mini PC 1-litr (Core i3/i5)** | Lenovo ThinkCentre M710q / Dell OptiPlex 3050 Micro | 420 – 600 zł | 8 – 15 W |
 
-**Wskazówka zakupowa:** Najtańsze oferty na Allegro (poniżej 150 zł) to zazwyczaj tzw. „kadłubki” pozbawione zasilacza, pamięci RAM lub dysku SSD (sam dedykowany zasilacz do terminala to koszt 40–60 zł). Zawsze wybieraj oferty kompletne z zasilaczem w zestawie.
+*(Wskazówka: Zawsze wybieraj oferty kompletne z dedykowanym zasilaczem sieciowym, min. 8 GB RAM i dyskiem SSD).*
 
-Instalacja na dedykowanym terminalu polega na wgraniu tego samego obrazu HAOS bezpośrednio na dysk SSD. Następnie wchodzisz w swój wirtualny Home Assistant na Windowsie, klikasz **Ustawienia -> System -> Kopie zapasowe -> Utwórz kopię**, pobierasz plik `.tar` i przywracasz go jednym kliknięciem na nowym terminalu. Cała konfiguracja, sensory, automatyzacje i pulpity zostają przeniesione w skali 1:1!
+**Jak przenieść konfigurację?**
+1. Na wirtualnym Home Assistant wchodzisz w: **Ustawienia -> System -> Kopie zapasowe -> Utwórz kopię**.
+2. Pobierasz plik `.tar` na dysk.
+3. Wgrywasz czysty system HAOS na nowy terminal i podczas pierwszego logowania klikasz **Przywróć z kopii zapasowej**. Cała konfiguracja, sensory, wykresy i integracje wstają w skali 1:1 w kilka minut!
