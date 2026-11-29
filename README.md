@@ -30,6 +30,8 @@ Designed from the ground up to completely eliminate the need to maintain hundred
 * [🌟 Key Features](#-key-features)
 * [🏗️ Architecture](#️-architecture)
 * [📦 Installation](#-installation)
+  * [💻 Install Home Assistant OS on Windows VirtualBox (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
+  * [🧠 Install & Configure EMHASS Optimization Engine (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 How to Install BETA Releases (Deye, Hoymiles, FoxESS, Sofar) ➔](docs/HOWTO_INSTALL_BETA_EN.md)
 * [🚀 Quick Start](#-quick-start)
 * [⚙️ Exposed Entities](#️-exposed-entities)
@@ -160,6 +162,8 @@ Since **Smart Storage EMS** is included in the official HACS default repository 
 
 ## 🚀 Quick Start
 
+**Prerequisites:** Before setting up the integration, ensure that you have installed and running the official **EMHASS** add-on ([📖 see step-by-step setup guide](docs/HOWTO_INSTALL_EMHASS.md)), which serves as the required mathematical optimization engine for Smart Storage EMS.
+
 Navigate to **Settings -> Devices & Services -> Add Integration -> Smart Storage EMS**. The setup wizard has 3 steps:
 
 ### 1. Inverter & Battery (GoodWe)
@@ -180,6 +184,7 @@ Map the entities provided by your GoodWe integration:
 * **API Token:** Required on EMHASS v0.18.10+ (leave blank for older versions).
 * **Horizon:** `96` (48 hours in 30-minute intervals).
 * **Cost Function:** `auto` (sunny surplus >14 kWh $\rightarrow$ `self-consumption`, price spike $\rightarrow$ `profit`, cloudy/winter $\rightarrow$ `cost`).
+* 📖 *Step-by-step illustrated setup guide:* [🧠 EMHASS Add-on Setup & Configuration Guide](docs/HOWTO_INSTALL_EMHASS.md)
 
 ### 3. Forecasts & Tariffs
 * **Buy Tariff:** Choose a built-in Polish TOU/flat tariff (`g13s`, `g13`, `g12w`, `g12`, `g12r`, `g12n`, `g11`) or `custom` to supply your own dynamic price sensor.

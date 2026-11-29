@@ -247,6 +247,14 @@ Otworzy się nowoczesny, 2-etapowy kreator konfiguracji:
 
 ---
 
+### Krok kluczowy: Instalacja silnika optymalizacyjnego EMHASS
+Mózgiem analitycznym dla **Smart Storage EMS** jest zaawansowany solver programowania liniowego (MILP) – oficjalny dodatek **EMHASS**. Jest on **niezbędny**, aby system mógł analizować prognozy pogody, stawki taryfowe i ceny dynamiczne oraz profil zużycia Twojego domu, wyliczając na ich podstawie optymalny, 48-godzinny plan pracy baterii.
+
+Szczegółowy przewodnik krok po kroku ze zrzutami ekranu znajdziesz tutaj:
+👉 [🧠 Kompletny Poradnik: Instalacja i Konfiguracja Dodatku EMHASS w Home Assistant](HOWTO_INSTALL_EMHASS.md)
+
+---
+
 ## Część VI: Bezpieczne testy „na sucho” (bez dotykania falownika)
 
 Wielu początkujących użytkowników obawia się, że integracja od razu zacznie przestawiać parametry falownika lub rozładuje baterię w nieodpowiednim momencie. 

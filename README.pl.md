@@ -31,6 +31,8 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
 * [🌟 Kluczowe Funkcje (Features)](#-kluczowe-funkcje-features)
 * [🏗️ Architektura](#️-architektura)
 * [📦 Instalacja](#-instalacja)
+  * [💻 Instalacja Home Assistant OS na Windows w VirtualBox (Krok po kroku) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
+  * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 Jak zainstalować wersję BETA (Deye, Hoymiles, FoxESS, Sofar) ➔](docs/HOWTO_INSTALL_BETA.md)
 * [🚀 Szybki Start (Krok po kroku)](#-szybki-start-krok-po-kroku)
 * [⚙️ Wystawiane Encje](#️-wystawiane-encje)
@@ -162,6 +164,8 @@ Integracja **Smart Storage EMS** znajduje się w oficjalnym katalogu HACS (`hacs
 
 ## 🚀 Szybki start
 
+**Wymagania wstępne:** Przed konfiguracją integracji upewnij się, że masz zainstalowany i uruchomiony oficjalny dodatek **EMHASS** ([📖 zobacz poradnik instalacji i konfiguracji krok po kroku](docs/HOWTO_INSTALL_EMHASS.md)), który stanowi niezbędny silnik optymalizacyjny dla Smart Storage EMS.
+
 Po zainstalowaniu integracji przejdź do **Ustawienia -> Urządzenia i usługi -> Dodaj integrację -> Smart Storage EMS**. 
 
 Kreator składa się z 3 kroków:
@@ -182,8 +186,10 @@ Wskaż encje ze swojej integracji falownika. Poniższy zestaw encji jest potrzeb
 
 ### 2. Połączenie z EMHASS
 * **URL:** `http://localhost:5000`
+* **API Token:** Wklej token z panelu EMHASS *(jeśli włączona autoryzacja)*
 * **Horyzont:** `96` (48h w krokach 30-minutowych)
 * **Funkcja celu:** `auto` (zima: cost, lato: self-consumption, szpila RCE: profit)
+* 📖 *Szczegółowy poradnik instalacji i konfiguracji solvera znajdziesz tutaj:* [🧠 Instalacja i konfiguracja EMHASS w Home Assistant](docs/HOWTO_INSTALL_EMHASS.md)
 
 ### 3. Taryfy i prognozy
 * **Ceny zakupu:** Wybierz `G13` lub `G12w` (stawki i kalendarz świąt są wbudowane).
