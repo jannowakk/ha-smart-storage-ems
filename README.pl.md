@@ -170,32 +170,33 @@ Po zainstalowaniu integracji przejdź do **Ustawienia -> Urządzenia i usługi -
 
 Kreator składa się z 3 kroków:
 
-### 1. Falownik (GoodWe)
-Wskaż encje ze swojej integracji falownika. Poniższy zestaw encji jest potrzebny, aby integracja mogła zadawać moce i chronić przed drogim importem:
+> [!IMPORTANT]
+> **Dwie najważniejsze zasady konfiguracji (Częste pułapki początkujących):**
+> 1. **Sensor importu z sieci (Grid Import):** Wskazuj wyłącznie sensor **chwilowej mocy czynnej w Watach [W]** (np. `400 W`, wartość dodatnia przy poborze z sieci), a **nigdy licznik całkowitej energii w [kWh]**! Podanie encji `kWh` sprawi, że Strażnik Importu uzna, że dom pobiera gigantyczną moc i zablokuje normalną pracę.
+> 2. **Ceny i taryfy:** W 95% przypadków **pozostaw pola encji cenowych PUSTE**. Wybierz `G12w`, `G13` lub `Wbudowane PSE S.A. (RCE)` – integracja sama generuje stawki, kalendarz świąt i pobiera ceny z PSE. Własny sensor podaje się wyłącznie w trybie `custom` i musi on zawierać ciągły wektor 48h (96 kroków) **„od teraz”** ([zobacz jak jest liczony](#-co-dokładnie-oznacza-wektor-48h-od-teraz-i-jak-jest-liczony)).
 
-* **SoC baterii:** np. `sensor.goodwe_battery_state_of_charge`
-* **Moc PV:** np. `sensor.goodwe_pv_power`
-* **Pobór domu:** np. `sensor.goodwe_load_power`
-* **Moc sieci (Grid in/out):** np. `sensor.goodwe_active_power` *(dla Strażnika Importu)*
-* **Moc baterii:** np. `sensor.goodwe_battery_power`
-* **Tryb EMS:** np. `select.goodwe_ems_mode`
-* **Tryb inwertera:** np. `select.goodwe_operation_mode`
-* **Limit mocy EMS:** np. `number.goodwe_ems_power_limit` *(do zadawania mocy ładowania/rozładowania)*
-* **Limit eksportu:** np. `number.goodwe_export_limit` *(do arbitrażu RCE)*
-* **Praca wyspowa (opcjonalnie):** np. `binary_sensor.goodwe_on_grid`
+### 1. Falownik i Bateria
+Wskaż encje ze swojej integracji falownika (GoodWe, Deye, Hoymiles, Sofar lub FoxESS):
+
+* **SoC baterii:** np. `sensor.goodwe_battery_state_of_charge` *(%)*
+* **Moc PV:** np. `sensor.goodwe_pv_power` *(W)*
+* **Pobór domu:** np. `sensor.goodwe_load_power` *(W)*
+* **Pobór mocy z sieci (Grid Import):** np. `sensor.goodwe_active_power` lub `sensor.grid_import_power` *(**Ważne:** Chwilowa moc w Watach [W], dodatnia przy poborze z sieci – **NIE energia w kWh!** Wymagana dla Strażnika Importu)*
+* **Moc baterii:** np. `sensor.goodwe_battery_power` *(W)*
+* **Pola sterujące falownika (Krok 2 kreatora):** Tryby pracy i limity mocy dedykowane dla Twojego modelu inwertera. *(Wskazówka: Jeśli chcesz najpierw przetestować system „na sucho” w trybie obserwatora, pozostaw pola sterujące puste).*
 
 ### 2. Połączenie z EMHASS
 * **URL:** `http://localhost:5000`
-* **API Token:** Wklej token z panelu EMHASS *(jeśli włączona autoryzacja)*
+* **API Token:** Wklej token z panelu EMHASS *(jeśli włączona autoryzacja w EMHASS v0.19+)*
 * **Horyzont:** `96` (48h w krokach 30-minutowych)
 * **Funkcja celu:** `auto` (zima: cost, lato: self-consumption, szpila RCE: profit)
 * 📖 *Szczegółowy poradnik instalacji i konfiguracji solvera znajdziesz tutaj:* [🧠 Instalacja i konfiguracja EMHASS w Home Assistant](docs/HOWTO_INSTALL_EMHASS.md)
 
 ### 3. Taryfy i prognozy
-* **Ceny zakupu:** Wybierz `G13` lub `G12w` (stawki i kalendarz świąt są wbudowane).
-* **Ceny sprzedaży:** Wybierz `Wbudowane PSE S.A. (RCE)` (pobiera oficjalne ceny z API PSE bez żadnych encji w HA).
-* **Prognoza PV:** Wskaż 3 standardowe sensory Solcast (dziś, jutro, pojutrze) – integracja sama tnie wektor 48h od bieżącej półgodziny.
-* **Prognoza zużycia domu:** Zostaw puste pole (integracja użyje wbudowanego szablonu parametrycznego zakotwiczonego w bieżącym poborze) lub wskaż własny sensor.
+* **Ceny zakupu:** Wybierz `G13`, `G12w`, `G12` lub `G11` (stawki i kalendarz świąt są wbudowane – **pole własnego sensora cen zostaw puste!**).
+* **Ceny sprzedaży:** Wybierz `Wbudowane PSE S.A. (RCE)` (pobiera oficjalne ceny dynamiczne z API PSE – **pole własnego sensora cen zostaw puste!**).
+* **Prognoza PV:** Wskaż 3 standardowe sensory Solcast (dziś, jutro, pojutrze) – integracja sama przelicza i tnie wektor 48h od bieżącej półgodziny.
+* **Prognoza zużycia domu:** **Zostaw puste pole** (integracja użyje wbudowanego szablonu parametrycznego zakotwiczonego w bieżącym poborze) lub wskaż własny sensor 48h.
 
 ---
 
@@ -270,14 +271,37 @@ Oprócz dedykowanej karty na pulpicie, integracja wspiera natywny mechanizm diag
 
 Poniżej znajduje się szczegółowe wyjaśnienie każdego pola z kreatora konfiguracji oraz menu opcji (zębatki).
 
-> [!TIP]
-> **Koniec z ręcznym tworzeniem wektorów „od teraz” w YAML (Nowość w v1.1.0!):**
-> EMHASS wymaga na wejściu wektorów 48-godzinnych (96 kroków) zaczynających się dokładnie **od bieżącego 30-minutowego slotu („od teraz”)**, a nie od północy (`00:00`).
-> **Od wersji v1.1.0 integracja całkowicie zdejmuje ten ciężar z użytkownika:**
-> * **Prognoza PV:** Wystarczy wskazać 3 standardowe sensory Solcast (Dziś, Jutro, Dzień 3) – integracja sama odczytuje `detailedForecast`, składa dni i kroi ciągły wektor „od teraz”.
-> * **Prognoza zużycia domu:** Jeśli pozostawisz pole puste, integracja generuje wbudowany dobowy szablon parametryczny (noc ~350 W, poranek ~600 W, dzień ~450 W, wieczór ~800 W) dopasowany do dni roboczych i świąt w Polsce jako stabilny fallback dla solvera, kroi go „od teraz”, a slot 0 kotwiczy do bieżącego poboru domu!
-> * **Ceny taryfowe (G13 / G12w) oraz RCE (PSE S.A.):** Są generowane krocząco w 100% automatycznie.
-> *Ręczne wektory „od teraz” (`load_forecast_entity` / `pv_forecast_entity`) są potrzebne wyłącznie wtedy, gdy masz własny, zaawansowany model master.*
+---
+
+### 🕒 Co dokładnie oznacza wektor 48h „od teraz” i jak jest liczony?
+
+Większość zewnętrznych integracji w Home Assistant (np. Nord Pool dla cen, standardowe sensory energii dla PV) podaje dane **dla pełnych dób kalendarzowych liczonych od północy (`00:00 – 23:59`)** albo rozbija je na dwa niezależne atrybuty (`dzisiaj` i `jutro`).
+
+Solver matematyczny EMHASS działa w trybie **kroczącego horyzontu (MPC – Model Predictive Control)**. Oznacza to, że nie optymalizuje przeszłości od godziny `00:00`, lecz szuka globalnego optimum kosztowego na **przyszłe 48 godzin, rozpoczynając dokładnie od bieżącego 30-minutowego slotu zegarowego (krok 0)**.
+
+#### Praktyczny przykład obliczeniowy:
+Załóżmy, że jest godzina **14:15**:
+1. Bieżący krok czasowy (krok `0`) to przedział **`14:00 – 14:30`**.
+2. Doba składa się z 48 półgodzinnych slotów (24h × 2).
+3. Do godziny 14:00 upłynęło już 28 slotów dnia dzisiejszego (14h × 2 = 28 slotów).
+4. Do końca dnia dzisiejszego pozostało: 48 – 28 = **20 slotów** (od 14:00 do 23:30).
+5. Cały dzień jutrzejszy (doba D+1) to: **48 slotów** (od 00:00 do 23:30).
+6. Dzień pojutrzejszy (doba D+2) dopełniający horyzont 96 kroków: 96 – (20 + 48) = **28 slotów** (od 00:00 do 14:00).
+
+Wektor „od teraz” przekazywany do solvera musi być ciągłą listą 96 liczb:
+```text
+[20 wartości z dzisiaj od 14:00] + [48 wartości z jutra] + [28 wartości z pojutrza do 14:00] = 96 elementów
+```
+
+#### Dlaczego w 95% przypadków NIE MUSISZ tworzyć tego wektora ręcznie?
+Integracja **Smart Storage EMS** została stworzona właśnie po to, aby zdjąć z użytkownika konieczność pisania skomplikowanych skryptów Jinja2:
+* **Dla cen zakupu:** Wybierając profil `G12w`, `G13`, `G13s` lub `G11`, integracja sama generuje 96-krokowy łańcuch „od teraz” na podstawie zegara i kalendarza świąt.
+* **Dla cen sprzedaży:** Wybierając `Wbudowane PSE S.A. (RCE)`, integracja sama pobiera stawki z oficjalnego API PSE i składa 96-krokowy wektor „od teraz”.
+* **Dla słońca (PV):** Wskazujesz po prostu 3 standardowe sensory Solcast (Dziś, Jutro, Dzień 3) – integracja sama łączy je i odcina minione godziny.
+* **Dla zużycia domu:** Zostawiasz pole puste – integracja używa wbudowanego parametrycznego profilu obciążenia „od teraz” zakotwiczonego w bieżącym poborze.
+
+**Kiedy podaje się własny sensor?**
+Wyłącznie wtedy, gdy masz niestandardową taryfę dynamiczną od zewnętrznego brokera i posiadasz własny szablon/automatyzację w HA, która generuje atrybut z gotową listą 96 liczb liczonych od bieżącego slotu.
 
 ---
 
@@ -285,12 +309,12 @@ Poniżej znajduje się szczegółowe wyjaśnienie każdego pola z kreatora konfi
 
 | Pole w formularzu | Wymagane? | Oczekiwana wartość / Jednostka | Opis i częste pułapki |
 | :--- | :---: | :--- | :--- |
-| **Typ falownika** | Tak | `goodwe` | Wybór sterownika sprzętowego (HAL). Obecnie wspierana jest seria GoodWe ET/ES/EH. |
+| **Typ falownika** | Tak | `goodwe`, `deye`, `hoymiles`, `sofar`, `foxess` | Wybór sterownika sprzętowego (Inverter HAL). |
 | **Sensor poziomu naładowania (SoC)** | Tak | `%` (`0–100`) | Aktualny stan baterii w procentach, np. `sensor.goodwe_battery_state_of_charge`. |
 | **Sensor mocy baterii** | Nie | `W` (Waty) | Chwilowa moc ładowania/rozładowania baterii (np. `sensor.goodwe_battery_power`). Używana do wizualizacji na karcie sterującej. |
 | **Sensor aktualnej produkcji PV** | Tak | `W` (Waty) | Bieżąca moc z paneli PV (np. `sensor.goodwe_pv_power`). Wstrzykiwana jako `pv_now` (krok 0) do EMHASS oraz używana przez przełącznik trybu letniego (próg W). |
 | **Sensor zużycia domu (House Load)** | Tak | `W` (Waty) | Aktualne zapotrzebowanie budynku na moc (np. `sensor.goodwe_house_consumption`). Wstrzykiwana jako `load_now` (krok 0) oraz używana do wyliczania mocy eksportu. |
-| **Sensor poboru mocy z sieci (Import)** | Nie | `W` (Waty) | Chwilowy pobór energii z sieci (wartość **dodatnia** podczas importu, np. `sensor.moc_z_sieci_import`). **Wymagany, jeśli chcesz używać Strażnika Importu.** |
+| **Sensor poboru mocy z sieci (Import)** | Nie | `W` (Waty, moc czynna) | Chwilowy pobór mocy z sieci w **Watach [W]** (wartość **dodatnia** podczas importu, np. `sensor.goodwe_active_power` lub `sensor.grid_import_power`). **Wymagany dla Strażnika Importu.** <br>⚠️ **Częsta pułapka:** Nie podawaj tu licznika całkowitej energii w [kWh]! Strażnik wymaga mocy chwilowej [W]. |
 | **Encja trybu EMS (`select`)** | Tak | encja `select.*` | Encja sterująca trybem EMS w falowniku GoodWe, np. `select.goodwe_ems_mode`. |
 | **Encja trybu falownika (`select`)** | Tak | encja `select.*` | Ogólny tryb pracy falownika (np. `select.goodwe_tryb_pracy_falownika`), wykorzystywany m.in. do powrotu w tryb autokonsumpcji (`general`). |
 | **Encja limitu mocy EMS (`number`)** | Nie | encja `number.*` (W) | Encja ustawiająca moc ładowania/eksportu w Watach, np. `number.goodwe_ems_power_limit`. Bez niej wymuszone ładowanie/eksport nie ustawi docelowej mocy. |

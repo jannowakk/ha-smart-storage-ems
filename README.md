@@ -164,20 +164,22 @@ Since **Smart Storage EMS** is included in the official HACS default repository 
 
 **Prerequisites:** Before setting up the integration, ensure that you have installed and running the official **EMHASS** add-on ([📖 see step-by-step setup guide](docs/HOWTO_INSTALL_EMHASS.md)), which serves as the required mathematical optimization engine for Smart Storage EMS.
 
+> [!IMPORTANT]
+> **Two Most Critical Setup Rules (Common Beginner Pitfalls):**
+> 1. **Grid Import Power Sensor:** Select strictly an **instantaneous active power sensor in Watts [W]** (e.g. `400 W`, positive value when drawing power from the grid), **NEVER a total energy meter in [kWh]**! Passing an energy sensor will cause the Zero Import Guard to believe the household is drawing huge megawatts and lock down normal operation.
+> 2. **Tariff & Energy Prices:** In 95% of setups, **leave the custom price entity fields EMPTY**. Selecting `g12w`, `g13`, `g11` or `pse_rce` means the integration automatically generates tariffs, holidays, and live PSE market rates. Custom entity fields are strictly for advanced setups and require a continuous rolling 48h (96-step) **"from now"** vector ([see how it is calculated below](#-what-does-a-48h-from-now-vector-mean-and-how-is-it-computed)).
+
 Navigate to **Settings -> Devices & Services -> Add Integration -> Smart Storage EMS**. The setup wizard has 3 steps:
 
-### 1. Inverter & Battery (GoodWe)
-Map the entities provided by your GoodWe integration:
-* **Battery SoC:** e.g. `sensor.goodwe_battery_state_of_charge`
-* **PV Power:** e.g. `sensor.goodwe_pv_power`
-* **House Consumption:** e.g. `sensor.goodwe_house_consumption`
-* **Grid Import:** e.g. `sensor.grid_import_power` *(required for Zero Import Guard)*
-* **Battery Power:** e.g. `sensor.goodwe_battery_power`
-* **EMS Mode (`select`):** e.g. `select.goodwe_ems_mode`
-* **Inverter Mode (`select`):** e.g. `select.goodwe_operation_mode`
-* **EMS Power Limit (`number`):** e.g. `number.goodwe_ems_power_limit` *(for target charge/export watts)*
-* **Grid Export Limit (`number`):** e.g. `number.goodwe_grid_export_limit`
-* **Off-Grid Sensor (`binary_sensor`, optional):** e.g. `binary_sensor.goodwe_offgrid_mode`
+### 1. Inverter & Battery
+Map the entities provided by your inverter integration (GoodWe, Deye, Hoymiles, Sofar, or FoxESS):
+
+* **Battery SoC:** e.g. `sensor.goodwe_battery_state_of_charge` *(%)*
+* **PV Power:** e.g. `sensor.goodwe_pv_power` *(W)*
+* **House Consumption:** e.g. `sensor.goodwe_house_consumption` *(W)*
+* **Grid Import Power:** e.g. `sensor.goodwe_active_power` or `sensor.grid_import_power` *(**Important:** Instantaneous active power in Watts [W], positive when importing from grid – **NOT energy in kWh!** Required for Zero Import Guard)*
+* **Battery Power:** e.g. `sensor.goodwe_battery_power` *(W)*
+* **Inverter Control Actuators (Step 2 of wizard):** Work modes and power limits tailored to your inverter model. *(Tip: To test the system in read-only Observer Mode first without touching your inverter, leave the actuator fields empty).*
 
 ### 2. EMHASS Connection
 * **URL:** `http://localhost:5000` (port `5000` for EMHASS; `localhost` is automatically normalized to `127.0.0.1` to prevent IPv6 Docker issues).
@@ -187,10 +189,10 @@ Map the entities provided by your GoodWe integration:
 * 📖 *Step-by-step illustrated setup guide:* [🧠 EMHASS Add-on Setup & Configuration Guide](docs/HOWTO_INSTALL_EMHASS.md)
 
 ### 3. Forecasts & Tariffs
-* **Buy Tariff:** Choose a built-in Polish TOU/flat tariff (`g13s`, `g13`, `g12w`, `g12`, `g12r`, `g12n`, `g11`) or `custom` to supply your own dynamic price sensor.
-* **Sell Price Mode:** `pse_rce` (built-in official PSE API client), `sensor`, or `static`.
+* **Buy Tariff:** Choose a built-in Polish TOU/flat tariff (`g13s`, `g13`, `g12w`, `g12`, `g12r`, `g12n`, `g11`) – **leave custom price entity blank!** Or choose `custom` to supply your own 48h dynamic price sensor.
+* **Sell Price Mode:** `pse_rce` (built-in official PSE API client – **leave custom price entity blank!**), `sensor`, or `static`.
 * **PV Forecast:** Select your 3 standard Solcast sensors (Today, Tomorrow, Day 3) — the integration automatically stitches and slices the 48h "from-now" vector.
-* **House Load Forecast:** Leave blank to use the built-in zero-config parametric daily load template anchored to real-time house load, or supply your own 48h sensor.
+* **House Load Forecast:** **Leave blank** to use the built-in zero-config parametric daily load template anchored to real-time house load, or supply your own 48h sensor.
 
 ---
 
@@ -264,13 +266,37 @@ In addition to the Lovelace card, the integration implements Home Assistant's na
 
 ## 📖 Detailed Configuration Guide
 
-> [!TIP]
-> **No More Manual "From-Now" YAML Vectors:**
-> EMHASS expects 48-hour (96-step) input arrays starting exactly **at the current 30-minute slot ("from now")** rather than midnight (`00:00`).
-> * **PV Forecast:** Simply point the integration to your 3 standard Solcast sensors (Today, Tomorrow, Day 3)—it automatically parses `detailedForecast`, converts `kW` to `W`, stitches days together, and slices the continuous 96-step array starting from the current slot.
-> * **House Load:** Leave empty for an adaptive daily household curve anchored to live load at step 0.
-> * **Tariffs & RCE:** Generated continuously on a rolling clock-aligned basis.
-> *Custom "from-now" sensors (`load_forecast_entity` / `pv_forecast_entity`) are only needed if you already maintain an advanced custom forecasting model.*
+---
+
+### 🕒 What Does a 48h "From-Now" Vector Mean and How Is It Computed?
+
+Most external integrations in Home Assistant (such as Nord Pool for energy rates or standard PV energy sensors) publish data **for full calendar days starting from midnight (`00:00 – 23:59`)** or split values across separate attributes (`today` and `tomorrow`).
+
+The EMHASS mathematical optimizer operates on a **rolling horizon (MPC – Model Predictive Control)**. It does not optimize the past starting from `00:00`; instead, it computes the global cost optimum for the **upcoming 48 hours starting exactly from the current 30-minute clock slot (step 0)**.
+
+#### Practical Calculation Example:
+Suppose the current time is **14:15**:
+1. The current active time slot (step `0`) is **`14:00 – 14:30`**.
+2. A single 24-hour day consists of 48 half-hour slots (24h × 2).
+3. By 14:00, 28 slots of today have already elapsed (14h × 2 = 28 slots).
+4. Remaining in today: 48 – 28 = **20 slots** (from 14:00 to 23:30).
+5. The entire next day (day D+1): **48 slots** (from 00:00 to 23:30).
+6. The day after tomorrow (day D+2) to complete the 96-step horizon: 96 – (20 + 48) = **28 slots** (from 00:00 to 14:00).
+
+Therefore, the "from now" vector sent to the solver must be a continuous list of exactly 96 numbers:
+```text
+[20 values from today 14:00] + [48 values from tomorrow] + [28 values from day after 00:00-14:00] = 96 elements
+```
+
+#### Why You Do NOT Need to Construct This Manually in 95% of Cases:
+**Smart Storage EMS** was specifically designed to eliminate fragile Jinja2 templates:
+* **For buy tariffs:** Selecting `g12w`, `g13`, `g13s`, or `g11` automatically generates the 96-step rolling vector based on clock and Polish calendar rules.
+* **For sell prices:** Selecting `pse_rce` fetches official Polish PSE market rates and aggregates them into the 96-step rolling vector automatically.
+* **For solar PV:** Simply provide your 3 standard Solcast sensors (Today, Tomorrow, Day 3)—the integration stitches and slices the "from-now" vector automatically.
+* **For house consumption:** Leave empty—the integration applies an adaptive parametric household profile anchored to live building load.
+
+**When should you provide a custom sensor?**
+Only if you subscribe to an external dynamic tariff broker or run your own specialized forecasting model that already publishes a 96-step list attribute starting from the current slot.
 
 ---
 
@@ -278,12 +304,12 @@ In addition to the Lovelace card, the integration implements Home Assistant's na
 
 | Field | Required | Expected Unit / Format | Notes & Common Pitfalls |
 | :--- | :---: | :--- | :--- |
-| **Inverter Type** | Yes | `goodwe` | Hardware Abstraction Layer (HAL) driver. Currently supports GoodWe ET/ES/EH series. |
+| **Inverter Type** | Yes | `goodwe`, `deye`, `hoymiles`, `sofar`, `foxess` | Hardware Abstraction Layer (HAL) driver. |
 | **Battery SoC Sensor** | Yes | `%` (`0–100`) | Current battery charge level, e.g. `sensor.goodwe_battery_state_of_charge`. |
 | **Battery Power Sensor** | No | `W` (Watts) | Instantaneous charge/discharge power (used for UI card visualization). |
 | **Current PV Power Sensor** | Yes | `W` (Watts) | Live solar production. Injected as `pv_now` (step 0) and evaluated by the solar-day threshold. |
 | **House Consumption Sensor** | Yes | `W` (Watts) | Current building load. Injected as `load_now` (step 0) and used to compute dynamic export power. |
-| **Grid Import Power Sensor** | No | `W` (Watts) | Live grid import (**positive** during import). **Required for Zero Import Guard.** |
+| **Grid Import Power Sensor** | No | `W` (Watts, active power) | Instantaneous grid import power in **Watts [W]** (**positive** during import, e.g. `sensor.goodwe_active_power` or `sensor.grid_import_power`). **Required for Zero Import Guard.** <br>⚠️ **Common Pitfall:** Do NOT select an energy meter in [kWh]! The guard requires active power [W]. |
 | **EMS Mode Select** | Yes | `select.*` | Inverter EMS mode entity, e.g. `select.goodwe_ems_mode`. |
 | **Inverter Mode Select** | Yes | `select.*` | General operation mode entity (used to return to native self-consumption). |
 | **EMS Power Limit Number** | No | `number.*` (`W`) | Controls charge/export target wattage. Without it, forced charge/export cannot set power limits. |
