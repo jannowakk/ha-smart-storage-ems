@@ -32,7 +32,7 @@ Designed from the ground up to completely eliminate the need to maintain hundred
 * [📦 Installation](#-installation)
   * [💻 Install Home Assistant OS on Windows VirtualBox (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Install & Configure EMHASS Optimization Engine (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_EMHASS.md)
-  * [🧪 How to Install BETA Releases (Deye, Hoymiles, FoxESS, Sofar) ➔](docs/HOWTO_INSTALL_BETA_EN.md)
+  * [🧪 How to Install BETA Releases (Deye, Hoymiles, FoxESS, Sofar, SolaX) ➔](docs/HOWTO_INSTALL_BETA_EN.md)
   * [👴 Simple Beginner-Friendly Deye Setup Guide ➔](docs/INVERTER_DEYE_BEGINNER_GUIDE_EN.md)
 * [🚀 Quick Start](#-quick-start)
 * [⚙️ Exposed Entities](#️-exposed-entities)
@@ -85,6 +85,7 @@ However, the architecture is completely flexible:
 | **Hoymiles** | HYS / HYT Hybrid Series | 🟡 **Beta** | Self-Consumption, TOU, Peak Shaving |
 | **FoxESS** | H1, H3, AC1, AIO Series | 🟡 **Beta** | Self-Use, Feed-in, Force Charge |
 | **Sofar Solar** | HYD 3K–20K Series | 🟡 **Beta** | Self-Use, Time-of-Use, Standby |
+| **SolaX Power** | X1/X3-Hybrid Gen3 & Gen4, Qcells Q.VOLT | 🟡 **Beta** | Self-Use, Back Up (Standby), Feedin Priority, Manual Charge |
 | **Victron Energy** | MultiPlus-II / ESS | 🔵 *Roadmap* | Modbus-TCP / Venus OS HAL |
 | **Huawei** | SUN2000 + LUNA2000 | 🔵 *Roadmap* | Remote TOU via Modbus |
 
@@ -348,7 +349,7 @@ Only if you subscribe to an external dynamic tariff broker or run your own speci
   * `sensor` or `static`.
 * **Solar PV Forecasts:** Solcast (Today / Tomorrow / Day 3 `detailedForecast`), automatic Open-Meteo fallback, or custom 48h vector (`pv_forecast_entity`).
 * **Zero Import Guard & Dynamic Reserves:**
-  * `base_min_soc` & `winter_min_soc` use decimal fractions (e.g. `0.15` = `15%`, `0.50` = `50%`).
+  * `base_min_soc` & `winter_min_soc` use decimal fractions (e.g. `0.20` = `20%` for houses without heat pumps, `0.50` = `50%` for heat pump reserves). `winter_min_soc` acts as the configurable winter reserve baseline, scaled by the frost factor (+15% at $-20^\circ\text{C}$) and severe weather alerts.
   * `outside_temp_entity` accepts any temperature sensor or `weather.*` entity to linearly scale winter Min SoC (`40%` at $0^\circ\text{C}$ up to `55%` at $-20^\circ\text{C}$).
   * `weather_alert_entity` raises reserve minimums (`>= 30%` summer, `>= 35%` winter) during severe weather alerts.
 
@@ -384,7 +385,7 @@ Only if you subscribe to an external dynamic tariff broker or run your own speci
 - [x] Direct PSE S.A. dynamic RCE price integration (`api.raporty.pse.pl`).
 - [x] EMHASS Bearer Token support (`v0.18.10+` / `v0.18.11+`).
 - [x] Built-in Autodiagnostics Lovelace card (`custom:smart-storage-diagnostic-card`) & HA native diagnostics.
-- [x] 🧪 **[BETA]** Inverter HAL expansion: FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3), and Sofar Solar (HYD) support.
+- [x] 🧪 **[BETA]** Inverter HAL expansion: SolaX Power (X1/X3-Hybrid Gen3/Gen4), FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3), and Sofar Solar (HYD) support.
 - [x] 🧪 **[BETA]** Shift-work & Home Office calendar integration: Google/iCal 4-archetype engine (`biuro`, `home_office`, `weekend_wolne`, `nocka`) with regex word-boundary keyword filtering and HVAC/heat pump automation hooks (`sensor.smart_storage_ems_aktywny_archetyp_grafiku`, `binary_sensor.smart_storage_ems_domownik_obecny_w_ciagu_dnia`).
 - [x] 🧪 **[BETA]** Passive Load Observer (P85): background 85th percentile load calculation directly from HA recorder history (dual workday vs weekend curves).
 - [x] 🧪 **[BETA]** Persistent Inverter EEPROM/Flash writes counter surviving Home Assistant restarts (`SmartStorageEepromWritesSensor`).
@@ -392,7 +393,7 @@ Only if you subscribe to an external dynamic tariff broker or run your own speci
 - [ ] 📋 Grid Phase & Current Guard: dynamic per-phase current limiter preventing main breaker trips during EV charging and heat pump cycles.
 - [ ] 📋 PGE G12e flexible solar tariff support (month-dependent solar off-peak windows).
 - [ ] 📋 Intuitive `-1 / 0 / +1` EMHASS tuning sliders (Charge/Discharge bias, arbitrage vs cell protection, SoC buffer stiffness).
-- [ ] 📋 Additional inverter HAL drivers: Victron MultiPlus-II / ESS, SolaX Hybrid, Huawei LUNA.
+- [ ] 📋 Additional inverter HAL drivers: Victron MultiPlus-II / ESS, Huawei LUNA.
 
 ---
 

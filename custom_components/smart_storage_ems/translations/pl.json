@@ -121,7 +121,13 @@
           "foxess_number_force_charge_power": "FoxESS: Moc ładowania wymuszonego (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC w sieci (Min SoC on Grid, %, opcjonalnie)",
           "foxess_number_min_soc": "FoxESS: Bezwzględny Min SoC (%, opcjonalnie)",
-          "foxess_number_max_charge_current": "FoxESS: Limit prądu ładowania (A, opcjonalnie)"
+          "foxess_number_max_charge_current": "FoxESS: Limit prądu ładowania (A, opcjonalnie)",
+          "solax_select_charger_use_mode": "SolaX: Tryb pracy ładowarki (Charger Use Mode, select)",
+          "solax_select_manual_mode": "SolaX: Podtryb wymuszony (Manual Mode Select, select)",
+          "solax_number_charge_current": "SolaX: Limit prądu ładowania (Charge Max Current, A, number)",
+          "solax_number_discharge_current": "SolaX: Limit prądu rozładowania (Discharge Max Current, A, number)",
+          "solax_sensor_battery_voltage": "SolaX: Sensor napięcia baterii (opcjonalny, sensor)",
+          "solax_battery_nominal_voltage": "SolaX: Napięcie nominalne baterii (V, domyślnie: 200.0)"
         }
       }
     }
@@ -182,7 +188,13 @@
           "foxess_number_force_charge_power": "FoxESS: Moc ładowania wymuszonego (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC w sieci (Min SoC on Grid, %, opcjonalnie)",
           "foxess_number_min_soc": "FoxESS: Bezwzględny Min SoC (%, opcjonalnie)",
-          "foxess_number_max_charge_current": "FoxESS: Limit prądu ładowania (A, opcjonalnie)"
+          "foxess_number_max_charge_current": "FoxESS: Limit prądu ładowania (A, opcjonalnie)",
+          "solax_select_charger_use_mode": "SolaX: Tryb pracy ładowarki (Charger Use Mode, select)",
+          "solax_select_manual_mode": "SolaX: Podtryb wymuszony (Manual Mode Select, select)",
+          "solax_number_charge_current": "SolaX: Limit prądu ładowania (Charge Max Current, A, number)",
+          "solax_number_discharge_current": "SolaX: Limit prądu rozładowania (Discharge Max Current, A, number)",
+          "solax_sensor_battery_voltage": "SolaX: Sensor napięcia baterii (opcjonalny, sensor)",
+          "solax_battery_nominal_voltage": "SolaX: Napięcie nominalne baterii (V, domyślnie: 200.0)"
         }
       },
       "emhass": {

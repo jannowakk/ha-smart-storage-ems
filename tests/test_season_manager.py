@@ -107,3 +107,34 @@ def test_dynamic_min_soc_frost_factor() -> None:
         energy_tomorrow=20.0,
     )
     assert min_soc_summer_storm == 0.30
+
+    # User configured custom winter_min_soc = 0.20 (no heat pump, lower baseline)
+    min_soc_custom_winter_mild = manager.calculate_dynamic_min_soc(
+        season="zima",
+        outside_temp=5.0,
+        base_min_soc=0.15,
+        storm_active=False,
+        energy_tomorrow=15.0,
+        winter_min_soc=0.20,
+    )
+    assert min_soc_custom_winter_mild == 0.20
+
+    min_soc_custom_winter_frost = manager.calculate_dynamic_min_soc(
+        season="zima",
+        outside_temp=-10.0,
+        base_min_soc=0.15,
+        storm_active=False,
+        energy_tomorrow=15.0,
+        winter_min_soc=0.20,
+    )
+    assert min_soc_custom_winter_frost == 0.28
+
+    min_soc_custom_winter_deep = manager.calculate_dynamic_min_soc(
+        season="zima",
+        outside_temp=-20.0,
+        base_min_soc=0.15,
+        storm_active=False,
+        energy_tomorrow=15.0,
+        winter_min_soc=0.20,
+    )
+    assert min_soc_custom_winter_deep == 0.35

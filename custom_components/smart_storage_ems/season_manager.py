@@ -69,20 +69,24 @@ class SeasonManager:
         base_min_soc: float,
         storm_active: bool,
         energy_tomorrow: float,
+        winter_min_soc: float | None = None,
     ) -> float:
         """Calculate dynamic battery reserve (min_soc) based on outdoor temperature, solar forecast and storms."""
         if season == "zima":
             temp = 10.0 if outside_temp is None else outside_temp
             # Mroz faktor: od 0°C (faktor=0) do -20°C (faktor=1.0)
             mroz_faktor = max(0.0, min(1.0, (0.0 - temp) / 20.0))
-            val = 0.30 + 0.10 + (mroz_faktor * 0.15)
+            base_winter = winter_min_soc if winter_min_soc is not None else 0.40
+            val = base_winter + (mroz_faktor * 0.15)
 
             # Ochrona przy burzach lub ciemnym jutrzejszym dniu (< 14 kWh)
-            if storm_active or energy_tomorrow < self.energy_threshold:
-                val = max(val, 0.35)
+            if storm_active:
+                val = max(val, base_winter + 0.10)
+            elif energy_tomorrow < self.energy_threshold:
+                val = max(val, base_winter)
 
-            # Ograniczenie górne dla zimy (maks. 65%)
-            val = min(val, 0.65)
+            # Ograniczenie górne dla zimy (maks. 80%)
+            val = min(val, 0.80)
         else:
             # Tryb letni: schodzimy do bazowego DoD
             val = base_min_soc

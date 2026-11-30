@@ -33,7 +33,7 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
 * [📦 Instalacja](#-instalacja)
   * [💻 Instalacja Home Assistant OS na Windows w VirtualBox (Krok po kroku) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
-  * [🧪 Jak zainstalować wersję BETA (Deye, Hoymiles, FoxESS, Sofar) ➔](docs/HOWTO_INSTALL_BETA.md)
+  * [🧪 Jak zainstalować wersję BETA (Deye, Hoymiles, FoxESS, Sofar, SolaX) ➔](docs/HOWTO_INSTALL_BETA.md)
   * [👴 Prosta instrukcja konfiguracji Deye dla każdego (Krok po kroku) ➔](docs/INSTRUKCJA_DLA_OPORNYCH_DEYE.md)
 * [🚀 Szybki Start (Krok po kroku)](#-szybki-start-krok-po-kroku)
 * [⚙️ Wystawiane Encje](#️-wystawiane-encje)
@@ -86,6 +86,7 @@ Jednak architektura integracji jest w pełni elastyczna:
 | **Hoymiles** | Seria hybrydowa HYS / HYT | 🟡 **Beta** | Self-Consumption, TOU, Peak Shaving |
 | **FoxESS** | Seria H1, H3, AC1, AIO | 🟡 **Beta** | Self-Use, Feed-in, Force Charge |
 | **Sofar Solar** | Seria HYD 3K–20K | 🟡 **Beta** | Self-Use, Time-of-Use, Standby |
+| **SolaX Power** | X1/X3-Hybrid Gen3 & Gen4, Qcells Q.VOLT | 🟡 **Beta** | Self-Use, Back Up (Standby), Feedin Priority, Manual Charge |
 | **Victron Energy** | MultiPlus-II / ESS | 🔵 *Roadmapa* | Modbus-TCP / Venus OS HAL |
 | **Huawei** | SUN2000 + LUNA2000 | 🔵 *Roadmapa* | Remote TOU przez Modbus |
 
@@ -395,7 +396,7 @@ Integracja całkowicie eliminuje potrzebę ręcznego tworzenia wektorów 48h w Y
 #### D. Strażnik Importu, Rezerwy i Mróz
 * **Aktywuj Strażnika Importu & Próg zadziałania (`300` W):** Gdy import z sieci przekroczy próg (np. `> 300 W`), a bateria ma zapas powyżej dynamicznego Min SoC i nie trwa planowe ładowanie, Strażnik natychmiast wymusza autokonsumpcję.
 * **Bazowy minimalny SoC (`base_min_soc`, domyślnie `0.15`):** **Uwaga na format!** Wpisujemy ułamek dziesiętny (`0.15` = `15%`, `0.20` = `20%`), a nie liczbę całkowitą `15`. Jest to dolna granica rozładowania w trybie letnim.
-* **Zimowy minimalny SoC (`winter_min_soc`, domyślnie `0.50`):** Format dziesiętny (`0.50` = `50%`). Parametr konfiguracyjny bazowej rezerwy zimowej; w praktyce dynamiczny Min SoC w trybie `zima` wyliczany jest przez algorytm współczynnika mrozu w zakresie `40%–55%` (do `65%` maksymalnie, lub min. `35%` przy pochmurnym dniu jutrzejszym / burzy).
+* **Zimowy minimalny SoC (`winter_min_soc`, domyślnie `0.50`):** Format dziesiętny (np. `0.20` = `20%` dla domów bez pompy ciepła, `0.50` = `50%` dla instalacji z pompą ciepła). Stanowi bezpośrednią bazę wyjściową dla dynamicznej rezerwy zimowej, modulowaną współczynnikiem mrozu (do +15% przy -20°C) oraz alertami pogodowymi.
 * **Sensor temperatury zewnętrznej (`outside_temp_entity`):** Może to być fizyczny termometr (np. `sensor.pompa_ciepla_outside_temperature`), sensor z prognozy pogody lub **bezpośrednio encja pogodowa `weather.*`** (integracja sama pobierze temperaturę z jej atrybutu). W trybie `zima` przy temperaturze poniżej $0^\circ\text{C}$ skaluje minimalny SoC liniowo od `40%` (przy $0^\circ\text{C}$) do `55%` (przy $-20^\circ\text{C}$).
 * **Sensor ostrzeżeń burzowych (`weather_alert_entity`):** Opcjonalny `binary_sensor.*` (np. IMGW). Gdy jest `on` (i włączony jest przełącznik rezerwy burzowej), podnosi dolny limit rezerwy (co najmniej `30%` w lecie, `35%` w zimie).
 
@@ -473,7 +474,7 @@ Integracja całkowicie eliminuje potrzebę ręcznego tworzenia wektorów 48h w Y
 - [x] Natywny silnik prognoz (Solcast + fallback Open-Meteo oraz wbudowany szablon profilu dobowego zużycia domu bez YAML-a).
 - [x] Wbudowane pobieranie cen sprzedaży RCE bezpośrednio z publicznego API PSE S.A. (`api.raporty.pse.pl`).
 - [x] Wbudowana karta autodiagnostyki Lovelace (`custom:smart-storage-diagnostic-card`) oraz natywna diagnostyka HA (`Pobierz diagnostykę`).
-- [x] 🧪 **[BETA]** Rozszerzenie architektury HAL: sterowniki dla falowników FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3) oraz Sofar Solar (HYD).
+- [x] 🧪 **[BETA]** Rozszerzenie architektury HAL: sterowniki dla falowników SolaX Power (X1/X3-Hybrid Gen3/Gen4), FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3) oraz Sofar Solar (HYD).
 - [x] 🧪 **[BETA]** Integracja z kalendarzem (Google/iCal) dla grafików pracy zmianowej i trybu Home Office: silnik 4 archetypów dobowych (`biuro`, `home_office`, `weekend_wolne`, `nocka`) z filtrowaniem słów kluczowych regex i sensorami dla pomp ciepła / HVAC (`sensor.smart_storage_ems_aktywny_archetyp_grafiku`, `binary_sensor.smart_storage_ems_domownik_obecny_w_ciagu_dnia`).
 - [x] 🧪 **[BETA]** Pasywny Obserwator Zużycia P85: wyliczanie 85. percentyla zapotrzebowania domu z historii bazy danych HA (podwójny profil: dni robocze vs weekendy).
 - [x] 🧪 **[BETA]** Trwały, niezerujący się licznik zapisów pamięci EEPROM/Flash falownika zapamiętywany między restartami HA (`SmartStorageEepromWritesSensor`).
@@ -481,7 +482,7 @@ Integracja całkowicie eliminuje potrzebę ręcznego tworzenia wektorów 48h w Y
 - [ ] 📋 Strażnik Przyłącza i Asymetrii Fazowej (Current Guard): ochrona bezpieczników przedlicznikowych przy asymetrycznym ładowaniu EV i 3-fazowej pompie ciepła.
 - [ ] 📋 Taryfa elastyczna PGE G12e (z dynamicznymi oknami słonecznymi zależnymi od miesiąca).
 - [ ] 📋 Intuicyjne suwaki strojenia trendu pracy EMHASS w zakresie `-1 / 0 / +1` (chętniej ładuj / balans / chętniej rozładowuj, agresywność arbitrażu vs ochrona ogniw).
-- [ ] 📋 Kolejne sterowniki falowników: Victron MultiPlus-II / ESS, SolaX Hybrid, Huawei LUNA.
+- [ ] 📋 Kolejne sterowniki falowników: Victron MultiPlus-II / ESS, Huawei LUNA.
 
 ---
 

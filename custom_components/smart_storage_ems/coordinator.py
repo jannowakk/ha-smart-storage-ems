@@ -400,6 +400,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def calculate_dynamic_min_soc(self) -> float:
         """Calculate dynamic seasonal mode and minimum SoC based on thermodynamics, solar & storm alerts."""
         base_min = float(self.config.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC))
+        winter_min = float(self.config.get(CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC))
 
         # 1. Read solar values & outside temperature
         pv_power = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0)
@@ -435,6 +436,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             base_min_soc=base_min,
             storm_active=storm_active,
             energy_tomorrow=energy_tomorrow,
+            winter_min_soc=winter_min,
         )
 
         self._dynamic_min_soc = min_soc
@@ -1185,7 +1187,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.0b5",
+            "version": "1.5.0b6",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "config_error": self._config_error,

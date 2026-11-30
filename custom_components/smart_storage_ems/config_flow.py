@@ -37,6 +37,14 @@ from .const import (
     CONF_FOXESS_NUMBER_MIN_SOC,
     CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT,
     INVERTER_TYPE_FOXESS,
+    CONF_SOLAX_SELECT_CHARGER_USE_MODE,
+    CONF_SOLAX_SELECT_MANUAL_MODE,
+    CONF_SOLAX_NUMBER_CHARGE_CURRENT,
+    CONF_SOLAX_NUMBER_DISCHARGE_CURRENT,
+    CONF_SOLAX_SENSOR_BATTERY_VOLTAGE,
+    CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE,
+    DEFAULT_SOLAX_BATTERY_NOMINAL_VOLTAGE,
+    INVERTER_TYPE_SOLAX,
     CONF_EMHASS_TOKEN,
     CONF_EMHASS_URL,
     CONF_ENABLE_EEPROM_COUNTER,
@@ -270,6 +278,39 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
             }
         )
+    elif inv_type == INVERTER_TYPE_SOLAX:
+        schema_dict.update(
+            {
+                vol.Optional(
+                    CONF_SOLAX_SELECT_CHARGER_USE_MODE,
+                    description={"suggested_value": data.get(CONF_SOLAX_SELECT_CHARGER_USE_MODE) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="select")),
+                vol.Optional(
+                    CONF_SOLAX_SELECT_MANUAL_MODE,
+                    description={"suggested_value": data.get(CONF_SOLAX_SELECT_MANUAL_MODE) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="select")),
+                vol.Optional(
+                    CONF_SOLAX_NUMBER_CHARGE_CURRENT,
+                    description={"suggested_value": data.get(CONF_SOLAX_NUMBER_CHARGE_CURRENT) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_SOLAX_NUMBER_DISCHARGE_CURRENT,
+                    description={"suggested_value": data.get(CONF_SOLAX_NUMBER_DISCHARGE_CURRENT) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_SOLAX_SENSOR_BATTERY_VOLTAGE,
+                    description={"suggested_value": data.get(CONF_SOLAX_SENSOR_BATTERY_VOLTAGE) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+                vol.Optional(
+                    CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE,
+                    default=float(data.get(CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE, DEFAULT_SOLAX_BATTERY_NOMINAL_VOLTAGE)),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=50.0, max=800.0, step=1.0, unit_of_measurement="V", mode=selector.NumberSelectorMode.BOX
+                    )
+                ),
+            }
+        )
 
     return schema_dict
 
@@ -298,6 +339,7 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3 [BETA]"},
                             {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH) [BETA]"},
                             {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH) [BETA]"},
+                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4) [BETA]"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
@@ -526,6 +568,12 @@ INVERTER_STEP_FIELDS = [
     CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
     CONF_FOXESS_NUMBER_MIN_SOC,
     CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT,
+    CONF_SOLAX_SELECT_CHARGER_USE_MODE,
+    CONF_SOLAX_SELECT_MANUAL_MODE,
+    CONF_SOLAX_NUMBER_CHARGE_CURRENT,
+    CONF_SOLAX_NUMBER_DISCHARGE_CURRENT,
+    CONF_SOLAX_SENSOR_BATTERY_VOLTAGE,
+    CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE,
 ]
 
 EMHASS_STEP_FIELDS = [
@@ -642,6 +690,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                             {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3 [BETA]"},
                             {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH) [BETA]"},
                             {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH) [BETA]"},
+                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4) [BETA]"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )

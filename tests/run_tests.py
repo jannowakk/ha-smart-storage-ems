@@ -270,6 +270,18 @@ if __name__ == "__main__":
     test_foxess_force_export()
     print("✓ TestFoxessDriver (hold, self-use, force charge, force export in Watts) passed")
 
+    from tests.test_solax_driver import (
+        test_solax_hold_battery,
+        test_solax_self_consumption,
+        test_solax_force_charge,
+        test_solax_force_export,
+    )
+    test_solax_hold_battery()
+    test_solax_self_consumption()
+    test_solax_force_charge()
+    test_solax_force_export()
+    print("✓ TestSolaxDriver (hold, self-use, force charge, force export in Amps) passed")
+
 
     from tests.test_contracts import TestContracts
     tc = TestContracts()

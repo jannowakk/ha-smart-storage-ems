@@ -9,6 +9,7 @@ from ..const import (
     INVERTER_TYPE_GOODWE,
     INVERTER_TYPE_HOYMILES,
     INVERTER_TYPE_SOFAR,
+    INVERTER_TYPE_SOLAX,
 )
 from .base import BaseInverter
 from .deye import DeyeInverter
@@ -16,6 +17,7 @@ from .foxess import FoxessInverter
 from .goodwe import GoodWeInverter
 from .hoymiles import HoymilesInverter
 from .sofar import SofarInverter
+from .solax import SolaxInverter
 
 
 def get_inverter_driver(hass: HomeAssistant, config: dict[str, Any]) -> BaseInverter:
@@ -31,4 +33,6 @@ def get_inverter_driver(hass: HomeAssistant, config: dict[str, Any]) -> BaseInve
         return SofarInverter(hass, config)
     if inverter_type == INVERTER_TYPE_FOXESS:
         return FoxessInverter(hass, config)
+    if inverter_type == INVERTER_TYPE_SOLAX:
+        return SolaxInverter(hass, config)
     raise ValueError(f"Unsupported inverter type: {inverter_type}")

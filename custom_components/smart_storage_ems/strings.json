@@ -121,7 +121,13 @@
           "foxess_number_force_charge_power": "FoxESS: Force Charge Power Command (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC on Grid (%, number, optional)",
           "foxess_number_min_soc": "FoxESS: Min SoC (%, number, optional)",
-          "foxess_number_max_charge_current": "FoxESS: Max Battery Charge Current (A, number, optional)"
+          "foxess_number_max_charge_current": "FoxESS: Max Battery Charge Current (A, number, optional)",
+          "solax_select_charger_use_mode": "SolaX: Charger Use Mode Select Entity (Self Use, Back Up, Feedin, Manual)",
+          "solax_select_manual_mode": "SolaX: Manual Mode Select Entity (Force Charge, Force Discharge, Stop)",
+          "solax_number_charge_current": "SolaX: Battery Charge Max Current (A, number, optional)",
+          "solax_number_discharge_current": "SolaX: Battery Discharge Max Current (A, number, optional)",
+          "solax_sensor_battery_voltage": "SolaX: Battery Voltage Sensor Entity (V, optional)",
+          "solax_battery_nominal_voltage": "SolaX: Battery Nominal Voltage (default: 200.0 V)"
         }
       }
     }
@@ -182,7 +188,13 @@
           "foxess_number_force_charge_power": "FoxESS: Force Charge Power Command (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC on Grid (%, number, optional)",
           "foxess_number_min_soc": "FoxESS: Min SoC (%, number, optional)",
-          "foxess_number_max_charge_current": "FoxESS: Max Battery Charge Current (A, number, optional)"
+          "foxess_number_max_charge_current": "FoxESS: Max Battery Charge Current (A, number, optional)",
+          "solax_select_charger_use_mode": "SolaX: Charger Use Mode Select Entity (Self Use, Back Up, Feedin, Manual)",
+          "solax_select_manual_mode": "SolaX: Manual Mode Select Entity (Force Charge, Force Discharge, Stop)",
+          "solax_number_charge_current": "SolaX: Battery Charge Max Current (A, number, optional)",
+          "solax_number_discharge_current": "SolaX: Battery Discharge Max Current (A, number, optional)",
+          "solax_sensor_battery_voltage": "SolaX: Battery Voltage Sensor Entity (V, optional)",
+          "solax_battery_nominal_voltage": "SolaX: Battery Nominal Voltage (default: 200.0 V)"
         }
       },
       "emhass": {

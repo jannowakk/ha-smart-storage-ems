@@ -55,10 +55,13 @@ from .const import (
     INVERTER_TYPE_GOODWE,
     INVERTER_TYPE_HOYMILES,
     INVERTER_TYPE_SOFAR,
+    INVERTER_TYPE_SOLAX,
     CONF_FOXESS_SELECT_WORK_MODE,
     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
     CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
     CONF_FOXESS_NUMBER_MIN_SOC,
+    CONF_SOLAX_SELECT_CHARGER_USE_MODE,
+    CONF_SOLAX_NUMBER_CHARGE_CURRENT,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -626,6 +629,22 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         domain_type=DomainType.ACTUATOR_NUMBER,
         is_critical=True,
         applicable_inverters=[INVERTER_TYPE_FOXESS],
+        expected_ha_domains=["number"],
+    ),
+    EntityContract(
+        conf_key=CONF_SOLAX_SELECT_CHARGER_USE_MODE,
+        label="Tryb Pracy Ładowarki (SolaX)",
+        domain_type=DomainType.ACTUATOR_SELECT,
+        is_critical=True,
+        applicable_inverters=[INVERTER_TYPE_SOLAX],
+        expected_ha_domains=["select"],
+    ),
+    EntityContract(
+        conf_key=CONF_SOLAX_NUMBER_CHARGE_CURRENT,
+        label="Maksymalny Prąd Ładowania (SolaX)",
+        domain_type=DomainType.ACTUATOR_NUMBER,
+        is_critical=False,
+        applicable_inverters=[INVERTER_TYPE_SOLAX],
         expected_ha_domains=["number"],
     ),
 ]

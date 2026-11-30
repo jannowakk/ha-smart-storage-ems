@@ -16,12 +16,14 @@ INVERTER_TYPE_DEYE = "deye"
 INVERTER_TYPE_HOYMILES = "hoymiles"
 INVERTER_TYPE_SOFAR = "sofar"
 INVERTER_TYPE_FOXESS = "foxess"
+INVERTER_TYPE_SOLAX = "solax"
 INVERTER_TYPES = [
     INVERTER_TYPE_GOODWE,
     INVERTER_TYPE_DEYE,
     INVERTER_TYPE_HOYMILES,
     INVERTER_TYPE_SOFAR,
     INVERTER_TYPE_FOXESS,
+    INVERTER_TYPE_SOLAX,
 ]
 
 CONF_SENSOR_SOC = "sensor_soc"
@@ -72,6 +74,16 @@ CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER = "foxess_number_force_charge_power"
 CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID = "foxess_number_min_soc_on_grid"
 CONF_FOXESS_NUMBER_MIN_SOC = "foxess_number_min_soc"
 CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT = "foxess_number_max_charge_current"
+
+# Configuration Keys - SolaX Inverter HAL (X1/X3 Hybrid Gen3/Gen4 via SolaX Modbus)
+CONF_SOLAX_SELECT_CHARGER_USE_MODE = "solax_select_charger_use_mode"
+CONF_SOLAX_SELECT_MANUAL_MODE = "solax_select_manual_mode"
+CONF_SOLAX_NUMBER_CHARGE_CURRENT = "solax_number_charge_current"
+CONF_SOLAX_NUMBER_DISCHARGE_CURRENT = "solax_number_discharge_current"
+CONF_SOLAX_SENSOR_BATTERY_VOLTAGE = "solax_sensor_battery_voltage"
+CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE = "solax_battery_nominal_voltage"
+DEFAULT_SOLAX_BATTERY_NOMINAL_VOLTAGE = 200.0  # Volts (standard high-voltage LiFePO4 packs)
+DEFAULT_SOLAX_MAX_CURRENT = 30.0  # Amperes (standard Gen4 limit)
 
 # Configuration Keys - Forecasts & Tariffs
 CONF_TARIFF_MODE = "tariff_mode"
