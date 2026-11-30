@@ -1,0 +1,141 @@
+# 👴 Prosta Instrukcja Krok po Kroku: Deye + Smart Storage EMS
+
+<p align="center">
+  <strong>🇵🇱 Polski</strong> &nbsp;|&nbsp; <a href="INVERTER_DEYE_BEGINNER_GUIDE_EN.md">🇬🇧 English</a>
+</p>
+
+<p align="center">
+  <strong>Przewodnik dla każdego – instalacja i konfiguracja bez żargonu informatycznego.</strong>
+</p>
+
+Jeśli nie lubisz skomplikowanych pojęć, ten poradnik przeprowadzi Cię przez konfigurację magazynu energii z falownikiem **Deye** (oraz SunSynk / Sol-Ark) w 4 prostych krokach.
+
+---
+
+## 🛑 Co musisz mieć gotowe przed rozpoczęciem?
+
+Zanim klikniesz cokolwiek w Home Assistant, upewnij się, że:
+1. **Twój falownik Deye jest widoczny w Home Assistant** (np. przez kabelek RS485 / ESPHome Lewa-Ręka lub Solarman).
+2. **Dodatek EMHASS jest zainstalowany i uruchomiony** (zgodnie z [Instrukcją Instalacji EMHASS](HOWTO_INSTALL_EMHASS.md)).
+
+---
+
+## 🧭 Formularz Krok po Kroku (Co wpisać w puste pola?)
+
+W Home Assistant wejdź w:
+**Ustawienia** ➔ **Urządzenia oraz usługi** ➔ **Dodaj integrację** ➔ wpisz **Smart Storage EMS**.
+
+Zobaczysz 4 kolejne ekrany (kroki). Poniżej masz ściągę do każdego pola.
+
+---
+
+### KROK 1: Podstawowe czujniki Twojego domu i magazynu
+
+Na tym ekranie wskazujesz czujniki, które mierzą prąd w Twoim domu.
+
+1. **Typ falownika:**
+   - Wybierz z listy rozwijanej: **`Deye / SunSynk / Sol-Ark [BETA]`**.
+2. **Sensor poziomu naładowania baterii (SoC):**
+   - Wybierz czujnik pokazujący procent naładowania akumulatora (z jednostką `%`).
+   - *Przykład dla ESPHome:* `sensor.deye_inverter_battery_soc`
+3. **Sensor mocy baterii:**
+   - Czujnik chwilowej mocy akumulatora w Watach (`W`).
+   - *Przykład:* `sensor.deye_inverter_battery_power`
+4. **Sensor aktualnej produkcji PV:**
+   - Czujnik łącznej mocy paneli słonecznych na dachu w Watach (`W`).
+   - *Przykład:* `sensor.deye_inverter_total_pv_power`
+5. **Sensor zużycia domu (House Load):**
+   - Czujnik ile energii zużywa w tej sekundzie Twój dom (lodówka, pralka, światło) w Watach (`W`).
+   - *Przykład:* `sensor.deye_inverter_load_total_power`
+6. **Sensor poboru mocy z sieci (Import):**
+   - ⚠️ **NAJWAŻNIEJSZE POLE:** Wybierz czujnik **chwilowej mocy pobieranej ze słupa w Watach [W]** (musi rosnąć, gdy bierzesz prąd z sieci).
+   - ❌ **Czego tu NIE wolno wpisywać:** Nigdy nie wybieraj licznika sumarycznego zużycia w **kWh**!
+   - *Przykład:* `sensor.deye_inverter_grid_import_power` (lub z dedykowanego licznika energii w rozdzielnicy).
+7. **Sensor trybu Off-Grid (opcjonalny):**
+   - Jeśli nie wiesz, co to jest – **zostaw to pole puste**.
+8. **Włącz encję licznika zapisów falownika:**
+   - Zostaw włączone (zaznaczone). Będzie liczyć, ile razy system zmienił nastawy w inwerterze.
+
+Kliknij **Zatwierdź** (przejdź do Kroku 2).
+
+---
+
+### KROK 2: Przyciski i pokrętła falownika Deye
+
+W tym kroku wskazujesz elementy, którymi Smart Storage EMS może sterować pracą baterii.
+
+> [!TIP]
+> **Tryb bezpiecznego podglądu (Obserwator):** Jeśli na początku chcesz tylko patrzeć na wykresy i sprawdzić, co system proponuje, **zostaw wszystkie poniższe pola puste**! Gdy będziesz gotowy na automatyczne sterowanie, uzupełnisz je w opcjach.
+
+1. **Deye: Tryb pracy falownika (Work Mode):**
+   - Wybierz przełącznik trybu pracy Deye.
+   - *Przykład:* `select.deye_inverter_system_work_mode`
+   - *Rola:* Przełącza inwerter między zasilaniem domu z baterii (`Zero Export to Load`) a sprzedażą prądu (`Selling First`).
+2. **Deye: Przełącznik ładowania z sieci (Grid Charge):**
+   - Wybierz włącznik ładowania akumulatora z gniazdka.
+   - *Przykład:* `switch.deye_inverter_battery_grid_charging`
+3. **Deye: Przełącznik sprzedaży energii (Solar Sell):**
+   - Wybierz włącznik sprzedaży prądu do sieci.
+   - *Przykład:* `switch.deye_inverter_solar_sell`
+4. **Deye: Limit prądu ładowania (A):**
+   - Suwak/liczba określająca maksymalny prąd ładowania baterii w Amperach.
+   - *Przykład:* `number.deye_inverter_maximum_battery_charge_current`
+5. **Deye: Limit prądu rozładowania (A):**
+   - Suwak/liczba określająca prąd rozładowania w Amperach (EMS ustawi tu `0A` w taniej strefie, aby nie rozładowywać baterii, gdy prąd z sieci jest tani).
+   - *Przykład:* `number.deye_inverter_maximum_battery_discharge_current`
+6. **Deye: Sensor napięcia baterii (V):**
+   - Czujnik napięcia baterii w Woltach.
+   - *Przykład:* `sensor.deye_inverter_battery_voltage`
+7. **Deye: Napięcie nominalne baterii:**
+   - Wpisz napięcie znamionowe swojego akumulatora (dla typowych magazynów 48V/51.2V LFP wpisz **`51.2`**).
+
+Kliknij **Zatwierdź** (przejdź do Kroku 3).
+
+---
+
+### KROK 3: Połączenie z silnikiem EMHASS
+
+1. **Adres URL EMHASS:**
+   - Wpisz: `http://localhost:5000` (domyślny adres dodatku).
+2. **Token API:**
+   - Jeśli używasz oficjalnego dodatku w Home Assistant bez hasła – **zostaw puste**.
+3. **Horyzont planowania (kroki):**
+   - Wpisz: **`96`** (oznacza 48 godzin w przód co 30 minut).
+4. **Funkcja kosztu:**
+   - Wybierz: **`Automatyczny (Zima: cost, Lato: self-consumption, Szpila RCE: profit)`**.
+
+Kliknij **Zatwierdź** (przejdź do Kroku 4).
+
+---
+
+### KROK 4: Taryfy i Ceny Energii
+
+1. **Model cen zakupu (Taryfa):**
+   - Wybierz swoją taryfę domową:
+     - Jeśli masz Tauron G13 ➔ wybierz **`Taryfa G13`** (lub `G13s` jeśli masz taryfę sezonową).
+     - Jeśli masz taryfę weekendową ➔ wybierz **`Taryfa G12w`**.
+     - Jeśli masz stałą cenę przez całą dobę ➔ wybierz **`Taryfa G11`**.
+2. **Ceny stref (np. T1, T2, T3):**
+   - Wpisz swoje aktualne stawki brutto w zł/kWh (np. `0.62`, `0.90`, `1.49`).
+3. **Model cen sprzedaży (Eksport):**
+   - Wybierz **`Oficjalne API PSE S.A. (RCE-PLN)`** – integracja sama pobierze oficjalne giełdowe ceny energii bez żadnych dodatkowych czujników!
+4. **Mnożnik cen PSE RCE:**
+   - Jeśli rozliczasz się w Net-Billingu z podatkiem VAT, zostaw **`1.23`**.
+5. **Własne sensory (Wektory 48h):**
+   - ⚠️ **ZŁOTA ZASADA:** Wszystkie pola zaczynające się od słowa *„Własny sensor...”* **ZOSTAW PUSTE**! Integracja ma wbudowaną pełną automatykę, która sama wszystko obliczy.
+
+Kliknij **Zatwierdź** – gotowe! Integracja jest w pełni skonfigurowana.
+
+---
+
+## ❓ Najczęstsze pytania i wątpliwości (FAQ)
+
+### 1. Skąd mam wiedzieć, czy wszystko działa?
+Wejdź na pulpit Home Assistant – pojawi się nowa karta wykresu **Smart Storage EMS**. Po paru minutach (po pierwszym przeliczeniu optymalizatora) zobaczysz kolorowy plan ładowania i rozładowania baterii na najbliższe 48 godzin.
+
+### 2. Dlaczego w nocy moja bateria nie zasila domu?
+Jeśli masz taryfę nocną (np. G12w lub G13), system specjalnie zamraża baterię (**tryb Standby**), bo w nocy prąd ze słupa jest tani. Magazyn jest oszczędzany na drogi szczyt poranny i popołudniowy.
+
+### 3. Co jeśli chcę zmienić stawkę za prąd?
+W każdej chwili wejdź w:
+**Ustawienia** ➔ **Urządzenia oraz usługi** ➔ **Smart Storage EMS** ➔ kliknij **Konfiguruj**. Zobaczysz okienko opcji, w którym możesz poprawić dowolną cyfrę.

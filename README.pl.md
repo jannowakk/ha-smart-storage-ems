@@ -34,6 +34,7 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
   * [💻 Instalacja Home Assistant OS na Windows w VirtualBox (Krok po kroku) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 Jak zainstalować wersję BETA (Deye, Hoymiles, FoxESS, Sofar) ➔](docs/HOWTO_INSTALL_BETA.md)
+  * [👴 Prosta instrukcja konfiguracji Deye dla każdego (Krok po kroku) ➔](docs/INSTRUKCJA_DLA_OPORNYCH_DEYE.md)
 * [🚀 Szybki Start (Krok po kroku)](#-szybki-start-krok-po-kroku)
 * [⚙️ Wystawiane Encje](#️-wystawiane-encje)
 * [📊 Karty Dashboardu Lovelace](#-karty-dashboardu-lovelace)

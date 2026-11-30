@@ -568,16 +568,8 @@ class SmartStorageChartCard extends HTMLElement {
         if (key) {
           const isVisible = !!this._visibleSeries[key];
           item.classList.toggle('disabled', !isVisible);
-          // Show or hide legend item depending on active tab for pristine clean UI
-          if (this._viewTab === 'battery') {
-            item.style.display = (key === 'charging' || key === 'self_use' || key === 'soc' || key === 'min_soc') ? 'flex' : 'none';
-          } else if (this._viewTab === 'solar') {
-            item.style.display = (key === 'pv' || key === 'load' || key === 'grid_import' || key === 'export') ? 'flex' : 'none';
-          } else if (this._viewTab === 'prices') {
-            item.style.display = (key === 'tariff' || key === 'rce' || key === 'charging' || key === 'soc') ? 'flex' : 'none';
-          } else {
-            item.style.display = 'flex';
-          }
+          // Always display all legend items so the user can easily toggle/add any curve to any view
+          item.style.display = 'flex';
         }
       });
     };

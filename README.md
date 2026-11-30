@@ -33,6 +33,7 @@ Designed from the ground up to completely eliminate the need to maintain hundred
   * [💻 Install Home Assistant OS on Windows VirtualBox (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Install & Configure EMHASS Optimization Engine (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 How to Install BETA Releases (Deye, Hoymiles, FoxESS, Sofar) ➔](docs/HOWTO_INSTALL_BETA_EN.md)
+  * [👴 Simple Beginner-Friendly Deye Setup Guide ➔](docs/INVERTER_DEYE_BEGINNER_GUIDE_EN.md)
 * [🚀 Quick Start](#-quick-start)
 * [⚙️ Exposed Entities](#️-exposed-entities)
 * [📊 Dashboard Lovelace Cards](#-dashboard-lovelace-cards)
