@@ -1187,7 +1187,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.0b6",
+            "version": "1.5.0b7",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "config_error": self._config_error,

@@ -228,12 +228,16 @@ if __name__ == "__main__":
         test_deye_hold_battery,
         test_deye_self_consumption,
         test_deye_force_charge,
+        test_deye_preserves_350a_discharge_current_on_startup_and_restore,
+        test_deye_high_current_charge_respects_entity_max_attribute,
     )
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
     test_deye_self_consumption()
     test_deye_force_charge()
-    print("✓ TestDeyeDriver (power/amp conversion, hold, self-use, force charge) passed")
+    test_deye_preserves_350a_discharge_current_on_startup_and_restore()
+    test_deye_high_current_charge_respects_entity_max_attribute()
+    print("✓ TestDeyeDriver (power/amp conversion, hold, self-use, force charge, 350A preservation & dynamic max) passed")
 
     from tests.test_hoymiles_driver import (
         test_hoymiles_power_to_percent,

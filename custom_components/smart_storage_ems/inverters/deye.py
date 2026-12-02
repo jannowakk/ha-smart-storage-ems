@@ -35,8 +35,25 @@ class DeyeInverter(BaseInverter):
         self._nominal_voltage = float(
             config.get(CONF_DEYE_BATTERY_NOMINAL_VOLTAGE) or DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE
         )
-        self._last_discharge_current_cap: float = DEFAULT_DEYE_MAX_CURRENT
+        self._last_discharge_current_cap: float | None = None
         self._last_self_consumption_mode: str | None = None
+
+    def _get_entity_max_current(self, entity_id: str | None) -> float:
+        """Read hardware max current (A) from HA number entity attributes, falling back safely."""
+        if entity_id:
+            state = self.hass.states.get(entity_id)
+            if state and hasattr(state, "attributes") and isinstance(state.attributes, dict):
+                raw_max = state.attributes.get("max")
+                if raw_max is not None:
+                    try:
+                        max_val = float(raw_max)
+                        if 5.0 <= max_val <= 1000.0:
+                            return max_val
+                    except (ValueError, TypeError):
+                        pass
+        if self._last_discharge_current_cap is not None and self._last_discharge_current_cap > 5.0:
+            return self._last_discharge_current_cap
+        return DEFAULT_DEYE_MAX_CURRENT
 
     def _get_battery_voltage(self) -> float:
         """Get live battery voltage from sensor or fallback to configured nominal voltage."""
@@ -51,13 +68,23 @@ class DeyeInverter(BaseInverter):
                     pass
         return self._nominal_voltage
 
-    def _power_to_amperes(self, power_w: int, max_current: float = DEFAULT_DEYE_MAX_CURRENT) -> float:
+    def _power_to_amperes(
+        self,
+        power_w: int,
+        max_current: float | None = None,
+        entity_id: str | None = None,
+    ) -> float:
         """Convert target power in Watts to target current in Amperes."""
         voltage = self._get_battery_voltage()
         if voltage <= 0:
             voltage = self._nominal_voltage
+        effective_max = (
+            float(max_current)
+            if max_current is not None
+            else self._get_entity_max_current(entity_id)
+        )
         current = round(power_w / voltage, 1)
-        return min(max_current, max(0.0, current))
+        return min(effective_max, max(0.0, current))
 
     async def _async_set_select(self, entity_id: str | None, options_preference: list[str]) -> bool:
         """Set a select entity to the first matching valid option supported by the inverter."""
@@ -215,11 +242,32 @@ class DeyeInverter(BaseInverter):
         await self._async_set_switch(self._switch_grid_charge, False)
 
     async def async_self_consumption(self) -> None:
-        """Put inverter into normal self-consumption (preserve user's Zero Export mode)."""
+        """Put inverter into normal self-consumption (preserve user's discharge cap and Zero Export mode)."""
         _LOGGER.debug("Deye: Executing SELF CONSUMPTION")
-        # 1. Restore normal discharge current cap
-        restore_current = self._last_discharge_current_cap or DEFAULT_DEYE_MAX_CURRENT
-        await self._async_set_number(self._number_discharge_current, restore_current, deadband=2.0)
+        # 1. Preserve user's existing discharge current cap (>5A), or restore it if currently frozen (<=5A)
+        if self._number_discharge_current:
+            cur_state = self.hass.states.get(self._number_discharge_current)
+            cur_val: float | None = None
+            if cur_state:
+                try:
+                    cur_val = float(cur_state.state)
+                except (ValueError, TypeError):
+                    cur_val = None
+
+            if cur_val is not None and cur_val > 5.0:
+                # Inverter is already un-frozen with user's configured discharge limit (e.g. 185A / 350A) -> preserve!
+                self._last_discharge_current_cap = cur_val
+                _LOGGER.debug(
+                    "Deye: Discharge current already active (%.1f A). Preserving user limit.",
+                    cur_val,
+                )
+            else:
+                restore_current = (
+                    self._last_discharge_current_cap
+                    if (self._last_discharge_current_cap is not None and self._last_discharge_current_cap > 5.0)
+                    else self._get_entity_max_current(self._number_discharge_current)
+                )
+                await self._async_set_number(self._number_discharge_current, restore_current, deadband=2.0)
         # 2. Ensure grid charging switch is off during standard self-consumption
         await self._async_set_switch(self._switch_grid_charge, False)
         # 3. Preserve user's Zero Export mode (Zero Export To Load vs Zero Export To CT)
@@ -250,7 +298,7 @@ class DeyeInverter(BaseInverter):
 
     async def async_charge_battery(self, power_w: int) -> None:
         """Force charge battery from grid/PV at calculated target current in Amperes."""
-        target_amperes = self._power_to_amperes(power_w)
+        target_amperes = self._power_to_amperes(power_w, entity_id=self._number_charge_current)
         _LOGGER.info("Deye: Executing FORCE CHARGE (%d W -> %.1f A)", power_w, target_amperes)
 
         # 1. Enable Grid Charge switch
@@ -260,7 +308,7 @@ class DeyeInverter(BaseInverter):
 
     async def async_export_to_grid(self, power_w: int) -> None:
         """Force discharge battery to grid (arbitrage / export)."""
-        target_amperes = self._power_to_amperes(power_w)
+        target_amperes = self._power_to_amperes(power_w, entity_id=self._number_discharge_current)
         _LOGGER.info("Deye: Executing EXPORT TO GRID (%d W -> %.1f A)", power_w, target_amperes)
 
         # 1. Allow Export mode in work mode (Export First for Deye/Solarman)
