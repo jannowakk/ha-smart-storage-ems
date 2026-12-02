@@ -224,7 +224,7 @@ Once configured, the integration creates the following entities:
 
 ## 📊 Built-In Lovelace Dashboard Cards
 
-The integration automatically registers **three self-contained frontend cards** (100% vanilla Web Components—zero external HACS frontend dependencies required). All cards are **fully bilingual (English & Polish)** and automatically follow your Home Assistant interface language *(screenshots below are captured on a Polish HA instance)*:
+The integration automatically registers **three self-contained frontend cards** (100% vanilla Web Components—zero external HACS frontend dependencies required). All cards are **fully bilingual (English & Polish)** and automatically follow your Home Assistant interface language:
 
 ### 1. Control Card & Interactive 48h MPC Chart
 
