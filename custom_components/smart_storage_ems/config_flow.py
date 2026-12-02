@@ -48,6 +48,8 @@ from .const import (
     CONF_EMHASS_TOKEN,
     CONF_EMHASS_URL,
     CONF_ENABLE_EEPROM_COUNTER,
+    CONF_OBSERVER_ONLY_MODE,
+    DEFAULT_OBSERVER_ONLY_MODE,
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     DEFAULT_ENABLE_PRICE_GUARD,
@@ -366,6 +368,10 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_ENABLE_EEPROM_COUNTER,
                     default=DEFAULT_ENABLE_EEPROM_COUNTER,
                 ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_OBSERVER_ONLY_MODE,
+                    default=DEFAULT_OBSERVER_ONLY_MODE,
+                ): selector.BooleanSelector(),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)
@@ -513,7 +519,36 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # --- Grupa 5: Strażnik Importu i Rezerwy ---
                 vol.Optional(CONF_ENABLE_IMPORT_GUARD, default=True): bool,
                 vol.Optional(CONF_ENABLE_PRICE_GUARD, default=DEFAULT_ENABLE_PRICE_GUARD): bool,
-                vol.Optional(CONF_IMPORT_GUARD_THRESHOLD, default=DEFAULT_IMPORT_GUARD_THRESHOLD): float,
+                vol.Optional(
+                    CONF_IMPORT_GUARD_THRESHOLD,
+                    default=DEFAULT_IMPORT_GUARD_THRESHOLD,
+                ): vol.All(
+                    selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=50,
+                            max=5000,
+                            step=50,
+                            unit_of_measurement="W",
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Range(min=50.0, max=5000.0),
+                ),
+                vol.Optional(
+                    CONF_IMPORT_GUARD_DURATION,
+                    default=DEFAULT_IMPORT_GUARD_DURATION,
+                ): vol.All(
+                    selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=0,
+                            max=300,
+                            step=5,
+                            unit_of_measurement="s",
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Range(min=0, max=300),
+                ),
                 vol.Optional(CONF_BASE_MIN_SOC, default=DEFAULT_BASE_MIN_SOC): float,
                 vol.Optional(CONF_WINTER_MIN_SOC, default=DEFAULT_WINTER_MIN_SOC): float,
                 vol.Optional(CONF_OUTSIDE_TEMP_ENTITY): selector.EntitySelector(
@@ -547,6 +582,7 @@ INVERTER_STEP_FIELDS = [
     CONF_MIN_EXPORT_LIMIT,
     CONF_BINARY_SENSOR_OFFGRID,
     CONF_ENABLE_EEPROM_COUNTER,
+    CONF_OBSERVER_ONLY_MODE,
     CONF_DEYE_SELECT_WORK_MODE,
     CONF_DEYE_SWITCH_GRID_CHARGE,
     CONF_DEYE_SWITCH_SELL_SOLAR,
@@ -632,6 +668,7 @@ GUARDS_STEP_FIELDS = [
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     CONF_IMPORT_GUARD_THRESHOLD,
+    CONF_IMPORT_GUARD_DURATION,
     CONF_BASE_MIN_SOC,
     CONF_WINTER_MIN_SOC,
     CONF_OUTSIDE_TEMP_ENTITY,
@@ -722,6 +759,10 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_ENABLE_EEPROM_COUNTER,
                     default=data.get(CONF_ENABLE_EEPROM_COUNTER, DEFAULT_ENABLE_EEPROM_COUNTER),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_OBSERVER_ONLY_MODE,
+                    default=data.get(CONF_OBSERVER_ONLY_MODE, DEFAULT_OBSERVER_ONLY_MODE),
                 ): selector.BooleanSelector(),
             }
         )
@@ -1036,7 +1077,33 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_IMPORT_GUARD_THRESHOLD,
                     default=float(data.get(CONF_IMPORT_GUARD_THRESHOLD, DEFAULT_IMPORT_GUARD_THRESHOLD)),
-                ): float,
+                ): vol.All(
+                    selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=50,
+                            max=5000,
+                            step=50,
+                            unit_of_measurement="W",
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Range(min=50.0, max=5000.0),
+                ),
+                vol.Optional(
+                    CONF_IMPORT_GUARD_DURATION,
+                    default=int(float(data.get(CONF_IMPORT_GUARD_DURATION, DEFAULT_IMPORT_GUARD_DURATION))),
+                ): vol.All(
+                    selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=0,
+                            max=300,
+                            step=5,
+                            unit_of_measurement="s",
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Range(min=0, max=300),
+                ),
                 vol.Optional(
                     CONF_BASE_MIN_SOC,
                     default=float(data.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC)),

@@ -93,6 +93,16 @@ class GoodWeInverter(BaseInverter):
         await self._async_set_select(self._select_inverter_mode, "self_use")
         await self._async_set_select(self._select_ems_mode, "auto")
 
+    def is_in_self_consumption(self) -> bool:
+        """Return True when GoodWe inverter is already in self_use / auto mode."""
+        ems_st = self.hass.states.get(self._select_ems_mode) if self._select_ems_mode else None
+        inv_st = self.hass.states.get(self._select_inverter_mode) if self._select_inverter_mode else None
+        if ems_st and ems_st.state != "auto":
+            return False
+        if inv_st and inv_st.state != "self_use":
+            return False
+        return bool(ems_st or inv_st)
+
     async def async_charge_battery(self, power_w: int) -> None:
         """Force charge battery from grid/PV with power limit."""
         clamped_power = min(DEFAULT_MAX_POWER_LIMIT, max(100, int(round(power_w / 100.0) * 100)))

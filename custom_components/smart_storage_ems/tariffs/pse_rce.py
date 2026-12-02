@@ -65,7 +65,12 @@ class PseRceClient:
                     _LOGGER.info("Fetched %d RCE records from PSE for %s", len(items), date_str)
                 return items
         except Exception as err:
-            _LOGGER.error("Failed to fetch RCE from PSE for %s: %s", date_str, err)
+            _LOGGER.error(
+                "Failed to fetch RCE from PSE for %s: %s (%r)",
+                date_str,
+                type(err).__name__,
+                err,
+            )
             return []
 
     @staticmethod

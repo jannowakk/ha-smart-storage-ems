@@ -576,7 +576,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       if (recentDecisions.length === 0) {
         decisionsHtml = `<div style="font-size: 0.85em; opacity: 0.6;">${escapeHtml(this._t('no_decisions'))}</div>`;
       } else {
-        recentDecisions.slice(-6).reverse().forEach(d => {
+        recentDecisions.slice(0, 6).forEach(d => {
           decisionsHtml += `
             <div style="padding: 6px 8px; border-left: 3px solid var(--primary-color); background: rgba(127,127,127,0.04); border-radius: 0 4px 4px 0; font-size: 0.85em; margin-bottom: 6px;">
               <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 2px;">

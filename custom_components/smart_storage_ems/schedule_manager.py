@@ -29,11 +29,13 @@ try:
         ARCHETYPE_HOME_OFFICE,
         ARCHETYPE_NOCKA,
         ARCHETYPE_WEEKEND_WOLNE,
+        CONF_HOME_OFFICE_MODE,
         CONF_KEYWORDS_DAY_SHIFT,
         CONF_KEYWORDS_HOME_OFFICE,
         CONF_KEYWORDS_NIGHT_SHIFT,
         CONF_KEYWORDS_OFF_DAY,
         CONF_SCHEDULE_ENTITY,
+        DEFAULT_HOME_OFFICE_MODE,
         DEFAULT_KEYWORDS_DAY_SHIFT,
         DEFAULT_KEYWORDS_HOME_OFFICE,
         DEFAULT_KEYWORDS_NIGHT_SHIFT,
@@ -46,11 +48,13 @@ except (ImportError, ValueError):
         ARCHETYPE_HOME_OFFICE,
         ARCHETYPE_NOCKA,
         ARCHETYPE_WEEKEND_WOLNE,
+        CONF_HOME_OFFICE_MODE,
         CONF_KEYWORDS_DAY_SHIFT,
         CONF_KEYWORDS_HOME_OFFICE,
         CONF_KEYWORDS_NIGHT_SHIFT,
         CONF_KEYWORDS_OFF_DAY,
         CONF_SCHEDULE_ENTITY,
+        DEFAULT_HOME_OFFICE_MODE,
         DEFAULT_KEYWORDS_DAY_SHIFT,
         DEFAULT_KEYWORDS_HOME_OFFICE,
         DEFAULT_KEYWORDS_NIGHT_SHIFT,
@@ -80,6 +84,7 @@ class ScheduleManager:
     def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
         self.hass = hass
         self.config = config
+        self.home_office_default: bool = bool(config.get(CONF_HOME_OFFICE_MODE, DEFAULT_HOME_OFFICE_MODE))
 
     def _compile_keywords(self, raw_str: str | None, default_str: str) -> list[str]:
         """Split and normalize comma-separated keyword list."""
@@ -281,17 +286,23 @@ class ScheduleManager:
                             is_home_occupied=is_occupied,
                         )
 
-        # Fallback: Polish statutory holidays and weekends
+        # Fallback: Polish statutory holidays and weekends (or Home Office workday default)
         free = is_free_day(target_date)
-        default_archetype = ARCHETYPE_WEEKEND_WOLNE if free else ARCHETYPE_BIURO
-        is_occupied = default_archetype == ARCHETYPE_WEEKEND_WOLNE
+        if free:
+            default_archetype = ARCHETYPE_WEEKEND_WOLNE
+            work_mode = "standard_calendar_free"
+        else:
+            default_archetype = ARCHETYPE_HOME_OFFICE if self.home_office_default else ARCHETYPE_BIURO
+            work_mode = "home_office_default" if self.home_office_default else "standard_calendar"
+
+        is_occupied = default_archetype in (ARCHETYPE_HOME_OFFICE, ARCHETYPE_WEEKEND_WOLNE)
 
         return ScheduleArchetypeResult(
             archetype=default_archetype,
             target_date=target_date,
             source_event_title=None,
             source_entity=None,
-            work_mode_detected="standard_calendar",
+            work_mode_detected=work_mode,
             confidence="standard",
             is_home_occupied=is_occupied,
         )

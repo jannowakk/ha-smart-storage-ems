@@ -186,7 +186,8 @@ def test_cheap_valley_zero_batt_holds_battery_standby() -> None:
 
         assert coord.inverter.async_hold_battery.called
         assert not coord.inverter.async_self_consumption.called
-        assert coord._reserve_hold_active is True
+        assert coord._cheap_valley_hold_active is True
+        assert coord._reserve_hold_active is False
         assert "Oszczędzanie Baterii (Standby)" in coord._last_ems_action
     finally:
         dt_util.now = original_now
@@ -499,6 +500,80 @@ def test_deye_preserves_zero_export_to_load() -> None:
     # Must NOT call select_option to change work mode since it is already Zero Export To Load
     select_calls = [c for c in called_services if c[0] == "select" and c[1] == "select_option"]
     assert len(select_calls) == 0
+
+
+def test_v15_c2_pv_export_import_guard_manual_hold_and_helpers() -> None:
+    """Verify C2 PV export standby, manual hold_standby ImportGuard suppression, helper binary sensors & economics."""
+    from homeassistant.util import dt as dt_util
+    from custom_components.smart_storage_ems.binary_sensor import (
+        SmartStorageCheapTariffBinarySensor,
+        SmartStoragePvSurplusBinarySensor,
+    )
+    from custom_components.smart_storage_ems.const import (
+        CONF_SENSOR_LOAD_POWER,
+        CONF_SENSOR_PV_POWER,
+        CONF_SENSOR_SOC,
+        OPERATION_MODE_HOLD,
+    )
+
+    dt = datetime(2026, 12, 1, 10, 35, 0)
+    original_now = dt_util.now
+    dt_util.now = lambda: dt
+    try:
+        coord = _create_test_coordinator(dt)
+        coord._buy_prices = [0.90] * 6 + [0.62] * 6 + [1.49] * 10
+        coord._sell_prices = [1.10] * 22
+        coord._dynamic_min_soc = 0.42
+        coord.import_guard.threshold = 300.0
+        coord.import_guard.duration = 0
+        coord.config[CONF_SENSOR_PV_POWER] = "sensor.pv"
+        coord.config[CONF_SENSOR_LOAD_POWER] = "sensor.load"
+        coord.config[CONF_SENSOR_SOC] = "sensor.soc"
+
+        def get_st(eid, default=0.0):
+            return {
+                "sensor.p_batt_forecast": 0.0,
+                "sensor.p_grid_forecast": -2000.0,
+                "sensor.pv": 3500.0,
+                "sensor.load": 1000.0,
+                "sensor.soc": 50.0,
+            }.get(eid, default)
+
+        coord._get_float_state = get_st  # type: ignore
+
+        # 1. C2 High RCE PV Export Standby
+        asyncio.run(coord.async_enforce_plan())
+        assert coord._pv_export_hold_active is True
+        assert coord._reserve_hold_active is False
+        assert "Eksport PV" in coord._last_ems_action
+
+        # 2. Decision economics payload
+        econ = coord.get_decision_economics()
+        assert econ["buy_now"] == 0.90
+        assert econ["sell_now"] == 1.10
+        assert econ["min_buy_24h"] == 0.62
+        assert "Sprzedaję PV teraz" in econ["summary_pl"]
+
+        # 3. Manual hold_standby suppresses ImportGuard (EV grid charging safety)
+        coord.operation_mode = OPERATION_MODE_HOLD
+        assert coord._evaluate_import_guard(11000.0, now_ts=100.0) is False
+
+        # 4. Smart Home helper binary sensors
+        entry = MagicMock()
+        entry.entry_id = "test_v15"
+        cheap_bs = SmartStorageCheapTariffBinarySensor(coord, entry)
+        assert cheap_bs.is_on is False  # T1 0.90 is not cheap
+
+        coord._buy_prices = [0.62]
+        coord._sell_prices = [0.25]
+        assert cheap_bs.is_on is True
+
+        pv_bs = SmartStoragePvSurplusBinarySensor(coord, entry)
+        assert pv_bs.is_on is True
+        assert pv_bs.extra_state_attributes["dostepna_nadwyzka_w"] == 2500.0
+    finally:
+        dt_util.now = original_now
+
 
 
 

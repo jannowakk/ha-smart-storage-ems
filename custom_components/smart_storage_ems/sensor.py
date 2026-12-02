@@ -83,6 +83,7 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
             "cost_function": getattr(self.coordinator, "_active_cost_function", "cost"),
             "configured_cost_function": self.coordinator.config.get("cost_function", "auto"),
             "last_mpc_run": self.coordinator._last_mpc_success.isoformat() if getattr(self.coordinator, "_last_mpc_success", None) else None,
+            "decision_economics": self.coordinator.get_decision_economics(),
         }
 
 

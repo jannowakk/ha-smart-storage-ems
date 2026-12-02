@@ -25,6 +25,7 @@ sys.modules["homeassistant.config_entries"] = ha_mock
 sys.modules["homeassistant.const"] = ha_mock
 sys.modules["homeassistant.components"] = ha_mock
 sys.modules["homeassistant.components.sensor"] = ha_mock
+sys.modules["homeassistant.components.binary_sensor"] = ha_mock
 sys.modules["homeassistant.components.select"] = ha_mock
 sys.modules["homeassistant.components.switch"] = ha_mock
 sys.modules["homeassistant.components.button"] = ha_mock
@@ -48,19 +49,37 @@ class FakeCoordinatorEntity:
         self.coordinator = coordinator
     def __class_getitem__(cls, item):
         return cls
+    async def async_added_to_hass(self):
+        pass
 
 class FakeSensorEntity:
     def __init__(self, *args, **kwargs):
         pass
 
+class FakeBinarySensorEntity:
+    def __init__(self, *args, **kwargs):
+        pass
+
+class FakeSwitchEntity:
+    def __init__(self, *args, **kwargs):
+        pass
+    async def async_added_to_hass(self):
+        pass
+    def async_write_ha_state(self):
+        pass
+
 class FakeRestoreEntity:
     def __init__(self, *args, **kwargs):
+        pass
+    async def async_added_to_hass(self):
         pass
     async def async_get_last_state(self):
         return None
 
 sys.modules["homeassistant.helpers.restore_state"].RestoreEntity = FakeRestoreEntity
 sys.modules["homeassistant.components.sensor"].SensorEntity = FakeSensorEntity
+sys.modules["homeassistant.components.binary_sensor"].BinarySensorEntity = FakeBinarySensorEntity
+sys.modules["homeassistant.components.switch"].SwitchEntity = FakeSwitchEntity
 sys.modules["homeassistant.helpers.update_coordinator"].CoordinatorEntity = FakeCoordinatorEntity
 
 from datetime import datetime
@@ -88,6 +107,12 @@ from tests.test_import_guard import (
     test_import_guard_does_not_trigger_when_battery_empty,
     test_import_guard_does_not_trigger_when_charging,
     test_import_guard_does_not_trigger_when_reserve_hold_active,
+    test_import_guard_debounce_and_spike_reset,
+    test_import_guard_cooldown_prevents_flapping,
+    test_import_guard_c1_suppressed_c2_economic_gate,
+    test_import_guard_controlled_pv_export_restore,
+    test_import_guard_switch_respects_options_checkbox_over_restore_state,
+    test_import_guard_skips_when_already_in_self_consumption,
 )
 from tests.test_polish_tariffs import (
     test_polish_holidays,
@@ -115,6 +140,7 @@ from tests.test_charging_logic import (
     test_peak_zone_blocks_grid_charging_when_reserve_holds_standby,
     test_contracts_skip_goodwe_entities_for_deye_inverter,
     test_deye_preserves_zero_export_to_load,
+    test_v15_c2_pv_export_import_guard_manual_hold_and_helpers,
 )
 from tests.test_pse_rce import (
     test_aggregate_15m_to_30m,
@@ -143,6 +169,24 @@ if __name__ == "__main__":
 
     test_import_guard_does_not_trigger_when_reserve_hold_active()
     print("✓ test_import_guard_does_not_trigger_when_reserve_hold_active passed")
+
+    test_import_guard_debounce_and_spike_reset()
+    print("✓ test_import_guard_debounce_and_spike_reset passed")
+
+    test_import_guard_cooldown_prevents_flapping()
+    print("✓ test_import_guard_cooldown_prevents_flapping passed")
+
+    test_import_guard_c1_suppressed_c2_economic_gate()
+    print("✓ test_import_guard_c1_suppressed_c2_economic_gate passed")
+
+    test_import_guard_controlled_pv_export_restore()
+    print("✓ test_import_guard_controlled_pv_export_restore passed")
+
+    test_import_guard_switch_respects_options_checkbox_over_restore_state()
+    print("✓ test_import_guard_switch_respects_options_checkbox_over_restore_state passed")
+
+    test_import_guard_skips_when_already_in_self_consumption()
+    print("✓ test_import_guard_skips_when_already_in_self_consumption passed")
 
     test_polish_holidays()
     print("✓ test_polish_holidays passed")
@@ -218,6 +262,9 @@ if __name__ == "__main__":
 
     test_deye_preserves_zero_export_to_load()
     print("✓ test_deye_preserves_zero_export_to_load passed")
+
+    test_v15_c2_pv_export_import_guard_manual_hold_and_helpers()
+    print("✓ test_v15_c2_pv_export_import_guard_manual_hold_and_helpers passed")
 
     import asyncio
     asyncio.run(TestDiagnostics().test_async_get_config_entry_diagnostics())

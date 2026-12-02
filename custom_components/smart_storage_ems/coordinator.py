@@ -26,9 +26,13 @@ from .const import (
     CONF_EMHASS_TOKEN,
     CONF_EMHASS_URL,
     CONF_ENABLE_EEPROM_COUNTER,
+    CONF_OBSERVER_ONLY_MODE,
+    DEFAULT_OBSERVER_ONLY_MODE,
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     DEFAULT_ENABLE_PRICE_GUARD,
+    CONF_HOME_OFFICE_MODE,
+    DEFAULT_HOME_OFFICE_MODE,
     CONF_G11_PRICE,
     CONF_G12_PRICE_OFFPEAK,
     CONF_G12_PRICE_PEAK,
@@ -41,6 +45,8 @@ from .const import (
     CONF_HORIZON_STEPS,
     CONF_IMPORT_GUARD_DURATION,
     CONF_IMPORT_GUARD_THRESHOLD,
+    DEFAULT_IMPORT_GUARD_DURATION,
+    DEFAULT_IMPORT_GUARD_THRESHOLD,
     CONF_LOAD_FORECAST_ATTR,
     CONF_LOAD_FORECAST_ENTITY,
     CONF_LOAD_PROFILE_STATIC,
@@ -157,25 +163,31 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.config = dict(config)
         self.config.setdefault(CONF_ENABLE_EEPROM_COUNTER, DEFAULT_ENABLE_EEPROM_COUNTER)
+        self.observer_only_mode: bool = bool(config.get(CONF_OBSERVER_ONLY_MODE, DEFAULT_OBSERVER_ONLY_MODE))
         session = async_get_clientsession(hass)
         emhass_url = config.get(CONF_EMHASS_URL, DEFAULT_EMHASS_URL)
         emhass_token = config.get(CONF_EMHASS_TOKEN)
         self.emhass = EmhassClient(emhass_url, session, emhass_token)
         self.inverter = get_inverter_driver(hass, config)
 
+        raw_ig_thresh = config.get(CONF_IMPORT_GUARD_THRESHOLD)
+        raw_ig_dur = config.get(CONF_IMPORT_GUARD_DURATION)
         self.import_guard = ImportGuard(
             hass,
             self.inverter,
             import_sensor=config.get(CONF_SENSOR_GRID_IMPORT),
-            threshold=config.get(CONF_IMPORT_GUARD_THRESHOLD, 300.0),
-            duration=config.get(CONF_IMPORT_GUARD_DURATION, 15),
+            threshold=float(raw_ig_thresh) if raw_ig_thresh is not None else DEFAULT_IMPORT_GUARD_THRESHOLD,
+            duration=int(float(raw_ig_dur)) if raw_ig_dur is not None else DEFAULT_IMPORT_GUARD_DURATION,
         )
-        self.import_guard.set_enabled(config.get(CONF_ENABLE_IMPORT_GUARD, True))
+        raw_enable_ig = config.get(CONF_ENABLE_IMPORT_GUARD)
+        self.import_guard.set_enabled(True if raw_enable_ig is None else bool(raw_enable_ig))
 
         energy_thresh = float(config.get(CONF_PV_ENERGY_THRESHOLD, DEFAULT_PV_ENERGY_THRESHOLD))
         power_thresh = float(config.get(CONF_PV_POWER_THRESHOLD, DEFAULT_PV_POWER_THRESHOLD))
         self.season_manager = SeasonManager(energy_threshold=energy_thresh, power_threshold=power_thresh)
+        self.home_office_mode_enabled: bool = bool(config.get(CONF_HOME_OFFICE_MODE, DEFAULT_HOME_OFFICE_MODE))
         self.schedule_manager = ScheduleManager(hass, config)
+        self.schedule_manager.home_office_default = self.home_office_mode_enabled
         self.pse_rce = PseRceClient(session)
         self.current_season = "zima"
 
@@ -187,6 +199,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._config_error_details: dict[str, Any] | None = None
         self._dynamic_min_soc = config.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC)
         self._reserve_hold_active: bool = False
+        self._cheap_valley_hold_active: bool = False
+        self._pv_export_hold_active: bool = False
         self._is_grid_charging: bool = False
         self._tariff_mode = config.get(CONF_TARIFF_MODE, TARIFF_MODE_G13)
         self._buy_prices: list[float] = []
@@ -203,13 +217,15 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_mpc_run: datetime | None = None
         self._last_mpc_success: datetime | None = None
         self._setup_time: datetime = datetime.now()
+        self._boot_grace_until: datetime | None = None
+        self._last_valid_outside_temp: float | None = None
         self._mpc_in_progress: bool = False
         self._last_mpc_payload: dict[str, Any] | None = None
         self._load_observer_data: dict[str, Any] = {}
         self._load_observer_last_run: datetime | None = None
         self._decision_history: collections.deque[dict[str, Any]] = collections.deque(maxlen=10)
 
-        pkg_logger = logging.getLogger("custom_components.smart_storage_ems")
+        pkg_logger = logging.getLogger(__package__ or f"custom_components.{DOMAIN}")
         existing_handlers = [h for h in pkg_logger.handlers if isinstance(h, DiagnosticLogHandler)]
         if existing_handlers:
             self._log_handler = existing_handlers[0]
@@ -266,11 +282,60 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Coordinator: Error updating schedule archetypes: %s", err)
             return False
 
+    def set_observer_only_mode(self, enabled: bool) -> None:
+        """Dynamically toggle observer-only mode without full reload."""
+        self.observer_only_mode = enabled
+        self.config[CONF_OBSERVER_ONLY_MODE] = enabled
+        _LOGGER.info("Smart Storage EMS: Tryb Obserwatora przełączony na: %s", "WŁĄCZONY" if enabled else "WYŁĄCZONY")
+        self._notify_coordinator_update()
+
+    async def async_set_home_office_mode(self, enabled: bool) -> None:
+        """Toggle home office workday default and trigger immediate schedule & MPC recalculation."""
+        self.home_office_mode_enabled = enabled
+        self.config[CONF_HOME_OFFICE_MODE] = enabled
+        if hasattr(self, "schedule_manager"):
+            self.schedule_manager.home_office_default = enabled
+        _LOGGER.info("Smart Storage EMS: Tryb Pracy Zdalnej (Home Office) przełączony na: %s", "WŁĄCZONY" if enabled else "WYŁĄCZONY")
+        await self.async_refresh_schedule()
+        self.hass.async_create_task(self.async_run_mpc())
+        self._notify_coordinator_update()
+
+    def _in_ha_boot_grace(self, first_error: dict[str, Any] | None = None) -> bool:
+        """Return True while HA is booting or within post-boot entity readiness grace window."""
+        ha_starting = getattr(self.hass, "is_running", True) is False
+        in_grace_window = (
+            self._boot_grace_until is not None
+            and datetime.now() < self._boot_grace_until
+        )
+        if not (ha_starting or in_grace_window):
+            return False
+        if first_error is not None:
+            return first_error.get("status") in ("NOT_FOUND", "UNAVAILABLE", "WARNING") and bool(
+                first_error.get("entity_id")
+            )
+        return True
+
     def check_critical_contracts(self) -> bool:
-        """Audit critical/required entities. Engages Safety Halt on critical errors."""
+        """Audit critical/required entities. Engages Safety Halt on critical errors (bypassed in observer mode)."""
+        if self.observer_only_mode:
+            self._config_error = None
+            self._config_error_details = None
+            return True
+
         errors = get_critical_configuration_errors(self.hass, self.config)
         if errors:
             first = errors[0]
+            if self._in_ha_boot_grace(first):
+                _LOGGER.debug(
+                    "HA startup grace: waiting for entity %s (%s) before enforcing EMS control.",
+                    first.get("entity_id"),
+                    first.get("label"),
+                )
+                self._last_ems_action = "Oczekiwanie na gotowość encji HA..."
+                self._target_power = 0.0
+                self._notify_coordinator_update()
+                return False
+
             err_title = f"Błąd konfiguracji: {first['label']}"
             if self._config_error != err_title:
                 _LOGGER.error(
@@ -296,6 +361,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_setup(self) -> None:
         """Set up event listeners for grid import and off-grid monitoring."""
+        if getattr(self.hass, "is_running", True) is False:
+            self._boot_grace_until = datetime.now() + timedelta(seconds=30)
+
         import_sensor = self.config.get(CONF_SENSOR_GRID_IMPORT)
         if import_sensor:
             self._unsubscribe_listeners.append(
@@ -332,7 +400,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Immediate schedule, tariff & sell prices calculation and plan enforcement
         await self.async_refresh_schedule()
         self.get_buy_prices()
-        self.hass.async_create_task(self.async_get_sell_prices())
+        try:
+            await asyncio.wait_for(self.async_get_sell_prices(), timeout=5.0)
+        except Exception as err:
+            _LOGGER.debug("Initial sell price fetch skipped/timed out before enforce_plan: %s", err)
         await self.async_enforce_plan()
 
         # Delayed initial MPC run (gives HA Core and Supervisor 20s to finish booting)
@@ -409,9 +480,16 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         energy_today = self._get_float_state(today_ent, 0.0)
         energy_tomorrow = self._get_float_state(tomorrow_ent, 0.0)
 
-        # Outside temperature (from dedicated sensor or weather forecast entity)
+        # Outside temperature (with last-valid cache to survive transient unknown/unavailable readings)
         temp_entity = self.config.get(CONF_OUTSIDE_TEMP_ENTITY)
-        outside_temp = self._get_float_state(temp_entity, 10.0) if temp_entity else 10.0
+        raw_temp = self._get_float_state(temp_entity, None) if temp_entity else None
+        if raw_temp is not None:
+            self._last_valid_outside_temp = raw_temp
+            outside_temp = raw_temp
+        elif self._last_valid_outside_temp is not None:
+            outside_temp = self._last_valid_outside_temp
+        else:
+            outside_temp = 10.0
 
         # Storm alert
         alert_entity = self.config.get(CONF_WEATHER_ALERT_ENTITY)
@@ -628,7 +706,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_run_mpc(self) -> bool:
         """Execute full MPC optimization cycle with transient error retry."""
         if not self.check_critical_contracts():
-            _LOGGER.warning("Pominięto cykl MPC: aktywna blokada bezpieczeństwa (błąd konfiguracji).")
+            if self._in_ha_boot_grace():
+                _LOGGER.debug("Pominięto cykl MPC podczas rozruchu HA: oczekiwanie na gotowość encji.")
+            else:
+                _LOGGER.warning("Pominięto cykl MPC: aktywna blokada bezpieczeństwa (błąd konfiguracji).")
             return False
 
         if self._mpc_in_progress:
@@ -638,8 +719,6 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._mpc_in_progress = True
         try:
             self._last_mpc_run = datetime.now()
-            self._last_ems_action = "Trwa optymalizacja MPC (EMHASS)..."
-            self._notify_coordinator_update()
 
             horizon = int(self.config.get(CONF_HORIZON_STEPS, DEFAULT_HORIZON_STEPS))
             configured_cost_func = self.config.get(CONF_COST_FUNCTION, DEFAULT_COST_FUNCTION)
@@ -835,9 +914,42 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 soc * 100,
             )
             await self.async_enforce_plan()
+            return
+
+        # Re-evaluate pending ImportGuard breach in case import sensor stayed constant without state events
+        if self.import_guard.has_pending_breach and self._config_error is None and not self.observer_only_mode:
+            import_ent = self.config.get(CONF_SENSOR_GRID_IMPORT)
+            if import_ent:
+                import_w = self._get_float_state(import_ent, 0.0)
+                self._evaluate_import_guard(import_w)
+
+        # Controlled restore to PV Export Standby (C2) after ImportGuard cooldown + stable PV surplus
+        if self.import_guard.active_override and self.operation_mode == OPERATION_MODE_AUTO:
+            pv_now_w = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0)
+            load_now_w = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+            if self.import_guard.can_restore_pv_export(pv_now_w, load_now_w):
+                _LOGGER.info(
+                    "Strażnik Importu: nadwyżka PV ustabilizowana (PV %.0fW, Dom %.0fW). Przywracam realizację planu MPC.",
+                    pv_now_w,
+                    load_now_w,
+                )
+                await self.async_enforce_plan()
 
     async def async_enforce_plan(self) -> None:
-        """Translate MPC forecast sensors into concrete inverter actions."""
+        """Translate MPC forecast sensors into concrete inverter actions (blocked in observer mode)."""
+        if self.observer_only_mode:
+            p_batt = self._get_float_state("sensor.p_batt_forecast", 0.0)
+            self._target_power = p_batt
+            self._last_ems_action = "Tryb Obserwatora (Tylko Symulacja)"
+            self._record_decision(
+                "Obserwator",
+                "Symulacja",
+                f"Obserwacja planu: Moc zadana {p_batt:.0f} W. Zapisy do falownika zablokowane.",
+                {"target_power_w": p_batt},
+            )
+            self._notify_coordinator_update()
+            return
+
         if not self.check_critical_contracts():
             _LOGGER.debug("Pominięto sterowanie falownikiem: aktywna blokada bezpieczeństwa z powodu błędu konfiguracji.")
             return
@@ -868,6 +980,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # 3. Manual Overrides
         if self.operation_mode != OPERATION_MODE_AUTO:
             self._reserve_hold_active = False
+            self._cheap_valley_hold_active = False
+            self._pv_export_hold_active = False
+            self.import_guard.clear_override()
 
         if self.operation_mode == OPERATION_MODE_HOLD:
             self._is_grid_charging = False
@@ -902,13 +1017,17 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._load_observer_last_run = now_dt
             self.hass.async_create_task(self.async_refresh_load_observer())
         enable_price_guard = self.config.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)
-        is_cheap = self._is_cheap_buy_price(now_dt) if enable_price_guard else True
+        is_cheap_zone = self._is_cheap_buy_price(now_dt)
+        is_cheap = is_cheap_zone if enable_price_guard else True
 
         # Check Reserve Protection state (hysteresis: enter at <= min_soc, exit at min_soc + 2%)
         is_reserve = soc <= self._dynamic_min_soc or (self._reserve_hold_active and soc < (self._dynamic_min_soc + 0.02))
 
         # Scenario 1: Battery is in Reserve Protection (SoC <= min_soc)
         if is_reserve:
+            self._cheap_valley_hold_active = False
+            self._pv_export_hold_active = False
+            self.import_guard.clear_override()
             # If EMHASS planned grid charging in an allowed/cheap price zone, charge from grid
             if p_batt < -20 and p_grid > 50 and is_cheap:
                 charge_power = int(round(abs(p_batt) / 100.0) * 100)
@@ -957,6 +1076,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Scenario 2: Normal Battery Operation (SoC > min_soc)
         else:
             self._reserve_hold_active = False
+            self._cheap_valley_hold_active = False
+            self._pv_export_hold_active = False
 
             # Sub-scenario A: Charging requested by EMHASS (< -20W)
             if p_batt < -20:
@@ -1011,10 +1132,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     {"p_batt": p_batt, "p_grid": p_grid, "export_power": export_power},
                 )
 
-            # Sub-scenario C: Cheap Valley Battery Preservation (Hold when EMHASS plans 0W in cheap tariff zone)
-            elif is_cheap and (-20 <= p_batt <= 20):
+            # Sub-scenario C1: Cheap Valley Battery Preservation (Hold when EMHASS plans 0W in an actual cheap tariff zone)
+            elif is_cheap_zone and (-20 <= p_batt <= 20):
                 self._is_grid_charging = False
-                self._reserve_hold_active = True
+                self._cheap_valley_hold_active = True
+                self.import_guard.clear_override()
                 await self.inverter.async_hold_battery()
                 self._last_ems_action = "Oszczędzanie Baterii (Standby)"
                 self._record_decision(
@@ -1023,6 +1145,39 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "Tania strefa cenowa i plan EMHASS 0W – zachowanie energii w baterii na szczyt cenowy.",
                     {"soc": round(soc * 100, 1), "p_batt": p_batt, "p_grid": p_grid},
                 )
+
+            # Sub-scenario C2: Intentional PV Export at High RCE (Hold battery so PV surplus exports directly to grid)
+            elif (-20 <= p_batt <= 20) and p_grid < -50:
+                buy_now = self._buy_prices[0] if self._buy_prices else 0.90
+                sell_now = self._sell_prices[0] if self._sell_prices else 0.40
+                if sell_now > buy_now:
+                    if self.import_guard.is_in_cooldown():
+                        self._is_grid_charging = False
+                        self._pv_export_hold_active = False
+                        await self.inverter.async_self_consumption()
+                        self._last_ems_action = "Strażnik Importu (Wymuszono Auto)"
+                    else:
+                        self._is_grid_charging = False
+                        self._pv_export_hold_active = True
+                        self.import_guard.clear_override()
+                        await self.inverter.async_hold_battery()
+                        self._last_ems_action = "Eksport PV (Wysokie RCE / Standby)"
+                        self._record_decision(
+                            "Arbitraż RCE (PV)",
+                            "Eksport PV (Standby)",
+                            f"Wysoka cena sprzedaży RCE ({sell_now:.2f} > zakup {buy_now:.2f} PLN/kWh) i plan 0W – eksport nadwyżki PV bezpośrednio do sieci.",
+                            {"soc": round(soc * 100, 1), "p_batt": p_batt, "p_grid": p_grid, "sell_price": sell_now, "buy_price": buy_now},
+                        )
+                else:
+                    self._is_grid_charging = False
+                    await self.inverter.async_self_consumption()
+                    self._last_ems_action = "Autokonsumpcja (Auto)"
+                    self._record_decision(
+                        "Autokonsumpcja",
+                        "Auto",
+                        "Nadwyżka PV przy standardowym RCE – autokonsumpcja / ładowanie z PV",
+                        {"soc": round(soc * 100, 1), "p_batt": p_batt, "p_grid": p_grid},
+                    )
 
             # Sub-scenario D: Normal Self Consumption (Balance house load from battery/solar)
             else:
@@ -1038,6 +1193,147 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self._notify_coordinator_update()
 
+    def get_decision_economics(self) -> dict[str, Any]:
+        """Build transparent price-balance economics explaining the current EMS decision."""
+        buy_prices = self._buy_prices[:48] if self._buy_prices else []
+        sell_prices = self._sell_prices[:48] if getattr(self, "_sell_prices", None) else []
+        if not buy_prices:
+            return {}
+
+        buy_now = round(float(buy_prices[0]), 2)
+        sell_now = round(float(sell_prices[0]), 2) if sell_prices else None
+
+        start_dt: datetime | None = None
+        if self._buy_prices_start_iso:
+            try:
+                start_dt = datetime.fromisoformat(self._buy_prices_start_iso)
+            except (ValueError, TypeError):
+                start_dt = None
+        if start_dt is None:
+            now_loc = dt_util.now()
+            start_dt = now_loc.replace(minute=30 if now_loc.minute >= 30 else 0, second=0, microsecond=0)
+
+        min_buy_val = min(buy_prices)
+        min_buy_idx = buy_prices.index(min_buy_val)
+        max_buy_val = max(buy_prices)
+        max_buy_idx = buy_prices.index(max_buy_val)
+
+        min_buy_time = (start_dt + timedelta(minutes=30 * min_buy_idx)).strftime("%H:%M")
+        max_buy_time = (start_dt + timedelta(minutes=30 * max_buy_idx)).strftime("%H:%M")
+
+        ch_eff = 0.95
+        dis_eff = 0.95
+        deg = 0.08
+        rt_eff = ch_eff * dis_eff
+        rt_pct = round(rt_eff * 100.0, 1)
+
+        cycle_peak_value = round(max_buy_val * rt_eff - deg, 2)
+        valley_breakeven = round((min_buy_val / max(0.5, rt_eff)) + deg, 2)
+        arbitrage_net_spread = round(cycle_peak_value - min_buy_val, 2)
+
+        action = str(self._last_ems_action or "")
+        soc_pct = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 50.0)
+        min_soc_pct = round(self._dynamic_min_soc * 100.0, 0)
+
+        if "Eksport PV" in action and sell_now is not None:
+            if sell_now > min_buy_val:
+                diff_rebuy = sell_now - min_buy_val
+                summary_pl = (
+                    f"Sprzedaję PV teraz ({sell_now:.2f} zł), baterię doładuję o {min_buy_time} "
+                    f"({min_buy_val:.2f} zł) → +{diff_rebuy:.2f} zł/kWh zysku"
+                )
+                summary_en = (
+                    f"Selling PV now ({sell_now:.2f}), recharging battery at {min_buy_time} "
+                    f"({min_buy_val:.2f}) → +{diff_rebuy:.2f}/kWh gain"
+                )
+            else:
+                diff_buy = sell_now - buy_now
+                summary_pl = (
+                    f"Sprzedaż PV teraz ({sell_now:.2f} zł) wyższa niż zakup ({buy_now:.2f} zł) "
+                    f"→ {diff_buy:+.2f} zł/kWh"
+                )
+                summary_en = (
+                    f"PV export now ({sell_now:.2f}) beats grid buy ({buy_now:.2f}) "
+                    f"→ {diff_buy:+.2f}/kWh"
+                )
+        elif "Ładowanie z sieci" in action or "Odbudowa Rezerwy z sieci" in action:
+            net_gain = cycle_peak_value - buy_now
+            summary_pl = (
+                f"Ładuję tanio teraz ({buy_now:.2f} zł) przed szczytem {max_buy_time} "
+                f"({max_buy_val:.2f} zł) → {net_gain:+.2f} zł/kWh po stratach"
+            )
+            summary_en = (
+                f"Charging cheap now ({buy_now:.2f}) before {max_buy_time} peak "
+                f"({max_buy_val:.2f}) → {net_gain:+.2f}/kWh net"
+            )
+        elif "Oszczędzanie Baterii" in action:
+            summary_pl = (
+                f"Dom z taniej sieci ({buy_now:.2f} zł), bateria zachowana na szczyt "
+                f"{max_buy_time} ({max_buy_val:.2f} zł)"
+            )
+            summary_en = (
+                f"House on cheap grid ({buy_now:.2f}), battery saved for "
+                f"{max_buy_time} peak ({max_buy_val:.2f})"
+            )
+        elif "Ochrona Rezerwy" in action:
+            if soc_pct < min_soc_pct - 0.5:
+                summary_pl = (
+                    f"Bateria poniżej rezerwy ({soc_pct:.0f}% < {min_soc_pct:.0f}%) – "
+                    f"czekam na tańszy prąd o {min_buy_time} ({min_buy_val:.2f} zł)"
+                )
+                summary_en = (
+                    f"Below reserve ({soc_pct:.0f}% < {min_soc_pct:.0f}%) – "
+                    f"waiting for cheaper grid at {min_buy_time} ({min_buy_val:.2f})"
+                )
+            else:
+                summary_pl = (
+                    f"Ochrona rezerwy ({soc_pct:.0f}%) – najtańsze doładowanie o "
+                    f"{min_buy_time} ({min_buy_val:.2f} zł)"
+                )
+                summary_en = (
+                    f"Reserve protected ({soc_pct:.0f}%) – cheapest recharge at "
+                    f"{min_buy_time} ({min_buy_val:.2f})"
+                )
+        elif "Eksport na sieć" in action and sell_now is not None:
+            net_exp = sell_now * dis_eff - deg - (min_buy_val / max(0.5, ch_eff))
+            summary_pl = (
+                f"Sprzedaję z baterii ({sell_now:.2f} zł), odkup o {min_buy_time} "
+                f"({min_buy_val:.2f} zł) → {net_exp:+.2f} zł/kWh po stratach"
+            )
+            summary_en = (
+                f"Exporting from battery ({sell_now:.2f}), rebuy at {min_buy_time} "
+                f"({min_buy_val:.2f}) → {net_exp:+.2f}/kWh net"
+            )
+        elif "Ładowanie z PV" in action:
+            sell_str = f"{sell_now:.2f}" if sell_now is not None else "--"
+            summary_pl = (
+                f"Magazynuję darmowe PV na szczyt {max_buy_time} ({max_buy_val:.2f} zł) "
+                f"zamiast eksportu po {sell_str} zł"
+            )
+            summary_en = (
+                f"Storing free PV for {max_buy_time} peak ({max_buy_val:.2f}) "
+                f"instead of exporting at {sell_str}"
+            )
+        else:
+            summary_pl = f"Dom z baterii/PV – unikasz zakupu z sieci po {buy_now:.2f} zł/kWh"
+            summary_en = f"House on battery/PV – avoiding grid import at {buy_now:.2f}/kWh"
+
+        return {
+            "buy_now": buy_now,
+            "sell_now": sell_now,
+            "min_buy_24h": round(float(min_buy_val), 2),
+            "min_buy_time": min_buy_time,
+            "max_buy_24h": round(float(max_buy_val), 2),
+            "max_buy_time": max_buy_time,
+            "rt_efficiency_pct": rt_pct,
+            "degradation_cost": deg,
+            "cycle_peak_value": cycle_peak_value,
+            "valley_breakeven": valley_breakeven,
+            "arbitrage_net_spread": arbitrage_net_spread,
+            "summary_pl": summary_pl,
+            "summary_en": summary_en,
+        }
+
     def _notify_coordinator_update(self) -> None:
         """Notify all HA entities and cards of the updated state without disrupting timers."""
         self.data = {
@@ -1048,6 +1344,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "season": self.current_season,
             "import_guard_enabled": self.import_guard.enabled,
             "reserve_hold_active": self._reserve_hold_active,
+            "cheap_valley_hold_active": self._cheap_valley_hold_active,
+            "pv_export_hold_active": self._pv_export_hold_active,
             "is_grid_charging": self._is_grid_charging,
             "last_mpc_run": self._last_mpc_success.isoformat() if self._last_mpc_success else None,
             "pv_forecast": self._pv_forecast,
@@ -1071,10 +1369,52 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self.hass.async_create_task(self.async_run_mpc())
 
+    def _evaluate_import_guard(self, import_w: float, now_ts: float | None = None) -> bool:
+        """Evaluate ImportGuard with separated standby flags, manual-mode suppression, and C2 economic gate."""
+        if self.operation_mode != OPERATION_MODE_AUTO:
+            self.import_guard._breach_since = None
+            return False
+
+        soc_pct = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 0.0)
+        min_soc_pct = self._dynamic_min_soc * 100.0
+        p_batt = self._get_float_state("sensor.p_batt_forecast", 0.0)
+
+        buy_now = float(self._buy_prices[0]) if self._buy_prices else None
+        valley_breakeven: float | None = None
+        if self._buy_prices:
+            min_buy = min(self._buy_prices[:48])
+            rt_eff = 0.95 * 0.95
+            valley_breakeven = (min_buy / rt_eff) + 0.08
+
+        triggered = self.import_guard.check_and_enforce(
+            current_import_w=import_w,
+            battery_soc_pct=soc_pct,
+            min_soc_pct=min_soc_pct,
+            p_batt_forecast=p_batt,
+            reserve_hold_active=self._reserve_hold_active,
+            is_grid_charging=self._is_grid_charging,
+            cheap_valley_hold_active=self._cheap_valley_hold_active,
+            pv_export_hold_active=self._pv_export_hold_active,
+            buy_price_now=buy_now,
+            valley_breakeven_price=valley_breakeven,
+            now_ts=now_ts,
+        )
+        if triggered:
+            self._pv_export_hold_active = False
+            self._last_ems_action = "Strażnik Importu (Wymuszono Auto)"
+            self._record_decision(
+                "Strażnik Importu",
+                "Wymuszono Auto",
+                f"Import z sieci ({import_w:.0f}W) przekroczył próg ({self.import_guard.threshold:.0f}W przez >={self.import_guard.duration}s) przy baterii {soc_pct:.1f}%. Wymuszenie autokonsumpcji.",
+                {"import_w": import_w, "soc": soc_pct, "duration_s": self.import_guard.duration},
+            )
+            self._notify_coordinator_update()
+        return triggered
+
     @callback
     def _async_on_import_change(self, event: Any) -> None:
         """Rapid event callback for Strażnik Importu."""
-        if self._config_error is not None:
+        if self._config_error is not None or self.observer_only_mode:
             return
 
         new_state = event.data.get("new_state")
@@ -1085,27 +1425,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except (ValueError, TypeError):
             return
 
-        soc_pct = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 0.0)
-        min_soc_pct = self._dynamic_min_soc * 100.0
-        p_batt = self._get_float_state("sensor.p_batt_forecast", 0.0)
-
-        triggered = self.import_guard.check_and_enforce(
-            current_import_w=import_w,
-            battery_soc_pct=soc_pct,
-            min_soc_pct=min_soc_pct,
-            p_batt_forecast=p_batt,
-            reserve_hold_active=self._reserve_hold_active,
-            is_grid_charging=self._is_grid_charging,
-        )
-        if triggered:
-            self._last_ems_action = "Strażnik Importu (Wymuszono Auto)"
-            self._record_decision(
-                "Strażnik Importu",
-                "Wymuszono Auto",
-                f"Import z sieci ({import_w:.0f}W) przekroczył próg ({self.import_guard.threshold:.0f}W) przy baterii {soc_pct:.1f}%. Wymuszenie autokonsumpcji.",
-                {"import_w": import_w, "soc": soc_pct},
-            )
-            self._notify_coordinator_update()
+        self._evaluate_import_guard(import_w)
 
     def get_diagnostics_data(self) -> dict[str, Any]:
         """Compile a comprehensive diagnostic report for troubleshooting without disk/DB overhead."""
@@ -1187,7 +1507,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.0b7",
+            "version": "1.5.0",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "config_error": self._config_error,
@@ -1198,6 +1518,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "dynamic_min_soc_pct": round(self._dynamic_min_soc * 100, 1),
             "base_min_soc_pct": round(float(self.config.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC)) * 100, 1),
             "reserve_hold_active": self._reserve_hold_active,
+            "cheap_valley_hold_active": self._cheap_valley_hold_active,
+            "pv_export_hold_active": self._pv_export_hold_active,
             "is_grid_charging": self._is_grid_charging,
             "live_sensors": {
                 "battery_soc_pct": soc,
@@ -1237,6 +1559,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "guards": {
                 "import_guard_enabled": self.import_guard.enabled,
                 "import_guard_threshold_w": self.import_guard.threshold,
+                "import_guard_duration_s": self.import_guard.duration,
+                "import_guard_cooldown_s": self.import_guard.cooldown,
+                "import_guard_active_override": self.import_guard.active_override,
                 "import_guard_trigger_count": getattr(self.import_guard, "_trigger_count", 0),
             },
             "eeprom_writes": {

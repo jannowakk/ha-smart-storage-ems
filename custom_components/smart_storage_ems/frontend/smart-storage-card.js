@@ -22,6 +22,11 @@ const CARD_I18N = {
     stormReserve: 'Rezerwa Burzowa',
     optimizeNow: 'Przelicz MPC',
     calculating: 'Obliczam...',
+    econBuy: 'Zakup',
+    econSell: 'RCE',
+    econValley: 'Dolina',
+    econPeak: 'Szczyt',
+    currency: 'zł',
   },
   en: {
     activeFallback: 'Active',
@@ -41,6 +46,11 @@ const CARD_I18N = {
     stormReserve: 'Storm Reserve',
     optimizeNow: 'Optimize MPC',
     calculating: 'Calculating...',
+    econBuy: 'Buy',
+    econSell: 'RCE',
+    econValley: 'Valley',
+    econPeak: 'Peak',
+    currency: 'PLN',
   },
 };
 
@@ -98,6 +108,9 @@ class SmartStorageCard extends HTMLElement {
       'Czysta Autokonsumpcja': 'Pure Self-Consumption',
       'Ochrona Rezerwy (Standby)': 'Reserve Protection (Standby)',
       'Oszczędzanie Baterii (Standby)': 'Battery Preservation (Standby)',
+      'Eksport PV (Wysokie RCE / Standby)': 'PV Export (High RCE / Standby)',
+      'Oczekiwanie na gotowość encji HA...': 'Waiting for HA entities...',
+      'Tryb Obserwatora (Tylko Symulacja)': 'Observer Mode (Simulation Only)',
       'Autokonsumpcja (Auto)': 'Self-Consumption (Auto)',
       'Strażnik Importu (Wymuszono Auto)': 'Import Guard (Forced Auto)'
     };
@@ -181,6 +194,40 @@ class SmartStorageCard extends HTMLElement {
     // Read values
     const statusState = this._getState(statusId);
     const statusVal = statusState ? this._translateStatus(statusState.state) : t.activeFallback;
+
+    // Build compact Variant A Decision Economics Box
+    let economicsHtml = '';
+    const econ = statusState?.attributes?.decision_economics;
+    if (this.config?.show_economics !== false && econ && econ.buy_now !== undefined && econ.buy_now !== null) {
+      const cur = t.currency;
+      const buyStr = Number(econ.buy_now).toFixed(2);
+      const sellPart = (econ.sell_now !== undefined && econ.sell_now !== null)
+        ? `<span>${t.econSell}: <b>${Number(econ.sell_now).toFixed(2)} ${cur}</b></span>`
+        : '';
+      const valleyPart = (econ.min_buy_24h !== undefined && econ.min_buy_time)
+        ? `<span>${t.econValley} ${escapeHtml(econ.min_buy_time)}: <b>${Number(econ.min_buy_24h).toFixed(2)} ${cur}</b></span>`
+        : '';
+      const peakPart = (econ.max_buy_24h !== undefined && econ.max_buy_time)
+        ? `<span>${t.econPeak} ${escapeHtml(econ.max_buy_time)}: <b>${Number(econ.max_buy_24h).toFixed(2)} ${cur}</b></span>`
+        : '';
+      const summaryText = this._lang() === 'pl' ? (econ.summary_pl || '') : (econ.summary_en || econ.summary_pl || '');
+
+      const priceParts = [
+        `<span>💰 ${t.econBuy}: <b>${buyStr} ${cur}</b></span>`,
+        sellPart,
+        valleyPart,
+        peakPart,
+      ].filter(Boolean).join('<span class="ems-econ-sep">|</span>');
+
+      economicsHtml = `
+        <div class="ems-econ-box">
+          <div class="ems-econ-prices">
+            <div class="ems-econ-line">${priceParts}</div>
+          </div>
+          ${summaryText ? `<div class="ems-econ-reason">↳ ${escapeHtml(summaryText)}</div>` : ''}
+        </div>
+      `;
+    }
 
     const powerState = this._getState(powerId);
     const targetPower = powerState ? parseFloat(powerState.state) || 0 : 0;
@@ -393,6 +440,39 @@ class SmartStorageCard extends HTMLElement {
           flex-wrap: wrap;
           gap: 10px;
         }
+        .ems-econ-box {
+          background: var(--secondary-background-color, #f5f5f5);
+          border: 1px solid var(--divider-color, #e0e0e0);
+          border-left: 3px solid var(--primary-color, #03a9f4);
+          border-radius: 8px;
+          padding: 8px 10px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .ems-econ-prices {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
+          font-size: 0.78rem;
+          color: var(--primary-text-color, #212121);
+        }
+        .ems-econ-line {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 5px;
+        }
+        .ems-econ-sep {
+          opacity: 0.35;
+        }
+        .ems-econ-reason {
+          font-size: 0.76rem;
+          color: var(--secondary-text-color, #757575);
+          line-height: 1.3;
+        }
       </style>
 
       <div class="ems-container">
@@ -434,6 +514,8 @@ class SmartStorageCard extends HTMLElement {
             </div>
           </div>
         </div>
+
+        ${economicsHtml}
 
         <!-- Mode Buttons -->
         <div class="ems-actions-grid">

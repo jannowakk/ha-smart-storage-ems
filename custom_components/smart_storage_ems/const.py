@@ -34,6 +34,8 @@ CONF_SENSOR_GRID_IMPORT = "sensor_grid_import"
 CONF_BINARY_SENSOR_OFFGRID = "binary_sensor_offgrid"
 CONF_ENABLE_EEPROM_COUNTER = "enable_eeprom_counter"
 DEFAULT_ENABLE_EEPROM_COUNTER = False
+CONF_OBSERVER_ONLY_MODE = "observer_only_mode"
+DEFAULT_OBSERVER_ONLY_MODE = False
 
 # Configuration Keys - GoodWe Inverter HAL
 CONF_SELECT_EMS_MODE = "select_ems_mode"
@@ -178,6 +180,7 @@ COST_FUNCTIONS = ["auto", "cost", "profit", "self-consumption"]
 DEFAULT_INVERTER_TYPE = "goodwe"
 DEFAULT_IMPORT_GUARD_THRESHOLD = 300.0  # Watts
 DEFAULT_IMPORT_GUARD_DURATION = 15  # Seconds
+DEFAULT_IMPORT_GUARD_COOLDOWN = 300  # Seconds (5 min anti-flapping cooldown)
 DEFAULT_BASE_MIN_SOC = 0.15  # 15%
 DEFAULT_WINTER_MIN_SOC = 0.50  # 50%
 DEFAULT_MAX_POWER_LIMIT = 8000  # Watts
@@ -214,6 +217,9 @@ ARCHETYPE_BIURO = "biuro"
 ARCHETYPE_HOME_OFFICE = "home_office"
 ARCHETYPE_WEEKEND_WOLNE = "weekend_wolne"
 ARCHETYPE_NOCKA = "nocka"
+
+CONF_HOME_OFFICE_MODE = "home_office_mode"
+DEFAULT_HOME_OFFICE_MODE = False
 
 SCHEDULE_ARCHETYPES = [
     ARCHETYPE_BIURO,

@@ -13,6 +13,7 @@
           "sensor_grid_import": "Sensor poboru mocy z sieci w Watach [W] (chwilowa moc, NIE energia w kWh)",
           "binary_sensor_offgrid": "Sensor trybu Off-Grid / Zasilania awaryjnego",
           "enable_eeprom_counter": "Włącz encję licznika zapisów falownika (diagnostyka)",
+          "observer_only_mode": "Tryb Obserwatora (Dry-Run — tylko symulacja, brak zapisów do falownika)",
           "select_ems_mode": "GoodWe: Encja wyboru trybu EMS (select)",
           "select_inverter_mode": "GoodWe: Encja wyboru trybu falownika (select)",
           "number_ems_power_limit": "GoodWe: Encja limitu mocy EMS (number)",
@@ -87,6 +88,7 @@
           "enable_import_guard": "Aktywuj Strażnika Importu (Zero Import Guard)",
           "enable_price_guard": "Blokada ładowania w szczycie cenowym (odznacz dla pełnej autonomii solvera w średnich strefach)",
           "import_guard_threshold": "Próg zadziałania Strażnika Importu (W)",
+          "import_guard_duration": "Czas ciągłego przekroczenia progu Strażnika Importu (s, np. 15)",
           "base_min_soc": "Bazowy minimalny SoC (lato, np. 0.15 = 15%)",
           "winter_min_soc": "Zimowy minimalny SoC (październik-marzec, np. 0.50 = 50%)",
           "weather_alert_entity": "Sensor ostrzeżeń burzowych IMGW (opcjonalny)"
@@ -156,7 +158,8 @@
           "sensor_load_power": "Sensor zużycia domu",
           "sensor_grid_import": "Sensor importu z sieci",
           "binary_sensor_offgrid": "Sensor trybu Off-Grid",
-          "enable_eeprom_counter": "Włącz encję licznika zapisów falownika (diagnostyka)"
+          "enable_eeprom_counter": "Włącz encję licznika zapisów falownika (diagnostyka)",
+          "observer_only_mode": "Tryb Obserwatora (Dry-Run — tylko symulacja, brak zapisów do falownika)"
         }
       },
       "inverter_actuators": {
@@ -269,6 +272,7 @@
           "enable_import_guard": "Aktywuj Strażnika Importu",
           "enable_price_guard": "Blokada ładowania w szczycie cenowym (odznacz dla pełnej autonomii solvera w średnich strefach)",
           "import_guard_threshold": "Próg zadziałania Strażnika Importu (W)",
+          "import_guard_duration": "Czas ciągłego przekroczenia progu Strażnika Importu (s, np. 15)",
           "base_min_soc": "Bazowy minimalny SoC (lato)",
           "winter_min_soc": "Zimowy minimalny SoC (zima)",
           "outside_temp_entity": "Sensor temperatury zewnętrznej (termometr lub prognoza pogody)",

@@ -13,6 +13,7 @@
           "sensor_grid_import": "Grid Import Power Sensor in Watts [W] (active power, NOT energy in kWh)",
           "binary_sensor_offgrid": "Off-Grid / Backup Binary Sensor",
           "enable_eeprom_counter": "Enable Inverter Write Counter Diagnostic Sensor",
+          "observer_only_mode": "Observer Mode (Dry-Run — simulation only, blocks inverter writes)",
           "select_ems_mode": "GoodWe: EMS Mode Select Entity",
           "select_inverter_mode": "GoodWe: Inverter Mode Select Entity",
           "number_ems_power_limit": "GoodWe: EMS Power Limit Entity",
@@ -87,6 +88,7 @@
           "enable_import_guard": "Enable Zero Import Guard",
           "enable_price_guard": "Block Grid Charging in Peak Price Zones (uncheck for full solver autonomy in mid-zones)",
           "import_guard_threshold": "Import Guard Trigger Threshold (W)",
+          "import_guard_duration": "Import Guard Debounce Duration (s, e.g. 15)",
           "base_min_soc": "Base Minimum SoC (summer, e.g. 0.15 = 15%)",
           "winter_min_soc": "Winter Minimum SoC (October-March, e.g. 0.50 = 50%)",
           "weather_alert_entity": "Severe Weather Warning Entity (Optional)"
@@ -156,7 +158,8 @@
           "sensor_load_power": "House Consumption Sensor",
           "sensor_grid_import": "Grid Import Sensor",
           "binary_sensor_offgrid": "Off-Grid Sensor",
-          "enable_eeprom_counter": "Enable Inverter Write Counter Diagnostic Sensor"
+          "enable_eeprom_counter": "Enable Inverter Write Counter Diagnostic Sensor",
+          "observer_only_mode": "Observer Mode (Dry-Run — simulation only, blocks inverter writes)"
         }
       },
       "inverter_actuators": {
@@ -269,6 +272,7 @@
           "enable_import_guard": "Enable Zero Import Guard",
           "enable_price_guard": "Block Grid Charging in Peak Price Zones (uncheck for full solver autonomy in mid-zones)",
           "import_guard_threshold": "Import Guard Threshold (W)",
+          "import_guard_duration": "Import Guard Debounce Duration (s, e.g. 15)",
           "base_min_soc": "Base Minimum SoC (summer)",
           "winter_min_soc": "Winter Minimum SoC (winter)",
           "outside_temp_entity": "Outside Temperature Sensor (thermometer or forecast)",

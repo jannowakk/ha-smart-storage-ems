@@ -71,3 +71,7 @@ class BaseInverter(ABC):
     async def async_ensure_export_limit(self, min_limit: int = 10000) -> None:
         """Ensure grid export limit register is set properly to prevent throttling."""
         pass
+
+    def is_in_self_consumption(self) -> bool:
+        """Return True if the inverter is already confirmed to be in self-consumption mode."""
+        return False
