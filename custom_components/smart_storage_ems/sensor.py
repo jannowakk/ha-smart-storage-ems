@@ -12,6 +12,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     ACTION_SELF_CONSUMPTION,
     CONF_ENABLE_EEPROM_COUNTER,
+    CONF_SENSOR_BATTERY_POWER,
+    CONF_SENSOR_LOAD_POWER,
+    CONF_SENSOR_PV_POWER,
+    CONF_SENSOR_SOC,
     DEFAULT_ENABLE_EEPROM_COUNTER,
     DOMAIN,
     RECOMMENDED_ACTIONS,
@@ -91,6 +95,12 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
             "configured_cost_function": self.coordinator.config.get("cost_function", "auto"),
             "last_mpc_run": self.coordinator._last_mpc_success.isoformat() if getattr(self.coordinator, "_last_mpc_success", None) else None,
             "decision_economics": self.coordinator.get_decision_economics(),
+            "configured_entities": {
+                "battery_soc": self.coordinator.config.get(CONF_SENSOR_SOC),
+                "pv_power": self.coordinator.config.get(CONF_SENSOR_PV_POWER),
+                "load_power": self.coordinator.config.get(CONF_SENSOR_LOAD_POWER),
+                "battery_power": self.coordinator.config.get(CONF_SENSOR_BATTERY_POWER),
+            },
         }
 
 

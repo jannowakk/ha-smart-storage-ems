@@ -24,6 +24,8 @@ from .const import (
     ACTION_SELF_CONSUMPTION,
     CONF_BASE_MIN_SOC,
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_OFFGRID_SENSOR,
+    DEFAULT_INVERT_OFFGRID_SENSOR,
     CONF_BUY_PRICE_ATTR,
     CONF_BUY_PRICE_ENTITY,
     CONF_BUY_PRICE_STATIC,
@@ -481,8 +483,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         base_min = float(self.config.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC))
         winter_min = float(self.config.get(CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC))
 
-        # 1. Read solar values & outside temperature
-        pv_power = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0)
+        # 1. Read solar values & outside temperature (clamp slight negative night/microinverter PV draw to 0 W)
+        pv_power = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
         today_ent = self.config.get(CONF_SOLCAST_TODAY) or self.config.get(CONF_PV_ENERGY_TODAY_ENTITY)
         tomorrow_ent = self.config.get(CONF_SOLCAST_TOMORROW) or self.config.get(CONF_PV_ENERGY_TOMORROW_ENTITY)
         energy_today = self._get_float_state(today_ent, 0.0)
@@ -792,7 +794,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._active_cost_function = cost_func
 
             soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 50.0) / 100.0
-            pv_now = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0)
+            pv_now = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
             load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
             min_soc = self.calculate_dynamic_min_soc()
             is_winter = (self.current_season == "zima")
@@ -933,7 +935,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Controlled restore to PV Export Standby (C2) after ImportGuard cooldown + stable PV surplus
         if self.import_guard.active_override and self.operation_mode == OPERATION_MODE_AUTO:
-            pv_now_w = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0)
+            pv_now_w = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
             load_now_w = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
             if self.import_guard.can_restore_pv_export(pv_now_w, load_now_w):
                 _LOGGER.info(
@@ -993,17 +995,21 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self.get_buy_prices()
 
-        # 1. Off-Grid Safety Check
+        # 1. Off-Grid Safety Check (supports optional inverted logic e.g. Deye ac_grid_relay where ON = grid present)
         offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
         if offgrid_sensor:
             offgrid_state = self.hass.states.get(offgrid_sensor)
-            if offgrid_state and offgrid_state.state in ("on", "true", "1"):
-                _LOGGER.info("Off-Grid detected! Suspending EMS writes for safety.")
-                self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
-                self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
-                self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid")
-                self._notify_coordinator_update()
-                return
+            if offgrid_state and offgrid_state.state not in ("unknown", "unavailable"):
+                raw_state = str(offgrid_state.state).lower()
+                invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
+                is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
+                if is_offgrid:
+                    _LOGGER.info("Off-Grid detected! Suspending EMS writes for safety (sensor=%s, invert=%s).", offgrid_sensor, invert_offgrid)
+                    self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
+                    self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
+                    self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid")
+                    self._notify_coordinator_update()
+                    return
 
         # 2. Export Limit Check (only when explicitly configured with a positive limit)
         min_export_limit = self.config.get(CONF_MIN_EXPORT_LIMIT)
@@ -1582,7 +1588,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.1",
+            "version": "1.5.2",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

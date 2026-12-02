@@ -359,7 +359,7 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         forbidden_device_classes=["monetary", "energy"],
         allowed_units=["W", "kW", "VA"],
         forbidden_unit_substrings=["pln", "zł", "/kwh", "kwh"],
-        plausible_scalar_range=(0.0, 35000.0),
+        plausible_scalar_range=(-200.0, 35000.0),
         collision_keywords=["price", "cena", "taryfa", "energy_today", "energy_total"],
     ),
     # 3. Moc Domu (Load Power - Krytyczne)
@@ -375,7 +375,7 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         plausible_scalar_range=(0.0, 35000.0),
         collision_keywords=["price", "cena", "taryfa", "energy"],
     ),
-    # 4. Import z Sieci (Krytyczne)
+    # 4. Import z Sieci (Krytyczne - dopuszcza wartości ujemne dla dwukierunkowych liczników CT / eksportu)
     EntityContract(
         conf_key=CONF_SENSOR_GRID_IMPORT,
         label="Import z Sieci",
@@ -385,7 +385,7 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         forbidden_device_classes=["monetary", "energy"],
         allowed_units=["W", "kW", "VA"],
         forbidden_unit_substrings=["pln", "zł", "/kwh", "kwh"],
-        plausible_scalar_range=(0.0, 40000.0),
+        plausible_scalar_range=(-40000.0, 40000.0),
         collision_keywords=["price", "cena", "taryfa"],
     ),
     # 5. Moc Baterii (Krytyczne)

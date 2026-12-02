@@ -173,27 +173,32 @@ class SmartStorageCard extends HTMLElement {
       'button.smart_storage_ems_optimize_now'
     ]);
 
-    // Live power & solar entities
-    const socId = this._resolveEntity('battery_soc', [
-      'sensor.goodwe_battery_state_of_charge',
-      'sensor.battery_state_of_charge'
-    ]);
-    const pvId = this._resolveEntity('pv_power', [
-      'sensor.goodwe_pv_power',
-      'sensor.pv_power'
-    ]);
-    const loadId = this._resolveEntity('load_power', [
-      'sensor.goodwe_house_consumption',
-      'sensor.house_consumption'
-    ]);
-    const battPowerId = this._resolveEntity('battery_power', [
-      'sensor.goodwe_battery_power',
-      'sensor.battery_power'
-    ]);
-
-    // Read values
+    // Read status early so we can auto-discover inverter entities configured in Config Flow
     const statusState = this._getState(statusId);
     const statusVal = statusState ? this._translateStatus(statusState.state) : t.activeFallback;
+    const cfgEntities = statusState?.attributes?.configured_entities || {};
+
+    // Live power & solar entities (Priority: manual card YAML -> Config Flow entities -> legacy fallback)
+    const socId = this._resolveEntity('battery_soc', [
+      cfgEntities.battery_soc,
+      'sensor.goodwe_battery_state_of_charge',
+      'sensor.battery_state_of_charge'
+    ].filter(Boolean));
+    const pvId = this._resolveEntity('pv_power', [
+      cfgEntities.pv_power,
+      'sensor.goodwe_pv_power',
+      'sensor.pv_power'
+    ].filter(Boolean));
+    const loadId = this._resolveEntity('load_power', [
+      cfgEntities.load_power,
+      'sensor.goodwe_house_consumption',
+      'sensor.house_consumption'
+    ].filter(Boolean));
+    const battPowerId = this._resolveEntity('battery_power', [
+      cfgEntities.battery_power,
+      'sensor.goodwe_battery_power',
+      'sensor.battery_power'
+    ].filter(Boolean));
 
     // Build compact Variant A Decision Economics Box
     let economicsHtml = '';
@@ -239,7 +244,7 @@ class SmartStorageCard extends HTMLElement {
     const currentSoc = socState ? parseFloat(socState.state) || 0 : 0;
 
     const pvState = this._getState(pvId);
-    const pvPower = pvState ? parseFloat(pvState.state) || 0 : 0;
+    const pvPower = Math.max(0, pvState ? parseFloat(pvState.state) || 0 : 0);
 
     const loadState = this._getState(loadId);
     const loadPower = loadState ? parseFloat(loadState.state) || 0 : 0;

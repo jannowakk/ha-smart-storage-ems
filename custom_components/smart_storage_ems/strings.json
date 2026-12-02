@@ -12,6 +12,7 @@
           "sensor_load_power": "House Consumption Load Sensor",
           "sensor_grid_import": "Grid Import Power Sensor in Watts [W] (active power, NOT energy in kWh)",
           "binary_sensor_offgrid": "Off-Grid / Backup Binary Sensor",
+          "invert_offgrid_sensor": "Invert Off-Grid sensor logic (enable if ON means Grid Connected, e.g. Deye ac_grid_relay)",
           "enable_eeprom_counter": "Enable Inverter Write Counter Diagnostic Sensor",
           "observer_only_mode": "Observer Mode (Dry-Run — simulation only, blocks inverter writes)",
           "select_ems_mode": "GoodWe: EMS Mode Select Entity",
@@ -158,6 +159,7 @@
           "sensor_load_power": "House Consumption Sensor",
           "sensor_grid_import": "Grid Import Sensor",
           "binary_sensor_offgrid": "Off-Grid Sensor",
+          "invert_offgrid_sensor": "Invert Off-Grid sensor logic (ON = Grid Connected, e.g. Deye ac_grid_relay)",
           "enable_eeprom_counter": "Enable Inverter Write Counter Diagnostic Sensor",
           "observer_only_mode": "Observer Mode (Dry-Run — simulation only, blocks inverter writes)"
         }

@@ -12,6 +12,7 @@
           "sensor_load_power": "Sensor zużycia domu (House Load)",
           "sensor_grid_import": "Sensor poboru mocy z sieci w Watach [W] (chwilowa moc, NIE energia w kWh)",
           "binary_sensor_offgrid": "Sensor trybu Off-Grid / Zasilania awaryjnego",
+          "invert_offgrid_sensor": "Odwróć logikę sensora Off-Grid (zaznacz, jeśli ON = sieć obecna, np. Deye ac_grid_relay)",
           "enable_eeprom_counter": "Włącz encję licznika zapisów falownika (diagnostyka)",
           "observer_only_mode": "Tryb Obserwatora (Dry-Run — tylko symulacja, brak zapisów do falownika)",
           "select_ems_mode": "GoodWe: Encja wyboru trybu EMS (select)",
@@ -158,6 +159,7 @@
           "sensor_load_power": "Sensor zużycia domu",
           "sensor_grid_import": "Sensor importu z sieci",
           "binary_sensor_offgrid": "Sensor trybu Off-Grid",
+          "invert_offgrid_sensor": "Odwróć logikę sensora Off-Grid (ON = sieć obecna, np. Deye ac_grid_relay)",
           "enable_eeprom_counter": "Włącz encję licznika zapisów falownika (diagnostyka)",
           "observer_only_mode": "Tryb Obserwatora (Dry-Run — tylko symulacja, brak zapisów do falownika)"
         }

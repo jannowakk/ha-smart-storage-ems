@@ -9,6 +9,8 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_BASE_MIN_SOC,
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_OFFGRID_SENSOR,
+    DEFAULT_INVERT_OFFGRID_SENSOR,
     CONF_BUY_PRICE_ATTR,
     CONF_BUY_PRICE_ENTITY,
     CONF_BUY_PRICE_STATIC,
@@ -369,6 +371,10 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     selector.EntitySelectorConfig(domain="binary_sensor")
                 ),
                 vol.Optional(
+                    CONF_INVERT_OFFGRID_SENSOR,
+                    default=DEFAULT_INVERT_OFFGRID_SENSOR,
+                ): selector.BooleanSelector(),
+                vol.Optional(
                     CONF_ENABLE_EEPROM_COUNTER,
                     default=DEFAULT_ENABLE_EEPROM_COUNTER,
                 ): selector.BooleanSelector(),
@@ -585,6 +591,7 @@ INVERTER_STEP_FIELDS = [
     CONF_NUMBER_EXPORT_LIMIT,
     CONF_MIN_EXPORT_LIMIT,
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_OFFGRID_SENSOR,
     CONF_ENABLE_EEPROM_COUNTER,
     CONF_OBSERVER_ONLY_MODE,
     CONF_DEYE_SELECT_WORK_MODE,
@@ -766,6 +773,10 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     CONF_BINARY_SENSOR_OFFGRID,
                     description={"suggested_value": data.get(CONF_BINARY_SENSOR_OFFGRID) or None},
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+                vol.Optional(
+                    CONF_INVERT_OFFGRID_SENSOR,
+                    default=data.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR),
+                ): selector.BooleanSelector(),
                 vol.Optional(
                     CONF_ENABLE_EEPROM_COUNTER,
                     default=data.get(CONF_ENABLE_EEPROM_COUNTER, DEFAULT_ENABLE_EEPROM_COUNTER),
