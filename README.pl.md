@@ -33,7 +33,7 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
 * [📦 Instalacja](#-instalacja)
   * [💻 Instalacja Home Assistant OS na Windows w VirtualBox (Krok po kroku) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
-  * [🧪 Jak zainstalować wersję BETA (Deye, Hoymiles, FoxESS, Sofar, SolaX) ➔](docs/HOWTO_INSTALL_BETA.md)
+  * [🧪 Jak zainstalować wersję testową BETA / Pre-release w HACS ➔](docs/HOWTO_INSTALL_BETA.md)
   * [👴 Prosta instrukcja konfiguracji Deye dla każdego (Krok po kroku) ➔](docs/INSTRUKCJA_DLA_OPORNYCH_DEYE.md)
 * [🚀 Szybki Start (Krok po kroku)](#-szybki-start-krok-po-kroku)
 * [⚙️ Wystawiane Encje](#️-wystawiane-encje)
@@ -215,13 +215,16 @@ Po dodaniu integracji otrzymujesz gotowe encje do sterowania i dashboardów Love
 * `select.smart_storage_ems_tryb_pracy`: Przełącznik trybu (`auto_mpc`, `hold_standby`, `force_charge`, `self_use`).
 * `switch.smart_storage_ems_straznik_importu`: Włącznik/wyłącznik Strażnika Importu.
 * `switch.smart_storage_ems_rezerwa_burzowa`: Włącznik rezerwy na wypadek burzy / blackoutu.
+* `switch.smart_storage_ems_praca_zdalna_home_office`: Ręczny przełącznik wymuszający profil zużycia „Home Office” na bieżący dzień.
+* `binary_sensor.smart_storage_ems_tania_strefa_taryfowa`: Wyzwalacz Smart Home (`on` w taniej dolinie taryfowej — idealny pod ładowarkę EV, bojler lub zmywarkę).
+* `binary_sensor.smart_storage_ems_nadwyzka_pv_dom_i_magazyn_zabezpieczone`: Wyzwalacz Smart Home (`on`, gdy nadwyżka PV przekracza potrzeby domu, a magazyn jest pełny lub ładuje się z pełną mocą — idealny pod grzałki CWU / Power-to-Heat).
 * `button.smart_storage_ems_przelicz_mpc_teraz`: Przycisk natychmiastowego wymuszenia optymalizacji.
 
 ---
 
 ## 📊 Wbudowane Karty Dashboardu Lovelace
 
-Integracja automatycznie rejestruje trzy dedykowane karty frontendowe (w 100% czyste Web Components, bez zewnętrznych zależności i bez potrzeby instalacji dodatków z HACS):
+Integracja automatycznie rejestruje trzy dedykowane karty frontendowe (w 100% czyste Web Components, bez zewnętrznych zależności i bez potrzeby instalacji dodatków z HACS). Wszystkie karty są **w pełni dwujęzyczne (PL / EN)** i automatycznie dopasowują język etykiet do ustawień interfejsu Home Assistant:
 
 ### 1. Karta Sterująca oraz Interaktywny Wykres 48h MPC
 
@@ -229,8 +232,8 @@ Integracja automatycznie rejestruje trzy dedykowane karty frontendowe (w 100% cz
 | :---: | :---: |
 | ![Karta sterująca Smart Storage EMS](docs/images/smart-storage-card-pl.png) | ![Plan Optymalizacji 48h MPC](docs/images/smart-storage-chart-card-pl.png) |
 
-* **Karta sterująca (`custom:smart-storage-card`)** – podgląd SoC z markerem dynamicznej rezerwy, parametry mocy w czasie rzeczywistym, wskaźnik Strażnika Importu oraz szybkie przyciski zmiany trybu pracy.
-* **Interaktywny wykres 48h MPC (`custom:smart-storage-chart-card`)** – dwuosiowy wykres Canvas pokazujący plan ładowania/rozładowania baterii, krzywą SoC, prognozę PV, zużycie domu, strefy taryfowe oraz kafle podsumowań KPI (z w pełni interaktywną legendą).
+* **Karta sterująca (`custom:smart-storage-card`)** – podgląd SoC z markerem dynamicznej rezerwy, parametry mocy w czasie rzeczywistym, **pasek Ekonomii Decyzji** (bieżąca cena zakupu i RCE, najbliższa dolina i szczyt oraz uzasadnienie bieżącej decyzji), wskaźnik Strażnika Importu oraz szybkie przyciski zmiany trybu pracy.
+* **Interaktywny wykres 48h MPC (`custom:smart-storage-chart-card`)** – dwuosiowy wykres Canvas z paskiem harmonogramu 24h, planem ładowania/rozładowania baterii, krzywą SoC, prognozą PV, zużyciem domu, strefami taryfowymi oraz kaflami podsumowań KPI (z w pełni interaktywną legendą).
 
 ### 2. Karta Autodiagnostyki Systemu (Nowość w v1.3.0!)
 
@@ -474,11 +477,12 @@ Integracja całkowicie eliminuje potrzebę ręcznego tworzenia wektorów 48h w Y
 - [x] Natywny silnik prognoz (Solcast + fallback Open-Meteo oraz wbudowany szablon profilu dobowego zużycia domu bez YAML-a).
 - [x] Wbudowane pobieranie cen sprzedaży RCE bezpośrednio z publicznego API PSE S.A. (`api.raporty.pse.pl`).
 - [x] Wbudowana karta autodiagnostyki Lovelace (`custom:smart-storage-diagnostic-card`) oraz natywna diagnostyka HA (`Pobierz diagnostykę`).
-- [x] 🧪 **[BETA]** Rozszerzenie architektury HAL: sterowniki dla falowników SolaX Power (X1/X3-Hybrid Gen3/Gen4), FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3) oraz Sofar Solar (HYD).
-- [x] 🧪 **[BETA]** Integracja z kalendarzem (Google/iCal) dla grafików pracy zmianowej i trybu Home Office: silnik 4 archetypów dobowych (`biuro`, `home_office`, `weekend_wolne`, `nocka`) z filtrowaniem słów kluczowych regex i sensorami dla pomp ciepła / HVAC (`sensor.smart_storage_ems_aktywny_archetyp_grafiku`, `binary_sensor.smart_storage_ems_domownik_obecny_w_ciagu_dnia`).
-- [x] 🧪 **[BETA]** Pasywny Obserwator Zużycia P85: wyliczanie 85. percentyla zapotrzebowania domu z historii bazy danych HA (podwójny profil: dni robocze vs weekendy).
-- [x] 🧪 **[BETA]** Trwały, niezerujący się licznik zapisów pamięci EEPROM/Flash falownika zapamiętywany między restartami HA (`SmartStorageEepromWritesSensor`).
-- [ ] 📋 Pomocnicze sensory binarne dla Smart Home: Tania Strefa Taryfowa Aktywna, Nadwyżka PV Ponad Baterię i Dom (Power-to-Heat / Grzałki CWU / EV).
+- [x] Rozszerzenie architektury HAL: sterowniki dla falowników SolaX Power (X1/X3-Hybrid Gen3/Gen4), FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3) oraz Sofar Solar (HYD).
+- [x] Integracja z kalendarzem (Google/iCal) dla grafików pracy zmianowej i trybu Home Office: silnik 4 archetypów dobowych (`biuro`, `home_office`, `weekend_wolne`, `nocka`) z filtrowaniem słów kluczowych regex, ręcznym przełącznikiem Home Office i sensorami dla pomp ciepła / HVAC (`sensor.smart_storage_ems_aktywny_archetyp_grafiku`, `binary_sensor.smart_storage_ems_domownik_obecny_w_ciagu_dnia`).
+- [x] Pasywny Obserwator Zużycia P85: wyliczanie 85. percentyla zapotrzebowania domu z historii bazy danych HA (podwójny profil: dni robocze vs weekendy).
+- [x] Trwały, niezerujący się licznik zapisów pamięci EEPROM/Flash falownika zapamiętywany między restartami HA (`SmartStorageEepromWritesSensor`).
+- [x] Pomocnicze sensory binarne dla Smart Home: Tania Strefa Taryfowa Aktywna, Nadwyżka PV Ponad Baterię i Dom (Power-to-Heat / Grzałki CWU / EV).
+- [x] Pasek Ekonomii Decyzji na karcie głównej oraz Strażnik Importu 2.0 (anty-flapping debounce i bramka ekonomiczna).
 - [ ] 📋 Strażnik Przyłącza i Asymetrii Fazowej (Current Guard): ochrona bezpieczników przedlicznikowych przy asymetrycznym ładowaniu EV i 3-fazowej pompie ciepła.
 - [ ] 📋 Taryfa elastyczna PGE G12e (z dynamicznymi oknami słonecznymi zależnymi od miesiąca).
 - [ ] 📋 Intuicyjne suwaki strojenia trendu pracy EMHASS w zakresie `-1 / 0 / +1` (chętniej ładuj / balans / chętniej rozładowuj, agresywność arbitrażu vs ochrona ogniw).
@@ -496,6 +500,8 @@ Szczegółowe analizy inżynieryjne i ekonomiczne oparte na rzeczywistej telemet
   Zimowy drenaż dużą mocą (~3,8 kW przez pompę ciepła), odcięcie rozładowania dokładnie na progu 40% Min SoC i matematyka planowania EMHASS (dobór ładowania do 89% pod popołudniowy szczyt bez przeciążania sieci).
 * **[Studium Przypadku: 3 546-godzinny Benchmark Taryf w Domu z Pompą Ciepła (G11 vs G12 vs G12w vs G13 vs Pstryk)](docs/CASE_STUDY_TARIFF_BENCHMARK_G13_VS_DYNAMIC.md)**  
   Empiryczny pojedynek polskich taryf elektroenergetycznych na 3 546 ciągłych interwałach godzinowych z domowego licznika energii i API PSE: dlaczego G13 nokautuje konkurencję (0,64 zł/kWh brutto), dlaczego zwykłe płaskie G11 bije dynamicznego Pstryka o ponad 300 zł, i dlaczego taryfy dynamiczne w sezonie grzewczym podwajają rachunki za energię (+99%).
+* **[Studium Przypadku: Dom 120 m² BEZ Magazynu Energii oraz Analiza Opłacalności Inwestycji (ROI 5–20 kWh)](docs/CASE_STUDY_NO_BATTERY_AND_ROI.md)**  
+  Porównanie taryf dla domu z pompą ciepła bez baterii (dlaczego bez magazynu wygrywa G12w, a G13 staje się pułapką) oraz kompletny kosztorys i czas zwrotu (ROI) dla wariantów 5, 10, 15 i 20 kWh z uwzględnieniem dotacji i ulgi termomodernizacyjnej.
 
 ---
 

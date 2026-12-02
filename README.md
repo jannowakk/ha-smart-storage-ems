@@ -32,7 +32,7 @@ Designed from the ground up to completely eliminate the need to maintain hundred
 * [📦 Installation](#-installation)
   * [💻 Install Home Assistant OS on Windows VirtualBox (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Install & Configure EMHASS Optimization Engine (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_EMHASS.md)
-  * [🧪 How to Install BETA Releases (Deye, Hoymiles, FoxESS, Sofar, SolaX) ➔](docs/HOWTO_INSTALL_BETA_EN.md)
+  * [🧪 How to Install BETA / Pre-release Versions in HACS ➔](docs/HOWTO_INSTALL_BETA_EN.md)
   * [👴 Simple Beginner-Friendly Deye Setup Guide ➔](docs/INVERTER_DEYE_BEGINNER_GUIDE_EN.md)
 * [🚀 Quick Start](#-quick-start)
 * [⚙️ Exposed Entities](#️-exposed-entities)
@@ -212,13 +212,16 @@ Once configured, the integration creates the following entities:
 * `select.smart_storage_ems_tryb_pracy`: Operation mode selector (`auto_mpc`, `hold_standby`, `force_charge`, `self_use`). Switching back to `auto_mpc` triggers an immediate MPC re-optimization.
 * `switch.smart_storage_ems_straznik_importu`: Enable/disable Zero Import Guard.
 * `switch.smart_storage_ems_rezerwa_burzowa`: Enable/disable weather/storm reserve boost.
+* `switch.smart_storage_ems_praca_zdalna_home_office`: Manual override switch to force the Home Office load archetype for the current day.
+* `binary_sensor.smart_storage_ems_tania_strefa_taryfowa`: Smart Home trigger (`on` during cheap off-peak tariff valleys — ideal for EV chargers, boilers, or dishwashers).
+* `binary_sensor.smart_storage_ems_nadwyzka_pv_dom_i_magazyn_zabezpieczone`: Smart Home trigger (`on` when PV surplus exceeds house load and the battery is full or charging at max power — ideal for Power-to-Heat / DHW diversion).
 * `button.smart_storage_ems_przelicz_mpc_teraz`: Button to immediately trigger an EMHASS MPC run.
 
 ---
 
 ## 📊 Built-In Lovelace Dashboard Cards
 
-The integration automatically registers **three self-contained frontend cards** (100% vanilla Web Components—zero external HACS frontend dependencies required):
+The integration automatically registers **three self-contained frontend cards** (100% vanilla Web Components—zero external HACS frontend dependencies required). All cards are **fully bilingual (English & Polish)** and automatically follow your Home Assistant interface language *(screenshots below are captured on a Polish HA instance)*:
 
 ### 1. Control Card & Interactive 48h MPC Chart
 
@@ -226,8 +229,8 @@ The integration automatically registers **three self-contained frontend cards** 
 | :---: | :---: |
 | ![Smart Storage EMS Control Card](docs/images/smart-storage-card.png) | ![48h MPC Optimization Chart](docs/images/smart-storage-chart-card.png) |
 
-* **Control Card (`custom:smart-storage-card`):** Live SoC bar with dynamic reserve marker, real-time power flows, Zero Import Guard status, and quick mode controls.
-* **48h MPC Chart (`custom:smart-storage-chart-card`):** Dual-axis HTML5 Canvas chart plotting planned battery charge/discharge power, projected SoC curve, PV forecast, house load, tariff zones, and KPI summary tiles with interactive legend toggles.
+* **Control Card (`custom:smart-storage-card`):** Live SoC bar with dynamic reserve marker, real-time power flows, **Decision Economics bar** (live buy/RCE prices, upcoming valley & peak + plain-language reason for the current action), Zero Import Guard status, and quick mode controls.
+* **48h MPC Chart (`custom:smart-storage-chart-card`):** Dual-axis HTML5 Canvas chart plotting planned battery charge/discharge power, projected SoC curve, PV forecast, house load, tariff zones, 24h timeline bar, and KPI summary tiles with interactive legend toggles.
 
 ### 2. Autodiagnostics Card (New in v1.3.0!)
 
@@ -385,11 +388,12 @@ Only if you subscribe to an external dynamic tariff broker or run your own speci
 - [x] Direct PSE S.A. dynamic RCE price integration (`api.raporty.pse.pl`).
 - [x] EMHASS Bearer Token support (`v0.18.10+` / `v0.18.11+`).
 - [x] Built-in Autodiagnostics Lovelace card (`custom:smart-storage-diagnostic-card`) & HA native diagnostics.
-- [x] 🧪 **[BETA]** Inverter HAL expansion: SolaX Power (X1/X3-Hybrid Gen3/Gen4), FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3), and Sofar Solar (HYD) support.
-- [x] 🧪 **[BETA]** Shift-work & Home Office calendar integration: Google/iCal 4-archetype engine (`biuro`, `home_office`, `weekend_wolne`, `nocka`) with regex word-boundary keyword filtering and HVAC/heat pump automation hooks (`sensor.smart_storage_ems_aktywny_archetyp_grafiku`, `binary_sensor.smart_storage_ems_domownik_obecny_w_ciagu_dnia`).
-- [x] 🧪 **[BETA]** Passive Load Observer (P85): background 85th percentile load calculation directly from HA recorder history (dual workday vs weekend curves).
-- [x] 🧪 **[BETA]** Persistent Inverter EEPROM/Flash writes counter surviving Home Assistant restarts (`SmartStorageEepromWritesSensor`).
-- [ ] 📋 Smart Home helper binary sensors: Cheap Tariff Active, PV Surplus Over Battery & Load (Power-to-Heat / DHW diversion / EV hooks).
+- [x] Inverter HAL expansion: SolaX Power (X1/X3-Hybrid Gen3/Gen4), FoxESS (H1/H3/AIO), Deye (SunSynk/Sol-Ark), Hoymiles (HIT-G3), and Sofar Solar (HYD) support.
+- [x] Shift-work & Home Office calendar integration: Google/iCal 4-archetype engine (`biuro`, `home_office`, `weekend_wolne`, `nocka`) with regex word-boundary keyword filtering, manual Home Office override switch, and HVAC/heat pump automation hooks (`sensor.smart_storage_ems_aktywny_archetyp_grafiku`, `binary_sensor.smart_storage_ems_domownik_obecny_w_ciagu_dnia`).
+- [x] Passive Load Observer (P85): background 85th percentile load calculation directly from HA recorder history (dual workday vs weekend curves).
+- [x] Persistent Inverter EEPROM/Flash writes counter surviving Home Assistant restarts (`SmartStorageEepromWritesSensor`).
+- [x] Smart Home helper binary sensors: Cheap Tariff Active, PV Surplus Over Battery & Load (Power-to-Heat / DHW diversion / EV hooks).
+- [x] Decision Economics bar on the Control Card & ImportGuard 2.0 (anti-flapping debounce & economic breakeven gate).
 - [ ] 📋 Grid Phase & Current Guard: dynamic per-phase current limiter preventing main breaker trips during EV charging and heat pump cycles.
 - [ ] 📋 PGE G12e flexible solar tariff support (month-dependent solar off-peak windows).
 - [ ] 📋 Intuitive `-1 / 0 / +1` EMHASS tuning sliders (Charge/Discharge bias, arbitrage vs cell protection, SoC buffer stiffness).
@@ -407,6 +411,8 @@ In-depth technical and economic breakdowns documenting actual operational teleme
   High-drain (~3.8 kW) cold weather behavior, how the inverter halts discharge at 40% Min SoC, and how EMHASS sizes afternoon charging to 89% to match evening peak demand without grid stress.
 * **[Case Study: 3,546-Hour Multi-Tariff Benchmark (G11 vs G12 vs G12w vs G13 vs Dynamic RCE)](docs/CASE_STUDY_TARIFF_BENCHMARK_G13_VS_DYNAMIC_EN.md)**  
   Empirical comparison of major Polish electricity tariffs across 3,546 actual hours in a home with a heat pump and battery storage: why G13 saves ~50% on purchase costs (0.64 PLN/kWh), why flat G11 still beats dynamic pricing, and why wholesale Day-Ahead dynamic pricing (Pstryk) is an expensive trap in winter (+99% cost).
+* **[Case Study: 120 m² House Without a Battery & Storage ROI Analysis (5–20 kWh)](docs/CASE_STUDY_NO_BATTERY_AND_ROI_EN.md)**  
+  Tariff comparison for a heat-pump home without storage (why G12w wins without a battery while G13 becomes a trap), paired with a 4-tier capacity & payback (ROI) breakdown for 5, 10, 15, and 20 kWh LFP storage.
 
 ---
 

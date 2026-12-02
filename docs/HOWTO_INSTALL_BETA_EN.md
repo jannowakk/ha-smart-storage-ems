@@ -4,9 +4,8 @@
   <a href="HOWTO_INSTALL_BETA.md">🇵🇱 Polski</a> &nbsp;|&nbsp; <strong>🇬🇧 English</strong>
 </p>
 
-New hardware inverter drivers (**Deye / SunSynk / Sol-Ark**, **Hoymiles HIT**, **FoxESS**, **Sofar Solar**, **SolaX Power**) and the latest features are currently available in the pre-release channel (**BETA / Pre-release**, e.g., `v1.5.0b6`).
-
-If you currently have a stable release installed (e.g., `v1.4.3`), Home Assistant will not show these new inverter profiles in the setup wizard until you download the BETA release in HACS.
+> [!NOTE]
+> All inverter drivers (**GoodWe**, **Deye / SunSynk / Sol-Ark**, **Hoymiles HIT**, **FoxESS**, **Sofar Solar**, **SolaX Power**) are already included in the **stable `v1.5.0` release**. Follow this guide only if you want to opt into future **BETA / Pre-release** builds to test upcoming features early.
 
 Here is a quick step-by-step visual guide.
 

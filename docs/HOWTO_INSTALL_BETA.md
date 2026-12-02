@@ -4,9 +4,8 @@
   <strong>🇵🇱 Polski</strong> &nbsp;|&nbsp; <a href="HOWTO_INSTALL_BETA_EN.md">🇬🇧 English</a>
 </p>
 
-Nowe sterowniki inwerterów (**Deye / SunSynk / Sol-Ark**, **Hoymiles HIT**, **FoxESS**, **Sofar Solar**, **SolaX Power**) oraz najświeższe funkcjonalności znajdują się w kanale przedpremierowym (**BETA / Pre-release**, np. `v1.5.0b6`).
-
-Jeśli masz zainstalowaną wersję stabilną (np. `v1.4.3`), Home Assistant nie wyświetli nowych modeli inwerterów w kreatorze, dopóki nie pobierzesz wydania BETA w HACS.
+> [!NOTE]
+> Wszystkie sterowniki falowników (**GoodWe**, **Deye / SunSynk / Sol-Ark**, **Hoymiles HIT**, **FoxESS**, **Sofar Solar**, **SolaX Power**) są już dostępne w **stabilnej wersji `v1.5.0`**. Ten poradnik dotyczy wyłącznie instalacji przyszłych wydań testowych (**BETA / Pre-release**), jeśli chcesz przetestować nowości przed oficjalną premierą.
 
 Poniżej znajduje się krótka, 3-minutowa instrukcja ze zrzutami ekranu.
 

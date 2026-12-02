@@ -120,13 +120,13 @@ Po zatwierdzeniu w podsumowaniu sieci zobaczysz wpis wskazujący na mostkowanie 
 
 ### Krok 7: Start maszyny i otwarcie w przeglądarce
 1. Zaznacz maszynę i kliknij zieloną strzałkę **Uruchom (Start)**.
-2. W oknie konsoli pojawi się proces ładowania jądra Linuksa. Po około 1–2 minutach wyświetli się powitanie oraz przypisany adres IP (np. `192.168.1.XXX` lub `172.16.1.XXX`).
+2. W oknie konsoli pojawi się proces ładowania jądra Linuksa. Po około 1–2 minutach wyświetli się powitanie oraz przypisany adres IP (np. `192.168.1.XXX`).
 3. Zminimalizuj okno VirtualBox (maszyna musi działać w tle).
 4. Otwórz swoją przeglądarkę (Chrome, Edge, Firefox, Brave) i wpisz w pasku adresu:
    ```text
    http://homeassistant.local:8123
    ```
-   *(lub bezpośredni adres IP wyświetlony w konsoli z portem `:8123`, np. `http://172.16.1.199:8123`)*.
+   *(lub bezpośredni adres IP wyświetlony w konsoli z portem `:8123`, np. `http://192.168.1.100:8123`)*.
 
 ![Krok 7 - Wpisanie adresu w przeglądarce](images/tutorial/09-browser-enter-ip.png)
 

@@ -44,7 +44,7 @@ Najprostszą metodą instalacji jest skorzystanie z oficjalnego przycisku instal
 
 ![Krok 2 - Przycisk instalacyjny w repozytorium](images/emhass/02-github-install-buttons.png)
 
-2. Jeśli strona *My Home Assistant* zapyta o adres Twojego serwera, wpisz adres IP swojego Home Assistanta (np. `http://172.16.1.199:8123` lub `http://homeassistant.local:8123`) i kliknij **Save**.
+2. Jeśli strona *My Home Assistant* zapyta o adres Twojego serwera, wpisz adres IP swojego Home Assistanta (np. `http://192.168.1.100:8123` lub `http://homeassistant.local:8123`) i kliknij **Save**.
 
 ![Krok 3 - Wpisanie adresu instancji Home Assistant](images/emhass/03-my-ha-enter-url.png)
 
