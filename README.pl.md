@@ -35,6 +35,8 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
   * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 Jak zainstalować wersję testową BETA / Pre-release w HACS ➔](docs/HOWTO_INSTALL_BETA.md)
   * [👴 Prosta instrukcja konfiguracji Deye dla każdego (Krok po kroku) ➔](docs/INSTRUKCJA_DLA_OPORNYCH_DEYE.md)
+  * [🔧 Własne sterowanie falownikiem w YAML (Tryb Generic — Huawei, Fronius, SMA, Victron...) ➔](docs/HOWTO_GENERIC_INVERTER_YAML.md)
+  * [⚖️ Porównanie: Smart Storage EMS vs Predbat vs EMHASS vs HAEO vs PowerSync vs GbbOptimizer vs Solbat ➔](docs/COMPARISON_EMS_SOLUTIONS.md)
 * [🚀 Szybki Start (Krok po kroku)](#-szybki-start-krok-po-kroku)
 * [⚙️ Wystawiane Encje](#️-wystawiane-encje)
 * [📊 Karty Dashboardu Lovelace](#-karty-dashboardu-lovelace)
@@ -207,6 +209,7 @@ Wskaż encje ze swojej integracji falownika (GoodWe, Deye, Hoymiles, Sofar lub F
 Po dodaniu integracji otrzymujesz gotowe encje do sterowania i dashboardów Lovelace:
 
 * `sensor.smart_storage_ems_status`: Aktualny stan logiki (np. `Autokonsumpcja (Auto)`, `Ładowanie z sieci (3000W)`, `Standby (Oszczędzanie w taniej strefie)`).
+* `sensor.smart_storage_ems_zalecana_akcja`: Stabilny, niezależny od języka sensor `enum` (`self_consumption`, `hold_standby`, `force_charge`, `export_pv`, `force_discharge`) z atrybutami `reason_code` i `target_power_w` — stworzony pod własne automatyzacje YAML dla dowolnego falownika ([poradnik](docs/HOWTO_GENERIC_INVERTER_YAML.md)).
 * `sensor.smart_storage_ems_moc_zadana`: Obliczona moc zadana dla baterii w Watach.
 * `sensor.smart_storage_ems_dynamiczny_min_soc`: Dynamiczny próg rezerwy w %.
 * `sensor.smart_storage_ems_tryb_sezonowy`: Aktualny tryb sezonowy (`lato` / `zima`).

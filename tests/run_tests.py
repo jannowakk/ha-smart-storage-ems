@@ -364,6 +364,12 @@ if __name__ == "__main__":
     test_schedule_fallback_to_free_days_when_empty()
     print("✓ TestScheduleManager (archetypes, regex word boundaries, boolean helper, holiday fallback) passed")
 
+    from tests.test_generic_and_v151 import TestV151Features
+    tv151 = TestV151Features()
+    tv151.test_generic_inverter_factory_and_zero_writes()
+    tv151.test_load_observer_kw_conversion_and_modbus_glitch_filter()
+    tv151.test_load_observer_utc_to_local_conversion()
+    print("✓ TestV151Features (GenericInverter zero-write HAL, LoadObserver kW/Modbus/UTC) passed")
 
     print("\nAll unit tests passed successfully!")
 

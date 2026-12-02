@@ -34,6 +34,8 @@ Designed from the ground up to completely eliminate the need to maintain hundred
   * [🧠 Install & Configure EMHASS Optimization Engine (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 How to Install BETA / Pre-release Versions in HACS ➔](docs/HOWTO_INSTALL_BETA_EN.md)
   * [👴 Simple Beginner-Friendly Deye Setup Guide ➔](docs/INVERTER_DEYE_BEGINNER_GUIDE_EN.md)
+  * [🔧 Custom Inverter Control in YAML (Generic Mode — Huawei, Fronius, SMA, Victron...) ➔](docs/HOWTO_GENERIC_INVERTER_YAML_EN.md)
+  * [⚖️ Comparison: Smart Storage EMS vs Predbat vs EMHASS vs HAEO vs PowerSync vs Commercial EMS ➔](docs/COMPARISON_EMS_SOLUTIONS_EN.md)
 * [🚀 Quick Start](#-quick-start)
 * [⚙️ Exposed Entities](#️-exposed-entities)
 * [📊 Dashboard Lovelace Cards](#-dashboard-lovelace-cards)
@@ -203,6 +205,7 @@ Map the entities provided by your inverter integration (GoodWe, Deye, Hoymiles, 
 Once configured, the integration creates the following entities:
 
 * `sensor.smart_storage_ems_status`: Current active EMS state (e.g. `Autokonsumpcja (Auto)`, `Ładowanie z sieci`, `Standby`).
+* `sensor.smart_storage_ems_zalecana_akcja`: Stable, language-independent `enum` sensor (`self_consumption`, `hold_standby`, `force_charge`, `export_pv`, `force_discharge`) with `reason_code` and `target_power_w` attributes—designed for custom YAML inverter control ([guide](docs/HOWTO_GENERIC_INVERTER_YAML_EN.md)).
 * `sensor.smart_storage_ems_moc_zadana`: Target battery power setpoint in Watts.
 * `sensor.smart_storage_ems_dynamiczny_min_soc`: Real-time calculated dynamic Min SoC (`%`).
 * `sensor.smart_storage_ems_tryb_sezonowy`: Active thermodynamic mode (`lato` / `zima`).

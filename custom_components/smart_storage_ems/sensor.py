@@ -9,7 +9,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_ENABLE_EEPROM_COUNTER, DEFAULT_ENABLE_EEPROM_COUNTER, DOMAIN
+from .const import (
+    ACTION_SELF_CONSUMPTION,
+    CONF_ENABLE_EEPROM_COUNTER,
+    DEFAULT_ENABLE_EEPROM_COUNTER,
+    DOMAIN,
+    RECOMMENDED_ACTIONS,
+)
 from .coordinator import SmartStorageCoordinator
 
 
@@ -23,6 +29,7 @@ async def async_setup_entry(
 
     sensors: list[SensorEntity] = [
         SmartStorageStatusSensor(coordinator, entry),
+        SmartStorageRecommendedActionSensor(coordinator, entry),
         SmartStorageTargetPowerSensor(coordinator, entry),
         SmartStorageDynamicMinSocSensor(coordinator, entry),
         SmartStorageSeasonModeSensor(coordinator, entry),
@@ -84,6 +91,35 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
             "configured_cost_function": self.coordinator.config.get("cost_function", "auto"),
             "last_mpc_run": self.coordinator._last_mpc_success.isoformat() if getattr(self.coordinator, "_last_mpc_success", None) else None,
             "decision_economics": self.coordinator.get_decision_economics(),
+        }
+
+
+class SmartStorageRecommendedActionSensor(CoordinatorEntity[SmartStorageCoordinator], SensorEntity):
+    """Machine-readable enum sensor exposing the recommended EMS action for custom YAML automations."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = RECOMMENDED_ACTIONS
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_recommended_action"
+        self._attr_name = "Smart Storage EMS: Zalecana Akcja"
+        self._attr_icon = "mdi:robot-outline"
+
+    @property
+    def native_value(self) -> str:
+        """Return stable language-independent action code."""
+        return getattr(self.coordinator, "_recommended_action", ACTION_SELF_CONSUMPTION)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose reason code, recommended power limit, and observer state."""
+        return {
+            "reason_code": getattr(self.coordinator, "_recommended_reason", "init"),
+            "target_power_w": round(getattr(self.coordinator, "_recommended_power_w", 0.0), 1),
+            "observer_mode": getattr(self.coordinator, "observer_only_mode", False),
+            "inverter_type": self.coordinator.config.get("inverter_type", "goodwe"),
+            "dynamic_min_soc_pct": round(getattr(self.coordinator, "_dynamic_min_soc", 0.15) * 100.0, 1),
         }
 
 

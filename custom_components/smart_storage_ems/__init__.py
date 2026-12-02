@@ -27,6 +27,15 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
         return
 
     frontend_dir = os.path.join(os.path.dirname(__file__), "frontend")
+    manifest_version = "1.5.1"
+    try:
+        import json
+        manifest_path = os.path.join(os.path.dirname(__file__), "manifest.json")
+        with open(manifest_path, encoding="utf-8") as mf:
+            manifest_version = str(json.load(mf).get("version", manifest_version))
+    except Exception:
+        pass
+
     cards = [
         ("smart-storage-card.js", "/smart_storage_ems/smart-storage-card.js"),
         ("smart-storage-chart-card.js", "/smart_storage_ems/smart-storage-chart-card.js"),
@@ -52,7 +61,7 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
 
         try:
             from homeassistant.components.frontend import add_extra_js_url
-            add_extra_js_url(hass, url_path)
+            add_extra_js_url(hass, f"{url_path}?v={manifest_version}")
         except Exception as err:
             _LOGGER.debug("Could not add extra js url for %s: %s", filename, err)
 

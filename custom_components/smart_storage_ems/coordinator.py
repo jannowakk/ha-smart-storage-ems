@@ -17,6 +17,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ACTION_EXPORT_PV,
+    ACTION_FORCE_CHARGE,
+    ACTION_FORCE_DISCHARGE,
+    ACTION_HOLD_STANDBY,
+    ACTION_SELF_CONSUMPTION,
     CONF_BASE_MIN_SOC,
     CONF_BINARY_SENSOR_OFFGRID,
     CONF_BUY_PRICE_ATTR,
@@ -202,6 +207,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._cheap_valley_hold_active: bool = False
         self._pv_export_hold_active: bool = False
         self._is_grid_charging: bool = False
+        self._recommended_action: str = ACTION_SELF_CONSUMPTION
+        self._recommended_reason: str = "init"
+        self._recommended_power_w: float = 0.0
         self._tariff_mode = config.get(CONF_TARIFF_MODE, TARIFF_MODE_G13)
         self._buy_prices: list[float] = []
         self._buy_prices_start_iso: str = ""
@@ -935,17 +943,46 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
                 await self.async_enforce_plan()
 
+    def _set_recommended_action(self, action: str, reason: str, power_w: float = 0.0) -> None:
+        """Update machine-readable recommended action state for custom YAML automations."""
+        self._recommended_action = action
+        self._recommended_reason = reason
+        self._recommended_power_w = float(power_w)
+
     async def async_enforce_plan(self) -> None:
         """Translate MPC forecast sensors into concrete inverter actions (blocked in observer mode)."""
         if self.observer_only_mode:
             p_batt = self._get_float_state("sensor.p_batt_forecast", 0.0)
+            p_grid = self._get_float_state("sensor.p_grid_forecast", 0.0)
+            soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 50.0) / 100.0
             self._target_power = p_batt
+            now_dt = dt_util.now()
+            is_cheap_zone = self._is_cheap_buy_price(now_dt)
+            enable_price_guard = self.config.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)
+            is_cheap = is_cheap_zone if enable_price_guard else True
+            if soc <= self._dynamic_min_soc:
+                if p_batt < -20 and p_grid > 50 and is_cheap:
+                    self._set_recommended_action(ACTION_FORCE_CHARGE, "reserve_grid_charge", abs(p_batt))
+                else:
+                    self._set_recommended_action(ACTION_HOLD_STANDBY, "reserve_protection", 0.0)
+            elif p_batt < -20 and p_grid > 50 and is_cheap:
+                self._set_recommended_action(ACTION_FORCE_CHARGE, "mpc_force_charge", abs(p_batt))
+            elif p_grid < -50 and p_batt > 50:
+                load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+                self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", abs(p_grid) + load_now)
+            elif is_cheap_zone and (-20 <= p_batt <= 20):
+                self._set_recommended_action(ACTION_HOLD_STANDBY, "cheap_valley_hold", 0.0)
+            elif (-20 <= p_batt <= 20) and p_grid < -50 and (self._sell_prices[0] if self._sell_prices else 0.40) > (self._buy_prices[0] if self._buy_prices else 0.90):
+                self._set_recommended_action(ACTION_EXPORT_PV, "pv_export_high_rce", 0.0)
+            else:
+                self._set_recommended_action(ACTION_SELF_CONSUMPTION, "mpc_self_consumption", 0.0)
+
             self._last_ems_action = "Tryb Obserwatora (Tylko Symulacja)"
             self._record_decision(
                 "Obserwator",
                 "Symulacja",
-                f"Obserwacja planu: Moc zadana {p_batt:.0f} W. Zapisy do falownika zablokowane.",
-                {"target_power_w": p_batt},
+                f"Obserwacja planu: Moc zadana {p_batt:.0f} W (zalecana akcja: {self._recommended_action}). Zapisy do falownika zablokowane.",
+                {"target_power_w": p_batt, "recommended_action": self._recommended_action},
             )
             self._notify_coordinator_update()
             return
@@ -962,6 +999,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             offgrid_state = self.hass.states.get(offgrid_sensor)
             if offgrid_state and offgrid_state.state in ("on", "true", "1"):
                 _LOGGER.info("Off-Grid detected! Suspending EMS writes for safety.")
+                self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
                 self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
                 self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid")
                 self._notify_coordinator_update()
@@ -986,6 +1024,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if self.operation_mode == OPERATION_MODE_HOLD:
             self._is_grid_charging = False
+            self._set_recommended_action(ACTION_HOLD_STANDBY, "manual_standby", 0.0)
             await self.inverter.async_hold_battery()
             self._last_ems_action = "Ręczny Standby (Hold)"
             self._record_decision("Tryb Ręczny", "Standby (Hold)", "Użytkownik wybrał tryb hold_standby")
@@ -993,6 +1032,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         if self.operation_mode == OPERATION_MODE_CHARGE:
             self._is_grid_charging = True
+            self._set_recommended_action(ACTION_FORCE_CHARGE, "manual_force_charge", 3000.0)
             await self.inverter.async_charge_battery(3000)
             self._last_ems_action = "Ręczne Wymuszone Ładowanie"
             self._record_decision("Tryb Ręczny", "Wymuszone Ładowanie (3000W)", "Użytkownik wybrał tryb force_charge")
@@ -1000,6 +1040,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         if self.operation_mode == OPERATION_MODE_SELF_USE:
             self._is_grid_charging = False
+            self._set_recommended_action(ACTION_SELF_CONSUMPTION, "manual_self_use", 0.0)
             await self.inverter.async_self_consumption()
             self._last_ems_action = "Czysta Autokonsumpcja"
             self._record_decision("Tryb Ręczny", "Czysta Autokonsumpcja", "Użytkownik wybrał tryb self_use (Bypass EMS)")
@@ -1033,6 +1074,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 charge_power = int(round(abs(p_batt) / 100.0) * 100)
                 self._is_grid_charging = True
                 self._reserve_hold_active = True
+                self._set_recommended_action(ACTION_FORCE_CHARGE, "reserve_grid_charge", charge_power)
                 await self.inverter.async_charge_battery(charge_power)
                 self._last_ems_action = f"Ładowanie z sieci ({charge_power}W)"
                 decision_reason = "Plan EMHASS w taniej dolinie cenowej (doładowanie rezerwy)" if enable_price_guard else "Plan EMHASS (pełna autonomia solvera, doładowanie rezerwy)"
@@ -1046,6 +1088,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # In all other cases while in reserve: STRICT STANDBY HOLD (never self_consumption or export!)
                 self._is_grid_charging = False
                 self._reserve_hold_active = True
+                self._set_recommended_action(
+                    ACTION_HOLD_STANDBY,
+                    "price_guard_blocked_reserve" if (p_batt < -20 and p_grid > 50 and not is_cheap) else "reserve_protection",
+                    0.0,
+                )
                 await self.inverter.async_hold_battery()
 
                 if p_batt < -20 and p_grid > 50 and not is_cheap:
@@ -1084,6 +1131,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 charge_power = int(round(abs(p_batt) / 100.0) * 100)
                 if p_grid > 50 and is_cheap:
                     self._is_grid_charging = True
+                    self._set_recommended_action(ACTION_FORCE_CHARGE, "mpc_force_charge", charge_power)
                     await self.inverter.async_charge_battery(charge_power)
                     self._last_ems_action = f"Ładowanie z sieci ({charge_power}W)"
                     decision_reason = "Plan EMHASS w taniej dolinie cenowej" if enable_price_guard else "Plan EMHASS (pełna autonomia solvera)"
@@ -1095,6 +1143,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
                 else:
                     self._is_grid_charging = False
+                    self._set_recommended_action(
+                        ACTION_SELF_CONSUMPTION,
+                        "price_guard_blocked" if (p_grid > 50 and not is_cheap) else "pv_charging",
+                        0.0,
+                    )
                     await self.inverter.async_self_consumption()
                     if p_grid > 50 and not is_cheap:
                         _LOGGER.warning(
@@ -1123,6 +1176,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._is_grid_charging = False
                 load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
                 export_power = int(round((abs(p_grid) + load_now) / 100.0) * 100)
+                self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", export_power)
                 await self.inverter.async_export_to_grid(export_power)
                 self._last_ems_action = f"Eksport na sieć ({export_power}W)"
                 self._record_decision(
@@ -1137,6 +1191,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._is_grid_charging = False
                 self._cheap_valley_hold_active = True
                 self.import_guard.clear_override()
+                self._set_recommended_action(ACTION_HOLD_STANDBY, "cheap_valley_hold", 0.0)
                 await self.inverter.async_hold_battery()
                 self._last_ems_action = "Oszczędzanie Baterii (Standby)"
                 self._record_decision(
@@ -1154,12 +1209,14 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     if self.import_guard.is_in_cooldown():
                         self._is_grid_charging = False
                         self._pv_export_hold_active = False
+                        self._set_recommended_action(ACTION_SELF_CONSUMPTION, "import_guard_cooldown", 0.0)
                         await self.inverter.async_self_consumption()
                         self._last_ems_action = "Strażnik Importu (Wymuszono Auto)"
                     else:
                         self._is_grid_charging = False
                         self._pv_export_hold_active = True
                         self.import_guard.clear_override()
+                        self._set_recommended_action(ACTION_EXPORT_PV, "pv_export_high_rce", 0.0)
                         await self.inverter.async_hold_battery()
                         self._last_ems_action = "Eksport PV (Wysokie RCE / Standby)"
                         self._record_decision(
@@ -1170,6 +1227,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         )
                 else:
                     self._is_grid_charging = False
+                    self._set_recommended_action(ACTION_SELF_CONSUMPTION, "pv_self_consumption", 0.0)
                     await self.inverter.async_self_consumption()
                     self._last_ems_action = "Autokonsumpcja (Auto)"
                     self._record_decision(
@@ -1182,6 +1240,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # Sub-scenario D: Normal Self Consumption (Balance house load from battery/solar)
             else:
                 self._is_grid_charging = False
+                self._set_recommended_action(ACTION_SELF_CONSUMPTION, "mpc_self_consumption", 0.0)
                 await self.inverter.async_self_consumption()
                 self._last_ems_action = "Autokonsumpcja (Auto)"
                 self._record_decision(
@@ -1401,6 +1460,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         if triggered:
             self._pv_export_hold_active = False
+            self._set_recommended_action(ACTION_SELF_CONSUMPTION, "import_guard", 0.0)
             self._last_ems_action = "Strażnik Importu (Wymuszono Auto)"
             self._record_decision(
                 "Strażnik Importu",
@@ -1503,13 +1563,31 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "sell_price_stats": _vec_stats(self._last_mpc_payload.get("prod_price_forecast")),
             }
 
+        # 3b. Detect EMHASS set_use_battery=false misconfiguration
+        pv_fc_st = self.hass.states.get("sensor.p_pv_forecast")
+        batt_fc_st = self.hass.states.get("sensor.p_batt_forecast")
+        pv_fc_ok = bool(pv_fc_st and isinstance(pv_fc_st.attributes, dict) and pv_fc_st.attributes.get("forecasts"))
+        batt_fc_ok = bool(batt_fc_st and isinstance(batt_fc_st.attributes, dict) and batt_fc_st.attributes.get("battery_scheduled_power"))
+        if self._last_mpc_success is not None and pv_fc_ok and not batt_fc_ok:
+            entities_health.append({
+                "key": "emhass_battery_forecast",
+                "label": "EMHASS Battery Forecast (p_batt_forecast)",
+                "entity_id": "sensor.p_batt_forecast",
+                "status": "error",
+                "value": batt_fc_st.state if batt_fc_st else "missing",
+                "issue": "EMHASS publikuje prognozę PV, ale brak prognozy baterii (battery_scheduled_power). Sprawdź, czy w konfiguracji dodatku EMHASS ustawiono set_use_battery: true.",
+            })
+
         # 4. Recent Logs
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.0",
+            "version": "1.5.1",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
+            "recommended_action": self._recommended_action,
+            "recommended_reason": self._recommended_reason,
+            "recommended_power_w": self._recommended_power_w,
             "config_error": self._config_error,
             "config_error_details": self._config_error_details,
             "last_action": self._last_ems_action,

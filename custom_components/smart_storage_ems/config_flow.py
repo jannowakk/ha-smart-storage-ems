@@ -45,6 +45,7 @@ from .const import (
     CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE,
     DEFAULT_SOLAX_BATTERY_NOMINAL_VOLTAGE,
     INVERTER_TYPE_SOLAX,
+    INVERTER_TYPE_GENERIC,
     CONF_EMHASS_TOKEN,
     CONF_EMHASS_URL,
     CONF_ENABLE_EEPROM_COUNTER,
@@ -329,6 +330,8 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Krok 1: Podstawowe sensory instalacji i wybór typu inwertera."""
         if user_input is not None:
             self._data.update(user_input)
+            if user_input.get(CONF_INVERTER_TYPE) == INVERTER_TYPE_GENERIC:
+                return await self.async_step_emhass()
             return await self.async_step_inverter_actuators()
 
         schema = vol.Schema(
@@ -337,11 +340,12 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     selector.SelectSelectorConfig(
                         options=[
                             {"value": INVERTER_TYPE_GOODWE, "label": "GoodWe (ET / ES / EH / Lynx)"},
-                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark [BETA]"},
-                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3 [BETA]"},
-                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH) [BETA]"},
-                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH) [BETA]"},
-                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4) [BETA]"},
+                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark"},
+                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3"},
+                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH)"},
+                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH)"},
+                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4)"},
+                            {"value": INVERTER_TYPE_GENERIC, "label": "Generic / Custom YAML (Sensors Only — Huawei, Fronius, SMA, Victron...)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
@@ -711,6 +715,11 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
         """Krok 1: Podstawowe sensory instalacji i wybór typu falownika."""
         if user_input is not None:
             self._inverter_data = dict(user_input)
+            if user_input.get(CONF_INVERTER_TYPE) == INVERTER_TYPE_GENERIC:
+                return self.async_create_entry(
+                    title="",
+                    data=self._apply_step_updates(INVERTER_STEP_FIELDS, self._inverter_data),
+                )
             return await self.async_step_inverter_actuators()
 
         data = {**self.entry.data, **self.entry.options}
@@ -723,11 +732,12 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     selector.SelectSelectorConfig(
                         options=[
                             {"value": INVERTER_TYPE_GOODWE, "label": "GoodWe (ET / ES / EH / Lynx)"},
-                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark [BETA]"},
-                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3 [BETA]"},
-                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH) [BETA]"},
-                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH) [BETA]"},
-                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4) [BETA]"},
+                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark"},
+                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3"},
+                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH)"},
+                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH)"},
+                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4)"},
+                            {"value": INVERTER_TYPE_GENERIC, "label": "Generic / Custom YAML (Sensors Only — Huawei, Fronius, SMA, Victron...)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )

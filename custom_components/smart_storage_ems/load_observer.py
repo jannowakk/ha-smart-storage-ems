@@ -36,8 +36,21 @@ def calculate_percentile(values: list[float], p: float) -> float:
     return float(s[int(f)] * (c - k) + s[int(c)] * (k - f))
 
 
-def aggregate_states_to_slots(states: list[Any]) -> dict[int, list[float]]:
-    """Aggregate a sequence of HA state objects into 48 x 30-min daily slots."""
+def aggregate_states_to_slots(
+    states: list[Any],
+    unit_multiplier: float = 1.0,
+    max_valid_w: float = 30000.0,
+) -> dict[int, list[float]]:
+    """Aggregate a sequence of HA state objects into 48 x 30-min local-time daily slots.
+
+    Applies optional kW->W unit normalization, converts timezone-aware UTC timestamps
+    to Home Assistant local time, and filters out negative / Modbus-glitch spikes.
+    """
+    try:
+        from homeassistant.util import dt as dt_util
+    except ImportError:
+        dt_util = None
+
     slots: dict[int, list[float]] = {i: [] for i in range(48)}
     for st in states:
         try:
@@ -45,11 +58,29 @@ def aggregate_states_to_slots(states: list[Any]) -> dict[int, list[float]]:
         except (ValueError, TypeError, AttributeError):
             continue
 
+        # Auto-detect kW on per-state attributes if not already forced by caller
+        mult = unit_multiplier
+        if mult == 1.0:
+            attrs = getattr(st, "attributes", None)
+            if isinstance(attrs, dict) and str(attrs.get("unit_of_measurement", "")).strip().lower() == "kw":
+                mult = 1000.0
+        val *= mult
+
+        # Sanity filter: reject negative values and Modbus 0xFFFF/glitch spikes
+        if val < 0.0 or val > max_valid_w or math.isnan(val) or math.isinf(val):
+            continue
+
         ts = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
         if not ts:
             continue
 
-        # Convert to local time slot (30-min intervals, 0..47)
+        # Convert timezone-aware (UTC) timestamps to local time slot (30-min intervals, 0..47)
+        if getattr(ts, "tzinfo", None) is not None:
+            if dt_util is not None and hasattr(dt_util, "as_local"):
+                ts = dt_util.as_local(ts)
+            else:
+                ts = ts.astimezone()
+
         slot_idx = (ts.hour * 60 + ts.minute) // 30
         if 0 <= slot_idx < 48:
             slots[slot_idx].append(val)
@@ -87,7 +118,12 @@ async def _fetch_and_aggregate_days(
             if not entity_states:
                 continue
 
-            day_slots = aggregate_states_to_slots(entity_states)
+            # Detect kW unit from live entity state as fallback (historical minimal states omit attributes)
+            live_st = hass.states.get(load_entity_id) if hass else None
+            live_unit = str(live_st.attributes.get("unit_of_measurement", "")).strip().lower() if live_st and isinstance(live_st.attributes, dict) else ""
+            unit_mult = 1000.0 if live_unit == "kw" else 1.0
+
+            day_slots = aggregate_states_to_slots(entity_states, unit_multiplier=unit_mult)
             for s in range(48):
                 v = day_slots[s]
                 if v:
