@@ -26,9 +26,9 @@ Designed from the ground up to completely eliminate the need to maintain hundred
 
 ## 📑 Table of Contents
 
-* [💡 Design Philosophy](#-design-philosophy-balanced-home-ems-over-blind-arbitrage)
+* [💡 Design Philosophy: Balanced Home EMS Over Blind Arbitrage](#-design-philosophy-balanced-home-ems-over-blind-arbitrage)
 * [🌟 Key Features](#-key-features)
-* [🏗️ Architecture](#️-architecture)
+* [🏗️ Architecture](#-architecture)
 * [📦 Installation](#-installation)
   * [💻 Install Home Assistant OS on Windows VirtualBox (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Install & Configure EMHASS Optimization Engine (Step-by-Step Guide) ➔](docs/HOWTO_INSTALL_EMHASS.md)
@@ -37,11 +37,12 @@ Designed from the ground up to completely eliminate the need to maintain hundred
   * [🔧 Custom Inverter Control in YAML (Generic Mode — Huawei, Fronius, SMA, Victron...) ➔](docs/HOWTO_GENERIC_INVERTER_YAML_EN.md)
   * [⚖️ Comparison: Smart Storage EMS vs Predbat vs EMHASS vs HAEO vs PowerSync vs Commercial EMS ➔](docs/COMPARISON_EMS_SOLUTIONS_EN.md)
 * [🚀 Quick Start](#-quick-start)
-* [⚙️ Exposed Entities](#️-exposed-entities)
-* [📊 Dashboard Lovelace Cards](#-dashboard-lovelace-cards)
-* [🔧 Advanced Options & Tuning](#-advanced-options--tuning)
+* [⚙️ Exposed Entities](#-exposed-entities)
+* [📊 Built-In Lovelace Dashboard Cards](#-built-in-lovelace-dashboard-cards)
+* [🔍 Troubleshooting & Native Diagnostics](#-troubleshooting--native-diagnostics)
+* [📖 Detailed Configuration Guide](#-detailed-configuration-guide)
 * [❓ FAQ: Control Logic & EMS Strategy](#-faq-control-logic--ems-strategy)
-* [🗺️ Roadmap](#️-roadmap)
+* [🗺️ Roadmap](#-roadmap)
 * [📚 Real-World Case Studies](#-real-world-case-studies)
 * [☕ Support the Project](#-support-the-project)
 * [📄 License & Disclaimer](#-license--disclaimer)
