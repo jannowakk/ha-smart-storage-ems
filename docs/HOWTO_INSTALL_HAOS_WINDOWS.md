@@ -165,7 +165,7 @@ Zostaniesz przekierowany do głównego pulpitu nawigacyjnego Home Assistant. Gra
 
 ---
 
-## Część IV: Instalacja integracji Smart Storage EMS (Wersja Beta) przez HACS
+## Część IV: Instalacja integracji Smart Storage EMS przez HACS
 
 ### Krok 12: Wejście w Katalog społeczności (HACS)
 W menu po lewej stronie kliknij **Ustawienia (Settings)**, a następnie wybierz kafelek **Katalog społeczności (HACS / Community)**:
@@ -192,44 +192,22 @@ Na liście wyników pojawi się integracja **Smart Storage EMS** stworzona przez
 
 ---
 
-### Krok 15: Karta produktu integracji
+### Krok 15: Karta produktu integracji i pobranie najnowszej wersji stabilnej
 Zobaczysz oficjalną kartę integracji w HACS z opisem, dokumentacją oraz przyciskiem instalacji:
 
 ![Krok 15 - Karta Smart Storage EMS w HACS](images/tutorial/17-hacs-product-page.png)
 
----
+> [!TIP]
+> **Wersja stabilna (`v1.5.x` lub nowsza) zawiera już wszystkie obsługiwane falowniki** (GoodWe, Deye/SunSynk, Hoymiles, FoxESS, Sofar Solar, SolaX) oraz Tryb Obserwatora. Nie musisz już włączać wydań testowych (Beta) — wystarczy kliknąć przycisk **Pobierz / Zainstaluj** (*Download*) i zaakceptować najnowszą wersję stabilną z [Releases (latest)](https://github.com/jannowakk/ha-smart-storage-ems/releases/latest).
 
-### Krok 16: Włączenie wersji testowych (Beta)
-Najnowsze wsparcie dla falowników Deye, Hoymiles, FoxESS oraz Sofar Solar znajduje się w kanale wydań testowych (Beta). Aby pobrać najświeższą wersję:
-1. Kliknij **ikonę trzech pionowych kropek** w prawym górnym rogu karty integracji.
-2. W rozwiniętym menu kliknij **Zainstaluj inną wersję** *(lub włącz przełącznik „Uwzględnij wersje testowe”)*:
-
-![Krok 16 - Menu wyboru wersji testowych](images/tutorial/18-hacs-menu-options.png)
-
-Pojawi się okno dialogowe z wyborem wersji:
-
-![Krok 16b - Okno instalacji wersji](images/tutorial/19-hacs-install-dialog.png)
-
----
-
-### Krok 17: Wybór najnowszej wersji Beta (np. v1.5.0b4)
-1. Rozwiń listę rozwijaną **Wersja**.
-2. Na samej górze listy zaznacz najnowsze wydanie przedpremierowe, np.:
-   ```text
-   v1.5.0b4 (Pre-release) – Dynamic Inverter Setup Wizard, Deye ESPHome...
-   ```
-
-![Krok 17a - Zaznaczenie wersji v1.5.0b4](images/tutorial/20-hacs-select-beta-v150b4.png)
-
-3. Upewnij się, że wybrana wersja to `v1.5.0b4` i kliknij niebieski przycisk **Zainstaluj**:
-
-![Krok 17b - Potwierdzenie instalacji wersji beta](images/tutorial/21-hacs-confirm-v150b4.png)
-
-Po zakończeniu pobierania Home Assistant poprosi o ponowne uruchomienie systemu (*Restart*), aby załadować nowe moduły Pythona.
+Po zakończeniu pobierania Home Assistant poprosi o ponowne uruchomienie systemu (*Restart*), aby załadować nowe moduły Pythona. Zrób restart w **Ustawienia → System → Uruchom ponownie Home Assistant**.
 
 ---
 
 ## Część V: Pierwsze uruchomienie Kreatora Falownika
+
+> [!IMPORTANT]
+> Zanim skonfigurujesz Smart Storage EMS, Twój falownik musi być już widoczny jako encje w Home Assistant (np. przez integrację GoodWe, Solarman, ESPHome, FoxESS Modbus itp.). Jeśli masz falownik **Deye / SunSynk**, zacznij od **Kroku 0** w [Poradniku konfiguracji Deye / SunSynk](INVERTER_DEYE_SETUP.md).
 
 Po zrestartowaniu Home Assistanta przejdź do: **Ustawienia -> Urządzenia oraz usługi -> Dodaj integrację** i wyszukaj **Smart Storage EMS**.
 
@@ -239,10 +217,12 @@ Otworzy się nowoczesny, 2-etapowy kreator konfiguracji:
 
 * **Wybór producenta falownika:** W polu *Typ falownika* wybierz swój model:
   * **GoodWe** (serie ET / ES / EH / Lynx)
-  * **Deye / SunSynk / Sol-Ark [BETA]**
+  * **Deye / SunSynk / Sol-Ark [BETA]** — 📖 [Poradnik Deye (Solarman + ESPHome)](INVERTER_DEYE_SETUP.md)
   * **Hoymiles HIT-(5–20)L-G3 [BETA]**
   * **Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH) [BETA]**
   * **FoxESS (H1 / H3 / AIO / KH) [BETA]**
+  * **SolaX Power (X1/X3 Hybrid) [BETA]**
+  * **Generic / Tryb obserwatora** (dowolny falownik do własnych automatyzacji YAML)
 * **Czysty formularz:** Formularz dynamicznie ukryje zbędne pola innych producentów i zapyta Cię wyłącznie o sensory istotne dla Twojej instalacji (SoC baterii, produkcja PV, zużycie domu).
 
 ---
@@ -255,25 +235,24 @@ Szczegółowy przewodnik krok po kroku ze zrzutami ekranu znajdziesz tutaj:
 
 ---
 
-## Część VI: Bezpieczne testy „na sucho” (bez dotykania falownika)
+## Część VI: Bezpieczne testy „na sucho” (Tryb Obserwatora / Dry-Run)
 
-Wielu początkujących użytkowników obawia się, że integracja od razu zacznie przestawiać parametry falownika lub rozładuje baterię w nieodpowiednim momencie. 
+Wielu początkujących użytkowników obawia się, że integracja od razu zacznie przestawiać parametry falownika lub rozładuje baterię w nieodpowiednim momencie.
 
-Możesz w bardzo prosty sposób uruchomić system **w trybie czystego obserwatora**:
+W **Smart Storage EMS** masz wbudowany **Tryb Obserwatora (Dry-Run)**, który pozwala przetestować cały algorytm w 100% bezpiecznie:
 
-### Jak przetestować działanie integracji w 100% bezpiecznie:
+1. W kreatorze konfiguracji (lub w dowolnym momencie przełącznikiem **Tryb Obserwatora** na pulpicie) włącz **`Tryb Obserwatora (Dry-Run)`**.
+2. Integracja zbiera wszystkie dane (SoC, PV, zużycie, prognozy, ceny PSE RCE / taryfę), uruchamia EMHASS co 30 minut i rysuje kompletny 48-godzinny plan na karcie `custom:smart-storage-chart-card`, ale **fizycznie blokuje wszelkie komendy zapisu do falownika**.
+3. Twój falownik pracuje dokładnie tak jak do tej pory na swoich fabrycznych ustawieniach, a Ty możesz przez kilka dni porównywać decyzje systemu z rzeczywistością.
+4. Gdy zweryfikujesz, że sensory i prognozy działają poprawnie, jednym kliknięciem wyłączasz **Tryb Obserwatora** i oddajesz sterowanie w tryb `Auto MPC`.
 
-1. **W Kroku 1 konfiguracji:**
-   * Wskaż wyłącznie swoje **sensory odczytowe** (poziom naładowania baterii SoC, bieżąca produkcja PV, aktualne zużycie domu).
-2. **W Kroku 2 konfiguracji (Nastawniki i regulatory):**
-   * **Pozostaw pola sterujące puste** (lub wskaż wirtualnych pomocników testowych `input_number` / `input_select` z Home Assistanta).
-   * Dzięki temu integracja ma wszystkie dane potrzebne do kalkulacji, ale **fizycznie nie wysyła żadnych komend zapisu do Twojego falownika**.
-3. **Podgląd wyników na dedykowanej karcie wykresów:**
-   * Dodaj do swojego pulpitu kartę `custom:smart-storage-chart-card`.
-   * Solver matematyczny w tle będzie co 30 minut analizować pogodę, profil zużycia domu i ceny energii, rysując na wykresie optymalny plan ładowania i rozładowania na 48 godzin.
-   * Twój falownik pracuje dokładnie tak jak do tej pory na swoich fabrycznych ustawieniach, a Ty na wykresie możesz przez kilka dni spokojnie porównywać decyzje algorytmu z rzeczywistością.
-4. **Włączenie pełnego sterowania:**
-   * Dopiero gdy przekonasz się do trafności wyliczanych planów, wchodzisz w opcje integracji i uzupełniasz encje sterujące falownika, przełączając system w pełny tryb automatyczny (`Auto MPC`).
+---
+
+## Co dalej? (Checklista uruchomienia)
+1. **Podłącz falownik do Home Assistant** (dla Deye: [Krok 0 w poradniku Deye](INVERTER_DEYE_SETUP.md)).
+2. **Zainstaluj i skonfiguruj EMHASS:** [Poradnik EMHASS](HOWTO_INSTALL_EMHASS.md).
+3. **Skonfiguruj Smart Storage EMS** (na start z włączonym **Trybem Obserwatora**).
+4. **Masz problem na którymś etapie?** Utwórz zgłoszenie w [GitHub Issues](https://github.com/jannowakk/ha-smart-storage-ems/issues/new/choose) — gotowy formularz podpowie, jakie dane załączyć.
 
 ---
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "📖 Poradniki instalacji (HAOS, EMHASS, Deye)"
+    url: "https://github.com/jannowakk/ha-smart-storage-ems/tree/main/docs"
+    about: "Zanim założysz zgłoszenie, sprawdź poradniki konfiguracji krok po kroku."
+  - name: "💬 Pytania i konfiguracja (GitHub Discussions)"
+    url: "https://github.com/jannowakk/ha-smart-storage-ems/discussions"
+    about: "Masz pytanie o dobór encji, taryfę lub ustawienia? Zapytaj w Dyskusjach."

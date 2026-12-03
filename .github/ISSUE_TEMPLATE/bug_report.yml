@@ -1,0 +1,75 @@
+name: "🐛 Bug Report / Zgłoszenie błędu"
+description: "Zgłoś błąd działania integracji lub sterowania falownikiem / Report a bug"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Opisz problem po polsku lub angielsku. Im dokładniejsze dane poniżej, tym szybciej znajdziemy przyczynę.
+
+  - type: dropdown
+    id: inverter
+    attributes:
+      label: "Falownik / Inverter"
+      options:
+        - "GoodWe"
+        - "Deye / SunSynk (Solarman / ESPHome)"
+        - "FoxESS"
+        - "Sofar Solar"
+        - "Hoymiles"
+        - "SolaX"
+        - "Generic / Tryb obserwatora"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "Wersja Smart Storage EMS / Integration version"
+      placeholder: "np. v1.5.3"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tariff
+    attributes:
+      label: "Taryfa / Tariff"
+      options:
+        - "G12w"
+        - "G12"
+        - "G13"
+        - "G13s"
+        - "G11"
+        - "G12r / G12n"
+        - "Custom / Dynamiczna"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Co się stało? / What happened?"
+      description: "Opisz krótko, co zrobiła integracja, a czego się spodziewałeś."
+      placeholder: "Np. O 13:00 mimo taniej strefy falownik nie wszedł w ładowanie..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logi Home Assistant / Zrzut karty diagnostycznej"
+      description: "Wklej błędy z Ustawienia -> System -> Dzienniki (filtr: smart_storage_ems) lub przeciągnij tutaj zrzut ekranu z karty diagnostycznej."
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "Szybka weryfikacja / Quick check"
+      options:
+        - label: "Sprawdziłem najnowszą wersję w HACS i dokumentację w docs/"
+          required: true
+        - label: "Zrestartowałem Home Assistant po aktualizacji integracji"
+          required: false

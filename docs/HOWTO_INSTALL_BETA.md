@@ -4,8 +4,10 @@
   <strong>🇵🇱 Polski</strong> &nbsp;|&nbsp; <a href="HOWTO_INSTALL_BETA_EN.md">🇬🇧 English</a>
 </p>
 
-> [!NOTE]
-> Wszystkie sterowniki falowników (**GoodWe**, **Deye / SunSynk / Sol-Ark**, **Hoymiles HIT**, **FoxESS**, **Sofar Solar**, **SolaX Power**) są już dostępne w **stabilnej wersji `v1.5.0`**. Ten poradnik dotyczy wyłącznie instalacji przyszłych wydań testowych (**BETA / Pre-release**), jeśli chcesz przetestować nowości przed oficjalną premierą.
+> [!IMPORTANT]
+> **Nie musisz już instalować wersji BETA, aby korzystać z GoodWe, Deye, Hoymiles, FoxESS, Sofar Solar ani SolaX!** Wszystkie te falowniki (oraz Tryb Obserwatora i ImportGuard 2.0) są już dostępne w **stabilnej wersji [`v1.5.x` (najnowsze wydanie)](https://github.com/jannowakk/ha-smart-storage-ems/releases/latest)** — zainstaluj ją normalnie w HACS przyciskiem **Pobierz / Zainstaluj** bez włączania Pre-release.
+>
+> Ten poradnik dotyczy wyłącznie instalacji przyszłych wydań testowych (**BETA / Pre-release**), jeśli świadomie chcesz testować nowości przed premierą.
 
 Poniżej znajduje się krótka, 3-minutowa instrukcja ze zrzutami ekranu.
 

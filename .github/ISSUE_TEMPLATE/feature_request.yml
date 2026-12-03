@@ -1,0 +1,38 @@
+name: "✨ Feature Request / Propozycja funkcji lub falownika"
+description: "Zaproponuj nową funkcję, taryfę lub wsparcie dla nowego falownika / Suggest a feature or inverter"
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Opisz krótko, jaki problem ma rozwiązywać ta funkcja lub jaki falownik chcesz dodać. Możesz pisać po polsku lub angielsku.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Kategoria / Category"
+      options:
+        - "Nowy falownik (sterownik HAL)"
+        - "Logika sterowania / taryfy / strażnicy"
+        - "Karty Lovelace (UI)"
+        - "Dokumentacja / poradniki"
+        - "Inne"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Jaki problem to rozwiązuje? / What problem does this solve?"
+      placeholder: "Np. Mój falownik X używa integracji Y i wystawia następujące encje..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "Szczegóły techniczne (opcjonalnie)"
+      description: "Jeśli prosisz o nowy falownik, podaj link do integracji HA (np. Modbus/HACS) oraz listę encji sterujących trybem pracy i mocą/prądem ładowania."
+    validations:
+      required: false
