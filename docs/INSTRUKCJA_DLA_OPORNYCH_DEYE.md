@@ -15,8 +15,28 @@ Jeśli nie lubisz skomplikowanych pojęć, ten poradnik przeprowadzi Cię przez 
 ## 🛑 Co musisz mieć gotowe przed rozpoczęciem?
 
 Zanim klikniesz cokolwiek w Home Assistant, upewnij się, że:
-1. **Twój falownik Deye jest widoczny w Home Assistant** (np. przez kabelek RS485 / ESPHome Lewa-Ręka lub Solarman).
+1. **Twój falownik Deye jest widoczny w Home Assistant** (np. przez kabelek RS485 / ESPHome Lewa-Ręka lub Solarman — jeśli jeszcze go nie masz w HA, zobacz **KROK 0** poniżej).
 2. **Dodatek EMHASS jest zainstalowany i uruchomiony** (zgodnie z [Instrukcją Instalacji EMHASS](HOWTO_INSTALL_EMHASS.md)).
+
+---
+
+## 🔌 KROK 0: Nie masz jeszcze Deye w Home Assistant? (2 proste sposoby)
+
+Zanim skonfigurujesz Smart Storage EMS, Home Assistant musi „widzieć” Twój falownik. Jeśli dopiero zaczynasz, wybierz jedną z dwóch dróg:
+
+### Opcja A — Na start bez kabli i zakupów (fabryczny stick Wi-Fi Solarman)
+Dobra na szybki test i **Tryb Obserwatora** (0 zł, ok. 10 minut):
+1. W ustawieniach swojego routera zarezerwuj **stały adres IP** dla fabrycznego sticka Wi-Fi wpiętego w Deye.
+2. W Home Assistant wejdź w **HACS** i zainstaluj integrację **`Solarman`** (`davidrapan/ha-solarman` — obsługuje zarówno odczyt, jak i zapis rejestrów).
+3. Wejdź w **Ustawienia → Urządzenia oraz usługi → Dodaj integrację → Solarman**, wpisz lokalne IP sticka oraz **numer seryjny loggera (SN)** z naklejki na obudowie i wybierz model swojego Deye.
+4. Po chwili w Home Assistant pojawią się sensory i przełączniki falownika. *(Uwaga: stick Wi-Fi odświeża dane co kilka–kilkanaście sekund i przy słabym zasięgu Wi-Fi może czasem gubić komendy zapisu — do docelowego sterowania 24/7 lepsza jest Opcja B.)*
+
+### Opcja B — Docelowa pod EMS (stabilnie po kablu, bez lutowania)
+Złoty standard dla automatycznego sterowania magazynem (czas reakcji <50 ms, zero lagów i zero chmury):
+1. Kup gotowy moduł **ESP32 + RS485** z zarobioną wtyczką **RJ45** i wgranym oprogramowaniem [Lewa-Reka/esphome-deye-inverter](https://github.com/Lewa-Reka/esphome-deye-inverter) (nie musisz nic lutować ani programować).
+2. Na ekranie falownika Deye sprawdź w ustawieniach zaawansowanych (*Advanced Function → Modbus*), czy ustawiony jest tryb **Slave** i adres **01**.
+3. Wepnij wtyczkę RJ45 w port **Modbus / RS485** falownika, podłącz zasilanie USB i połącz moduł z domowym Wi-Fi.
+4. Home Assistant automatycznie wykryje nowe urządzenie **ESPHome** i utworzy komplet gotowych encji pasujących 1:1 do przykładów poniżej.
 
 ---
 
@@ -53,6 +73,7 @@ Na tym ekranie wskazujesz czujniki, które mierzą prąd w Twoim domu.
    - *Przykład:* `sensor.deye_inverter_grid_import_power` (lub z dedykowanego licznika energii w rozdzielnicy).
 7. **Sensor trybu Off-Grid (opcjonalny):**
    - Jeśli nie wiesz, co to jest – **zostaw to pole puste**.
+   - Jeśli podpinasz w Deye przekaźnik sieciowy (np. `binary_sensor.*_ac_grid_relay`, gdzie stan `ON` oznacza, że sieć **jest**), zaznacz zaraz pod nim opcję **„Odwróć logikę sensora Off-Grid”** – wtedy EMS zapauzuje sterowanie dopiero przy faktycznym zaniku sieci.
 8. **Włącz encję licznika zapisów falownika:**
    - Zostaw włączone (zaznaczone). Będzie liczyć, ile razy system zmienił nastawy w inwerterze.
 

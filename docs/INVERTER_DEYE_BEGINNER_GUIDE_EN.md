@@ -15,8 +15,28 @@ If you want an easy, stress-free setup without complicated engineering terms, th
 ## 🛑 What do you need before starting?
 
 Before configuring Smart Storage EMS in Home Assistant, ensure:
-1. **Your Deye inverter is connected to Home Assistant** (e.g. via direct RS485 cable with ESPHome Lewa-Reka or via the Solarman integration).
+1. **Your Deye inverter is connected to Home Assistant** (e.g. via direct RS485 cable with ESPHome Lewa-Reka or via the Solarman integration — if it is not yet connected, see **STEP 0** below).
 2. **The EMHASS add-on is installed and running** (see the [EMHASS Setup Guide](HOWTO_INSTALL_EMHASS.md)).
+
+---
+
+## 🔌 STEP 0: Don't have Deye in Home Assistant yet? (2 Simple Ways)
+
+Before configuring Smart Storage EMS, Home Assistant needs to see your inverter. If you are starting from scratch, pick one of these two paths:
+
+### Option A — Quickest Start, Zero Cables (Factory Solarman Wi-Fi Stick)
+Great for a fast test and **Observer Mode** (free, ~10 minutes):
+1. In your router settings, assign a **static IP address** (DHCP reservation) to the factory Wi-Fi dongle plugged into your Deye inverter.
+2. In Home Assistant, open **HACS** and install the **`Solarman`** integration (`davidrapan/ha-solarman` — supports both reading and writing registers).
+3. Go to **Settings → Devices & Services → Add Integration → Solarman**, enter the dongle's local IP address and **logger serial number (SN)** from the sticker, and select your Deye model.
+4. Your inverter sensors and controls will appear in Home Assistant shortly. *(Note: the Wi-Fi stick refreshes every few to several seconds and can occasionally drop write frames on weak Wi-Fi — for rock-solid 24/7 EMS control, Option B is recommended.)*
+
+### Option B — Best for 24/7 EMS Control (Wired RS485, No Soldering)
+The gold standard for automated battery control (<50 ms response, zero lag, 100% local):
+1. Get a pre-assembled **ESP32 + RS485** module with an **RJ45** plug and [Lewa-Reka/esphome-deye-inverter](https://github.com/Lewa-Reka/esphome-deye-inverter) firmware (no soldering or coding required).
+2. On your Deye inverter screen (*Advanced Function → Modbus*), verify that **Slave** mode is enabled with address **01**.
+3. Plug the RJ45 cable into the inverter's **Modbus / RS485** port, connect USB power, and join the module to your Wi-Fi network.
+4. Home Assistant will automatically discover the new **ESPHome** device with ready-to-use entities matching the examples below 1:1.
 
 ---
 
@@ -53,6 +73,7 @@ On this screen, you choose the sensors measuring electricity flow in your home.
    - *Example:* `sensor.deye_inverter_grid_import_power` (or an active power sensor from your electrical panel meter).
 7. **Off-Grid / Backup Binary Sensor (optional):**
    - If you don't know what this is or don't have one – **leave this field empty**.
+   - If you map a Deye grid-presence relay (e.g. `binary_sensor.*_ac_grid_relay`, where `ON` means grid power is **present**), enable the **Invert Off-Grid sensor logic** toggle right below it so the EMS only pauses during an actual grid outage.
 8. **Enable Inverter Write Counter Diagnostic Sensor:**
    - Leave this checked (enabled). It counts how many times EMS changes settings in your inverter to ensure your memory is protected.
 
