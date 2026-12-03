@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_ENABLE_IMPORT_GUARD, CONF_HOME_OFFICE_MODE, DOMAIN
+from .const import CONF_ENABLE_IMPORT_GUARD, CONF_HOME_OFFICE_MODE, CONF_OBSERVER_ONLY_MODE, DOMAIN
 from .coordinator import SmartStorageCoordinator
 
 
@@ -111,15 +111,22 @@ class SmartStorageObserverOnlySwitch(CoordinatorEntity[SmartStorageCoordinator],
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_observer_only_mode"
         self._attr_name = "Smart Storage EMS: Tryb Obserwatora (Tylko Symulacja)"
         self._attr_icon = "mdi:eye-outline"
 
     async def async_added_to_hass(self) -> None:
-        """Restore state on startup."""
+        """Restore state on startup, respecting explicit Options Flow override."""
         await super().async_added_to_hass()
+        if (
+            CONF_OBSERVER_ONLY_MODE in self._entry.options
+            and self._entry.options[CONF_OBSERVER_ONLY_MODE] is not None
+        ):
+            self.coordinator.set_observer_only_mode(bool(self._entry.options[CONF_OBSERVER_ONLY_MODE]))
+            return
         last_state = await self.async_get_last_state()
-        if last_state is not None:
+        if last_state is not None and last_state.state in ("on", "off"):
             self.coordinator.set_observer_only_mode(last_state.state == "on")
 
     @property
@@ -130,11 +137,13 @@ class SmartStorageObserverOnlySwitch(CoordinatorEntity[SmartStorageCoordinator],
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on observer mode (blocks physical writes)."""
         self.coordinator.set_observer_only_mode(True)
+        await self.coordinator.async_enforce_plan()
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off observer mode (resumes normal actuation)."""
         self.coordinator.set_observer_only_mode(False)
+        await self.coordinator.async_enforce_plan()
         self.async_write_ha_state()
 
 
