@@ -87,19 +87,35 @@ class GoodWeInverter(BaseInverter):
         await self._async_set_select(self._select_inverter_mode, "general")
         await self._async_set_select(self._select_ems_mode, "battery_standby")
 
+    def _resolve_self_consumption_mode(self) -> str:
+        """Resolve self-consumption inverter mode from entity options.
+
+        Standard GoodWe ET/ES models expose 'self_use', while newer G20 series
+        (e.g. GW6K-ETA-G20) expose 'general' without 'self_use'.
+        """
+        if self._select_inverter_mode:
+            inv_st = self.hass.states.get(self._select_inverter_mode)
+            if inv_st:
+                options = inv_st.attributes.get("options") or []
+                if options and "self_use" not in options and "general" in options:
+                    return "general"
+        return "self_use"
+
     async def async_self_consumption(self) -> None:
-        """Put inverter into normal self-use mode (mode: self_use, ems: auto)."""
-        _LOGGER.debug("GoodWe: Executing SELF CONSUMPTION (self_use/auto)")
-        await self._async_set_select(self._select_inverter_mode, "self_use")
+        """Put inverter into normal self-use mode (mode: self_use/general, ems: auto)."""
+        target_mode = self._resolve_self_consumption_mode()
+        _LOGGER.debug("GoodWe: Executing SELF CONSUMPTION (%s/auto)", target_mode)
+        await self._async_set_select(self._select_inverter_mode, target_mode)
         await self._async_set_select(self._select_ems_mode, "auto")
 
     def is_in_self_consumption(self) -> bool:
-        """Return True when GoodWe inverter is already in self_use / auto mode."""
+        """Return True when GoodWe inverter is already in self_use (or general on G20) / auto mode."""
         ems_st = self.hass.states.get(self._select_ems_mode) if self._select_ems_mode else None
         inv_st = self.hass.states.get(self._select_inverter_mode) if self._select_inverter_mode else None
+        expected_mode = self._resolve_self_consumption_mode()
         if ems_st and ems_st.state != "auto":
             return False
-        if inv_st and inv_st.state != "self_use":
+        if inv_st and inv_st.state != expected_mode:
             return False
         return bool(ems_st or inv_st)
 

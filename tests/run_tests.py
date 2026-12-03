@@ -369,7 +369,8 @@ if __name__ == "__main__":
     tv151.test_generic_inverter_factory_and_zero_writes()
     tv151.test_load_observer_kw_conversion_and_modbus_glitch_filter()
     tv151.test_load_observer_utc_to_local_conversion()
-    print("✓ TestV151Features (GenericInverter zero-write HAL, LoadObserver kW/Modbus/UTC) passed")
+    tv151.test_goodwe_g20_general_mode_fallback()
+    print("✓ TestV151Features (GenericInverter zero-write HAL, LoadObserver kW/Modbus/UTC, GoodWe G20 fallback) passed")
 
     print("\nAll unit tests passed successfully!")
 
