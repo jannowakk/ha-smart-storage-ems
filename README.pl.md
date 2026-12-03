@@ -23,6 +23,9 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
 > [!NOTE]
 > **Status projektu:** Integracja znajduje się w fazie intensywnego, aktywnego rozwoju. Chociaż działa stabilnie i bezpiecznie w instalacjach produkcyjnych (m.in. GoodWe ET/ES + EMHASS), nie należy oczekiwać bezobsługowego „gotowca OOB” pod każdą dowolną konfigurację sprzętową. Zachęcamy do zgłaszania uwag, testowania i współtworzenia projektu!
 
+> [!TIP]
+> **Nie wiesz od czego zacząć ani czy Twój falownik wymaga adaptera RS485?** Skopiuj gotowy prompt z **[🤖 Interaktywnego Asystenta AI](docs/AI_SETUP_ASSISTANT.md)** i wklej go do **Google (Tryb AI)**, **Gemini**, **ChatGPT** lub **Claude** — zada Ci 6 pytań i wygeneruje instrukcję krok po kroku dokładnie pod Twój sprzęt i taryfę!
+
 ---
 
 ## 📑 Spis Treści
@@ -31,6 +34,7 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
 * [🌟 Kluczowe Funkcje (Features)](#-kluczowe-funkcje-features)
 * [🏗️ Architektura](#-architektura)
 * [📦 Instalacja](#-instalacja)
+  * [🤖 Interaktywny Asystent AI: Poradnik generowany pod Twój falownik i taryfę ➔](docs/AI_SETUP_ASSISTANT.md)
   * [💻 Instalacja Home Assistant OS na Windows w VirtualBox (Krok po kroku) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
   * [🧪 Jak zainstalować wersję testową BETA / Pre-release w HACS ➔](docs/HOWTO_INSTALL_BETA.md)

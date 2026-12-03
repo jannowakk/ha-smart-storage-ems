@@ -9,9 +9,9 @@ Praktyczny, bogato ilustrowany przewodnik dla każdego właściciela falownika i
 2. [Część I: Przygotowanie plików (Dwa darmowe pobrania)](#część-i-przygotowanie-plików)
 3. [Część II: Konfiguracja Maszyny Wirtualnej w VirtualBox](#część-ii-konfiguracja-maszyny-wirtualnej-w-virtualbox)
 4. [Część III: Pierwsze Uruchomienie i Logowanie do Home Assistant](#część-iii-pierwsze-uruchomienie-i-logowanie-do-home-assistant)
-5. [Część IV: Instalacja integracji Smart Storage EMS (Wersja Beta) przez HACS](#część-iv-instalacja-integracji-smart-storage-ems-wersja-beta-przez-hacs)
+5. [Część IV: Instalacja integracji Smart Storage EMS przez HACS](#część-iv-instalacja-integracji-smart-storage-ems-przez-hacs)
 6. [Część V: Pierwsze uruchomienie Kreatora Falownika](#część-v-pierwsze-uruchomienie-kreatora-falownika)
-7. [Część VI: Bezpieczne testy „na sucho” i kolejny krok](#część-vi-bezpieczne-testy-na-sucho-i-kolejny-krok)
+7. [Część VI: Bezpieczne testy „na sucho” (Tryb Obserwatora / Dry-Run)](#część-vi-bezpieczne-testy-na-sucho-tryb-obserwatora--dry-run)
 
 ---
 
