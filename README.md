@@ -13,6 +13,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/jannowakk/ha-smart-storage-ems?color=blue&logo=github)](https://github.com/jannowakk/ha-smart-storage-ems/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/jannowakk/ha-smart-storage-ems?style=social)](https://github.com/jannowakk/ha-smart-storage-ems/stargazers)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Facebook Group](https://img.shields.io/badge/Facebook_Group-Smart_Storage_EMS-1877F2?style=flat&logo=facebook&logoColor=white)](https://www.facebook.com/groups/smartstorageems)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/jannowakk)
 
 **Smart Storage EMS** is an intelligent, autonomous Energy Management System for Home Assistant that translates mathematical optimization plans (EMHASS MPC/MILP) into safe, hardware-level physical control of hybrid solar inverters.
@@ -21,6 +22,14 @@ Designed from the ground up to completely eliminate the need to maintain hundred
 
 > [!NOTE]
 > **Project Status:** This integration is under active, rapid development. While it runs reliably and safely in real-world production setups (including GoodWe ET/ES + EMHASS), please do not expect a turnkey out-of-the-box solution for every arbitrary hardware setup yet. Feedback, testing, and contributions are very welcome!
+
+💬 **Community & Support:** Join our Facebook Group **[Smart Storage EMS – Home Assistant](https://www.facebook.com/groups/smartstorageems)** (setup help, inverter tests, dashboards & tariff discussions).
+
+<p align="center">
+  <a href="https://www.facebook.com/groups/smartstorageems">
+    <img src="docs/images/fb_group_banner.jpg" width="720" alt="Smart Storage EMS – Facebook Group" />
+  </a>
+</p>
 
 ---
 

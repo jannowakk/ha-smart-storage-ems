@@ -13,6 +13,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/jannowakk/ha-smart-storage-ems?color=blue&logo=github)](https://github.com/jannowakk/ha-smart-storage-ems/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/jannowakk/ha-smart-storage-ems?style=social)](https://github.com/jannowakk/ha-smart-storage-ems/stargazers)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Grupa Facebook](https://img.shields.io/badge/Grupa_Facebook-Smart_Storage_EMS-1877F2?style=flat&logo=facebook&logoColor=white)](https://www.facebook.com/groups/smartstorageems)
 [![Postaw kawę na buycoffee.to](https://img.shields.io/badge/Postaw_kawę-buycoffee.to-00C48C?style=flat&logo=coffeescript&logoColor=white)](https://buycoffee.to/jannowakk)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/jannowakk)
 
@@ -25,6 +26,14 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
 
 > [!TIP]
 > **Nie wiesz od czego zacząć ani czy Twój falownik wymaga adaptera RS485?** Skopiuj gotowy prompt z **[🤖 Interaktywnego Asystenta AI](docs/AI_SETUP_ASSISTANT.md)** i wklej go do **Google (Tryb AI)**, **Gemini**, **ChatGPT** lub **Claude** — zada Ci 6 pytań i wygeneruje instrukcję krok po kroku dokładnie pod Twój sprzęt i taryfę!
+
+💬 **Społeczność i pomoc:** Dołącz do oficjalnej grupy na Facebooku **[Smart Storage EMS – Home Assistant](https://www.facebook.com/groups/smartstorageems)** (pytania o falowniki, taryfy, wykresy i testy użytkowników).
+
+<p align="center">
+  <a href="https://www.facebook.com/groups/smartstorageems">
+    <img src="docs/images/fb_group_banner.jpg" width="720" alt="Smart Storage EMS – Grupa Facebook" />
+  </a>
+</p>
 
 ---
 
