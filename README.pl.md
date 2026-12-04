@@ -9,7 +9,7 @@
 </p>
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jannowakk&repository=ha-smart-storage-ems&category=integration)
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home_Assistant-Marketplace-41BDF5.svg)](https://github.com/hacs/default)
 [![GitHub Release](https://img.shields.io/github/v/release/jannowakk/ha-smart-storage-ems?color=blue&logo=github)](https://github.com/jannowakk/ha-smart-storage-ems/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/jannowakk/ha-smart-storage-ems?style=social)](https://github.com/jannowakk/ha-smart-storage-ems/stargazers)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -46,7 +46,7 @@ Zaprojektowany tak, aby całkowicie wyeliminować konieczność pisania i utrzym
   * [🤖 Interaktywny Asystent AI: Poradnik generowany pod Twój falownik i taryfę ➔](docs/AI_SETUP_ASSISTANT.md)
   * [💻 Instalacja Home Assistant OS na Windows w VirtualBox (Krok po kroku) ➔](docs/HOWTO_INSTALL_HAOS_WINDOWS.md)
   * [🧠 Instalacja i konfiguracja silnika EMHASS (Krok po kroku) ➔](docs/HOWTO_INSTALL_EMHASS.md)
-  * [🧪 Jak zainstalować wersję testową BETA / Pre-release w HACS ➔](docs/HOWTO_INSTALL_BETA.md)
+  * [🧪 Jak zainstalować wersję testową BETA / Pre-release w Marketplace ➔](docs/HOWTO_INSTALL_BETA.md)
   * [👴 Prosta instrukcja konfiguracji Deye dla każdego (Krok po kroku) ➔](docs/INSTRUKCJA_DLA_OPORNYCH_DEYE.md)
   * [🔧 Własne sterowanie falownikiem w YAML (Tryb Generic — Huawei, Fronius, SMA, Victron...) ➔](docs/HOWTO_GENERIC_INVERTER_YAML.md)
   * [⚖️ Porównanie: Smart Storage EMS vs Predbat vs EMHASS vs HAEO vs PowerSync vs GbbOptimizer vs Solbat ➔](docs/COMPARISON_EMS_SOLUTIONS.md)
@@ -164,16 +164,16 @@ Po otwarciu okna:
 
 ---
 
-### Metoda 2: HACS / Marketplace (Oficjalny katalog)
-Integracja **Smart Storage EMS** znajduje się w oficjalnym katalogu HACS (`hacs/default`):
-1. W menu bocznym Home Assistant otwórz **HACS** (lub **Marketplace**).
+### Metoda 2: Katalog społeczności / Marketplace (Oficjalny katalog)
+Integracja **Smart Storage EMS** znajduje się w oficjalnym **Katalogu społeczności (Home Assistant Marketplace)**:
+1. W Home Assistant wejdź w **Ustawienia → Katalog społeczności (Marketplace)**.
 2. Wyszukaj: **Smart Storage EMS**.
 3. Kliknij **Pobierz**, a następnie **Zrestartuj Home Assistant**.
 4. Przejdź do **Ustawienia -> Urządzenia i usługi -> Dodaj integrację** i skonfiguruj integrację przez kreator.
 
 ---
 
-### Metoda 3: Ręcznie (bez HACS)
+### Metoda 3: Ręcznie (bez Marketplace)
 1. Pobierz najnowsze wydanie (ZIP) z zakładki [Releases](https://github.com/jannowakk/ha-smart-storage-ems/releases).
 2. Skopiuj katalog `custom_components/smart_storage_ems` do folderu `/config/custom_components/` w swoim Home Assistant.
 3. Zrestartuj Home Assistant i dodaj integrację przez **Ustawienia -> Urządzenia i usługi**.
