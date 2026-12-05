@@ -35,6 +35,8 @@ from .const import (
     CONF_ENABLE_EEPROM_COUNTER,
     CONF_OBSERVER_ONLY_MODE,
     DEFAULT_OBSERVER_ONLY_MODE,
+    CONF_ALLOW_BATTERY_EXPORT,
+    DEFAULT_ALLOW_BATTERY_EXPORT,
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     DEFAULT_ENABLE_PRICE_GUARD,
@@ -961,6 +963,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             now_dt = dt_util.now()
             is_cheap_zone = self._is_cheap_buy_price(now_dt)
             enable_price_guard = self.config.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)
+            allow_battery_export = bool(self.config.get(CONF_ALLOW_BATTERY_EXPORT, DEFAULT_ALLOW_BATTERY_EXPORT))
             is_cheap = is_cheap_zone if enable_price_guard else True
             if soc <= self._dynamic_min_soc:
                 if p_batt < -20 and p_grid > 50 and is_cheap:
@@ -970,11 +973,14 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             elif p_batt < -20 and p_grid > 50 and is_cheap:
                 self._set_recommended_action(ACTION_FORCE_CHARGE, "mpc_force_charge", abs(p_batt))
             elif p_grid < -50 and p_batt > 50:
-                load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
-                self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", abs(p_grid) + load_now)
+                if allow_battery_export:
+                    load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+                    self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", abs(p_grid) + load_now)
+                else:
+                    self._set_recommended_action(ACTION_SELF_CONSUMPTION, "battery_export_blocked", 0.0)
             elif is_cheap_zone and (-20 <= p_batt <= 20):
                 self._set_recommended_action(ACTION_HOLD_STANDBY, "cheap_valley_hold", 0.0)
-            elif (-20 <= p_batt <= 20) and p_grid < -50 and (self._sell_prices[0] if self._sell_prices else 0.40) > (self._buy_prices[0] if self._buy_prices else 0.90):
+            elif (-20 <= p_batt <= 20) and p_grid < -50 and allow_battery_export and (self._sell_prices[0] if self._sell_prices else 0.40) > (self._buy_prices[0] if self._buy_prices else 0.90):
                 self._set_recommended_action(ACTION_EXPORT_PV, "pv_export_high_rce", 0.0)
             else:
                 self._set_recommended_action(ACTION_SELF_CONSUMPTION, "mpc_self_consumption", 0.0)
@@ -1004,10 +1010,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
                 is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
                 if is_offgrid:
-                    _LOGGER.info("Off-Grid detected! Suspending EMS writes for safety (sensor=%s, invert=%s).", offgrid_sensor, invert_offgrid)
+                    _LOGGER.info("Off-Grid detected! Running inverter safety hook and suspending EMS writes (sensor=%s, invert=%s).", offgrid_sensor, invert_offgrid)
+                    await self.inverter.async_on_offgrid()
                     self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
                     self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
-                    self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid")
+                    self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid (odblokowano rozładowanie awaryjne)")
                     self._notify_coordinator_update()
                     return
 
@@ -1064,6 +1071,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._load_observer_last_run = now_dt
             self.hass.async_create_task(self.async_refresh_load_observer())
         enable_price_guard = self.config.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)
+        allow_battery_export = bool(self.config.get(CONF_ALLOW_BATTERY_EXPORT, DEFAULT_ALLOW_BATTERY_EXPORT))
         is_cheap_zone = self._is_cheap_buy_price(now_dt)
         is_cheap = is_cheap_zone if enable_price_guard else True
 
@@ -1180,17 +1188,28 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # Sub-scenario B: Arbitrage Export to Grid
             elif p_grid < -50 and p_batt > 50:
                 self._is_grid_charging = False
-                load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
-                export_power = int(round((abs(p_grid) + load_now) / 100.0) * 100)
-                self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", export_power)
-                await self.inverter.async_export_to_grid(export_power)
-                self._last_ems_action = f"Eksport na sieć ({export_power}W)"
-                self._record_decision(
-                    "Arbitraż RCE",
-                    f"Eksport na sieć ({export_power}W)",
-                    "Planowana sprzedaż energii w szczycie cenowym RCE",
-                    {"p_batt": p_batt, "p_grid": p_grid, "export_power": export_power},
-                )
+                if not allow_battery_export:
+                    self._set_recommended_action(ACTION_SELF_CONSUMPTION, "battery_export_blocked", 0.0)
+                    await self.inverter.async_self_consumption()
+                    self._last_ems_action = "Blokada Eksportu z Baterii (Auto)"
+                    self._record_decision(
+                        "Blokada Eksportu",
+                        "Autokonsumpcja (Auto)",
+                        "Eksport z baterii wyłączony w konfiguracji (Net-Metering / Ochrona Baterii).",
+                        {"p_batt": p_batt, "p_grid": p_grid, "soc": round(soc * 100, 1)},
+                    )
+                else:
+                    load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+                    export_power = int(round((abs(p_grid) + load_now) / 100.0) * 100)
+                    self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", export_power)
+                    await self.inverter.async_export_to_grid(export_power)
+                    self._last_ems_action = f"Eksport na sieć ({export_power}W)"
+                    self._record_decision(
+                        "Arbitraż RCE",
+                        f"Eksport na sieć ({export_power}W)",
+                        "Planowana sprzedaż energii w szczycie cenowym RCE",
+                        {"p_batt": p_batt, "p_grid": p_grid, "export_power": export_power},
+                    )
 
             # Sub-scenario C1: Cheap Valley Battery Preservation (Hold when EMHASS plans 0W in an actual cheap tariff zone)
             elif is_cheap_zone and (-20 <= p_batt <= 20):
@@ -1211,7 +1230,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             elif (-20 <= p_batt <= 20) and p_grid < -50:
                 buy_now = self._buy_prices[0] if self._buy_prices else 0.90
                 sell_now = self._sell_prices[0] if self._sell_prices else 0.40
-                if sell_now > buy_now:
+                if sell_now > buy_now and allow_battery_export:
                     if self.import_guard.is_in_cooldown():
                         self._is_grid_charging = False
                         self._pv_export_hold_active = False
@@ -1588,7 +1607,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.4",
+            "version": "1.5.5",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

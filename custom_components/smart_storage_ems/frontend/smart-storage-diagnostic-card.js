@@ -226,8 +226,15 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       const card = document.createElement('ha-card');
       this._card = card;
       card.header = this.config?.title || this._t('card_title');
+      card.style.background = 'linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%)';
+      card.style.border = '1px solid rgba(56, 189, 248, 0.24)';
+      card.style.borderRadius = '18px';
+      card.style.color = '#f1f5f9';
+      card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
+      card.style.overflow = 'hidden';
+      card.style.setProperty('--ha-card-header-color', '#f8fafc');
       this.content = document.createElement('div');
-      this.content.style.padding = '16px';
+      this.content.style.padding = '0 16px 16px 16px';
       card.appendChild(this.content);
       this.appendChild(card);
     } else if (this._card && !this.config?.title) {
@@ -357,14 +364,14 @@ class SmartStorageDiagnosticCard extends HTMLElement {
 
     // Tabs HTML
     const tabsHtml = `
-      <div style="display: flex; gap: 8px; border-bottom: 1px solid var(--divider-color, rgba(255,255,255,0.1)); margin-bottom: 16px; padding-bottom: 8px;">
-        <button id="tab-health" style="flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer; background: ${this._activeTab === 'health' ? 'var(--primary-color, #03a9f4)' : 'rgba(127,127,127,0.1)'}; color: ${this._activeTab === 'health' ? '#fff' : 'inherit'}; font-weight: bold; font-size: 0.9em;">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); margin-bottom: 14px; padding-bottom: 10px;">
+        <button id="tab-health" style="flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid ${this._activeTab === 'health' ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}; border-radius: 10px; cursor: pointer; background: ${this._activeTab === 'health' ? 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)' : 'rgba(30, 41, 59, 0.7)'}; color: ${this._activeTab === 'health' ? '#0b1120' : '#e2e8f0'}; font-weight: 700; font-size: 0.84em; box-shadow: ${this._activeTab === 'health' ? '0 0 12px rgba(56, 189, 248, 0.3)' : 'none'};">
           ${this._t('tab_health')}
         </button>
-        <button id="tab-emhass" style="flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer; background: ${this._activeTab === 'emhass' ? 'var(--primary-color, #03a9f4)' : 'rgba(127,127,127,0.1)'}; color: ${this._activeTab === 'emhass' ? '#fff' : 'inherit'}; font-weight: bold; font-size: 0.9em;">
+        <button id="tab-emhass" style="flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid ${this._activeTab === 'emhass' ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}; border-radius: 10px; cursor: pointer; background: ${this._activeTab === 'emhass' ? 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)' : 'rgba(30, 41, 59, 0.7)'}; color: ${this._activeTab === 'emhass' ? '#0b1120' : '#e2e8f0'}; font-weight: 700; font-size: 0.84em; box-shadow: ${this._activeTab === 'emhass' ? '0 0 12px rgba(56, 189, 248, 0.3)' : 'none'};">
           ${this._t('tab_emhass')}
         </button>
-        <button id="tab-logs" style="flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer; background: ${this._activeTab === 'logs' ? 'var(--primary-color, #03a9f4)' : 'rgba(127,127,127,0.1)'}; color: ${this._activeTab === 'logs' ? '#fff' : 'inherit'}; font-weight: bold; font-size: 0.9em;">
+        <button id="tab-logs" style="flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid ${this._activeTab === 'logs' ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}; border-radius: 10px; cursor: pointer; background: ${this._activeTab === 'logs' ? 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)' : 'rgba(30, 41, 59, 0.7)'}; color: ${this._activeTab === 'logs' ? '#0b1120' : '#e2e8f0'}; font-weight: 700; font-size: 0.84em; box-shadow: ${this._activeTab === 'logs' ? '0 0 12px rgba(56, 189, 248, 0.3)' : 'none'};">
           ${this._t('tab_logs')} (${recentLogs.length})
         </button>
       </div>
@@ -372,19 +379,19 @@ class SmartStorageDiagnosticCard extends HTMLElement {
 
     // Overview Header
     const overviewHtml = `
-      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px; background: rgba(127,127,127,0.06); border-radius: 8px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <ha-icon icon="${errorCount > 0 ? 'mdi:alert-circle' : 'mdi:check-circle'}" style="color: ${statusBadgeColor}; --mdc-icon-size: 28px;"></ha-icon>
-          <div>
-            <div style="font-weight: bold; font-size: 1em;">${escapeHtml(statusBadgeText)}</div>
-            <div style="font-size: 0.85em; opacity: 0.8;">${escapeHtml(this._t('status_label'))} ${escapeHtml(this._translateBackendText(diagState.state))}</div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+          <ha-icon icon="${errorCount > 0 ? 'mdi:alert-circle' : 'mdi:check-circle'}" style="color: ${statusBadgeColor}; --mdc-icon-size: 28px; flex-shrink: 0;"></ha-icon>
+          <div style="min-width: 0;">
+            <div style="font-weight: 700; font-size: 0.98em; color: #f8fafc;">${escapeHtml(statusBadgeText)}</div>
+            <div style="font-size: 0.82em; color: #94a3b8; word-break: break-word;">${escapeHtml(this._t('status_label'))} ${escapeHtml(this._translateBackendText(diagState.state))}</div>
           </div>
         </div>
-        <div style="display: flex; gap: 8px;">
-          <button id="btn-opt" style="padding: 6px 12px; background: rgba(127,127,127,0.15); border: 1px solid rgba(127,127,127,0.25); border-radius: 6px; cursor: pointer; font-size: 0.85em; color: inherit; display: flex; align-items: center; gap: 4px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button id="btn-opt" style="padding: 7px 12px; min-height: 34px; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 999px; cursor: pointer; font-size: 0.82em; font-weight: 600; color: #e2e8f0; display: flex; align-items: center; gap: 5px;">
             <ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 16px;"></ha-icon> ${escapeHtml(this._t('btn_recalc'))}
           </button>
-          <button id="btn-download" style="padding: 6px 12px; background: var(--primary-color, #03a9f4); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em; font-weight: bold; display: flex; align-items: center; gap: 4px;">
+          <button id="btn-download" style="padding: 7px 12px; min-height: 34px; background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%); color: #0b1120; border: none; border-radius: 999px; cursor: pointer; font-size: 0.82em; font-weight: 700; display: flex; align-items: center; gap: 5px; box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);">
             <ha-icon icon="mdi:download" style="--mdc-icon-size: 16px;"></ha-icon> ${escapeHtml(this._t('btn_report'))}
           </button>
         </div>

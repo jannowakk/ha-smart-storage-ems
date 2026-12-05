@@ -277,6 +277,10 @@ if __name__ == "__main__":
         test_deye_force_charge,
         test_deye_preserves_350a_discharge_current_on_startup_and_restore,
         test_deye_high_current_charge_respects_entity_max_attribute,
+        test_deye_tou_soc_hold_eps_safe,
+        test_deye_configured_max_discharge_and_grid_charge_caps,
+        test_deye_offgrid_unlocks_frozen_discharge_current,
+        test_coordinator_offgrid_unlock_and_battery_export_block,
     )
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
@@ -284,7 +288,11 @@ if __name__ == "__main__":
     test_deye_force_charge()
     test_deye_preserves_350a_discharge_current_on_startup_and_restore()
     test_deye_high_current_charge_respects_entity_max_attribute()
-    print("✓ TestDeyeDriver (power/amp conversion, hold, self-use, force charge, 350A preservation & dynamic max) passed")
+    test_deye_tou_soc_hold_eps_safe()
+    test_deye_configured_max_discharge_and_grid_charge_caps()
+    test_deye_offgrid_unlocks_frozen_discharge_current()
+    test_coordinator_offgrid_unlock_and_battery_export_block()
+    print("✓ TestDeyeDriver (ToU SOC hold, current caps, off-grid unlock, battery export block & 350A preservation) passed")
 
     from tests.test_hoymiles_driver import (
         test_hoymiles_power_to_percent,

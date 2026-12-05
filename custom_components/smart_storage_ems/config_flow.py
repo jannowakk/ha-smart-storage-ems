@@ -16,13 +16,20 @@ from .const import (
     CONF_BUY_PRICE_STATIC,
     CONF_COST_FUNCTION,
     CONF_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    CONF_DEYE_HOLD_MODE,
+    CONF_DEYE_MAX_DISCHARGE_CURRENT,
+    CONF_DEYE_MAX_GRID_CHARGE_CURRENT,
     CONF_DEYE_NUMBER_CHARGE_CURRENT,
     CONF_DEYE_NUMBER_DISCHARGE_CURRENT,
+    CONF_DEYE_NUMBER_TOU_SOC,
     CONF_DEYE_SELECT_WORK_MODE,
     CONF_DEYE_SENSOR_BATTERY_VOLTAGE,
     CONF_DEYE_SWITCH_GRID_CHARGE,
     CONF_DEYE_SWITCH_SELL_SOLAR,
     DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    DEFAULT_DEYE_HOLD_MODE,
+    DEYE_HOLD_MODE_DISCHARGE_CURRENT,
+    DEYE_HOLD_MODE_TOU_SOC,
     CONF_HOYMILES_NUMBER_FORCE_CHARGE_SOC,
     CONF_HOYMILES_NUMBER_FORCE_DISCHARGE_SOC,
     CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER,
@@ -53,6 +60,8 @@ from .const import (
     CONF_ENABLE_EEPROM_COUNTER,
     CONF_OBSERVER_ONLY_MODE,
     DEFAULT_OBSERVER_ONLY_MODE,
+    CONF_ALLOW_BATTERY_EXPORT,
+    DEFAULT_ALLOW_BATTERY_EXPORT,
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     DEFAULT_ENABLE_PRICE_GUARD,
@@ -210,6 +219,52 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                     CONF_DEYE_BATTERY_NOMINAL_VOLTAGE,
                     default=float(data.get(CONF_DEYE_BATTERY_NOMINAL_VOLTAGE, DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE)),
                 ): float,
+                vol.Optional(
+                    CONF_DEYE_HOLD_MODE,
+                    default=str(data.get(CONF_DEYE_HOLD_MODE, DEFAULT_DEYE_HOLD_MODE)),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            {
+                                "value": DEYE_HOLD_MODE_TOU_SOC,
+                                "label": "Time of Use SOC (EPS/LOAD Safe - Recommended)",
+                            },
+                            {
+                                "value": DEYE_HOLD_MODE_DISCHARGE_CURRENT,
+                                "label": "Max Discharge Current = 0A (Legacy)",
+                            },
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_DEYE_NUMBER_TOU_SOC,
+                    description={"suggested_value": data.get(CONF_DEYE_NUMBER_TOU_SOC) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_DEYE_MAX_DISCHARGE_CURRENT,
+                    default=float(data.get(CONF_DEYE_MAX_DISCHARGE_CURRENT, 0.0)),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0,
+                        max=500,
+                        step=1,
+                        unit_of_measurement="A",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_DEYE_MAX_GRID_CHARGE_CURRENT,
+                    default=float(data.get(CONF_DEYE_MAX_GRID_CHARGE_CURRENT, 0.0)),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0,
+                        max=500,
+                        step=1,
+                        unit_of_measurement="A",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
             }
         )
     elif inv_type == INVERTER_TYPE_HOYMILES:
@@ -529,6 +584,7 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # --- Grupa 5: Strażnik Importu i Rezerwy ---
                 vol.Optional(CONF_ENABLE_IMPORT_GUARD, default=True): bool,
                 vol.Optional(CONF_ENABLE_PRICE_GUARD, default=DEFAULT_ENABLE_PRICE_GUARD): bool,
+                vol.Optional(CONF_ALLOW_BATTERY_EXPORT, default=DEFAULT_ALLOW_BATTERY_EXPORT): bool,
                 vol.Optional(
                     CONF_IMPORT_GUARD_THRESHOLD,
                     default=DEFAULT_IMPORT_GUARD_THRESHOLD,
@@ -601,6 +657,10 @@ INVERTER_STEP_FIELDS = [
     CONF_DEYE_NUMBER_DISCHARGE_CURRENT,
     CONF_DEYE_SENSOR_BATTERY_VOLTAGE,
     CONF_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    CONF_DEYE_HOLD_MODE,
+    CONF_DEYE_NUMBER_TOU_SOC,
+    CONF_DEYE_MAX_DISCHARGE_CURRENT,
+    CONF_DEYE_MAX_GRID_CHARGE_CURRENT,
     CONF_HOYMILES_SELECT_EMS_MODE,
     CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER,
     CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER,
@@ -678,6 +738,7 @@ TARIFFS_STEP_FIELDS = PRICES_STEP_FIELDS + FORECASTS_STEP_FIELDS
 GUARDS_STEP_FIELDS = [
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
+    CONF_ALLOW_BATTERY_EXPORT,
     CONF_IMPORT_GUARD_THRESHOLD,
     CONF_IMPORT_GUARD_DURATION,
     CONF_BASE_MIN_SOC,
@@ -1094,6 +1155,10 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_ENABLE_PRICE_GUARD,
                     default=bool(data.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)),
+                ): bool,
+                vol.Optional(
+                    CONF_ALLOW_BATTERY_EXPORT,
+                    default=bool(data.get(CONF_ALLOW_BATTERY_EXPORT, DEFAULT_ALLOW_BATTERY_EXPORT)),
                 ): bool,
                 vol.Optional(
                     CONF_IMPORT_GUARD_THRESHOLD,

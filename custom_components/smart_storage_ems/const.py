@@ -70,6 +70,14 @@ CONF_DEYE_NUMBER_CHARGE_CURRENT = "deye_number_charge_current"
 CONF_DEYE_NUMBER_DISCHARGE_CURRENT = "deye_number_discharge_current"
 CONF_DEYE_SENSOR_BATTERY_VOLTAGE = "deye_sensor_battery_voltage"
 CONF_DEYE_BATTERY_NOMINAL_VOLTAGE = "deye_battery_nominal_voltage"
+CONF_DEYE_HOLD_MODE = "deye_hold_mode"
+CONF_DEYE_NUMBER_TOU_SOC = "deye_number_tou_soc"
+CONF_DEYE_MAX_DISCHARGE_CURRENT = "deye_max_discharge_current"
+CONF_DEYE_MAX_GRID_CHARGE_CURRENT = "deye_max_grid_charge_current"
+DEYE_HOLD_MODE_DISCHARGE_CURRENT = "discharge_current"
+DEYE_HOLD_MODE_TOU_SOC = "tou_soc"
+DEYE_HOLD_MODES = [DEYE_HOLD_MODE_TOU_SOC, DEYE_HOLD_MODE_DISCHARGE_CURRENT]
+DEFAULT_DEYE_HOLD_MODE = DEYE_HOLD_MODE_DISCHARGE_CURRENT
 DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE = 51.2  # Volts (standard 48V / 16S LiFePO4)
 DEFAULT_DEYE_MAX_CURRENT = 100.0  # Amperes
 
@@ -188,6 +196,8 @@ CONF_WINTER_MIN_SOC = "winter_min_soc"
 CONF_WEATHER_ALERT_ENTITY = "weather_alert_entity"
 CONF_ENABLE_PRICE_GUARD = "enable_price_guard"
 DEFAULT_ENABLE_PRICE_GUARD = True
+CONF_ALLOW_BATTERY_EXPORT = "allow_battery_export"
+DEFAULT_ALLOW_BATTERY_EXPORT = True
 
 # Defaults
 DEFAULT_EMHASS_URL = "http://localhost:5000"

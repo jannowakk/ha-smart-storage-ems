@@ -6,15 +6,23 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from ..const import (
+    CONF_BASE_MIN_SOC,
     CONF_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    CONF_DEYE_HOLD_MODE,
+    CONF_DEYE_MAX_DISCHARGE_CURRENT,
+    CONF_DEYE_MAX_GRID_CHARGE_CURRENT,
     CONF_DEYE_NUMBER_CHARGE_CURRENT,
     CONF_DEYE_NUMBER_DISCHARGE_CURRENT,
+    CONF_DEYE_NUMBER_TOU_SOC,
     CONF_DEYE_SELECT_WORK_MODE,
     CONF_DEYE_SENSOR_BATTERY_VOLTAGE,
     CONF_DEYE_SWITCH_GRID_CHARGE,
     CONF_DEYE_SWITCH_SELL_SOLAR,
+    DEFAULT_BASE_MIN_SOC,
     DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    DEFAULT_DEYE_HOLD_MODE,
     DEFAULT_DEYE_MAX_CURRENT,
+    DEYE_HOLD_MODE_TOU_SOC,
 )
 from .base import BaseInverter
 
@@ -35,8 +43,45 @@ class DeyeInverter(BaseInverter):
         self._nominal_voltage = float(
             config.get(CONF_DEYE_BATTERY_NOMINAL_VOLTAGE) or DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE
         )
-        self._last_discharge_current_cap: float | None = None
+        self._hold_mode = str(config.get(CONF_DEYE_HOLD_MODE) or DEFAULT_DEYE_HOLD_MODE)
+        self._number_tou_soc = config.get(CONF_DEYE_NUMBER_TOU_SOC)
+        self._configured_max_discharge_current = self._parse_positive_float(
+            config.get(CONF_DEYE_MAX_DISCHARGE_CURRENT)
+        )
+        self._configured_max_grid_charge_current = self._parse_positive_float(
+            config.get(CONF_DEYE_MAX_GRID_CHARGE_CURRENT)
+        )
+        raw_base_soc = config.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC)
+        try:
+            base_soc_f = float(raw_base_soc)
+            self._default_tou_soc = round(base_soc_f * 100.0 if base_soc_f <= 1.0 else base_soc_f, 1)
+        except (ValueError, TypeError):
+            self._default_tou_soc = 20.0
+        self._last_discharge_current_cap: float | None = self._configured_max_discharge_current
+        self._last_tou_soc: float | None = None
         self._last_self_consumption_mode: str | None = None
+
+    @staticmethod
+    def _parse_positive_float(raw: Any) -> float | None:
+        if raw is None or raw == "":
+            return None
+        try:
+            val = float(raw)
+            return val if val > 0.0 else None
+        except (ValueError, TypeError):
+            return None
+
+    def _use_tou_soc_hold(self) -> bool:
+        """Return True when EPS-safe Time of Use SOC hold is active and configured."""
+        return self._hold_mode == DEYE_HOLD_MODE_TOU_SOC and bool(self._number_tou_soc)
+
+    def _get_restore_discharge_current(self) -> float:
+        """Return authoritative discharge current cap to restore after HOLD or Off-Grid."""
+        if self._configured_max_discharge_current is not None:
+            return self._configured_max_discharge_current
+        if self._last_discharge_current_cap is not None and self._last_discharge_current_cap > 5.0:
+            return self._last_discharge_current_cap
+        return self._get_entity_max_current(self._number_discharge_current)
 
     def _get_entity_max_current(self, entity_id: str | None) -> float:
         """Read hardware max current (A) from HA number entity attributes, falling back safely."""
@@ -78,10 +123,11 @@ class DeyeInverter(BaseInverter):
         voltage = self._get_battery_voltage()
         if voltage <= 0:
             voltage = self._nominal_voltage
+        entity_max = self._get_entity_max_current(entity_id)
         effective_max = (
-            float(max_current)
+            min(float(max_current), entity_max)
             if max_current is not None
-            else self._get_entity_max_current(entity_id)
+            else entity_max
         )
         current = round(power_w / voltage, 1)
         return min(effective_max, max(0.0, current))
@@ -223,8 +269,44 @@ class DeyeInverter(BaseInverter):
 
         return True
 
+    async def async_on_offgrid(self) -> None:
+        """Emergency Off-Grid hook: immediately unlock discharge current if frozen at 0A."""
+        if self._number_discharge_current:
+            cur_state = self.hass.states.get(self._number_discharge_current)
+            cur_val: float | None = None
+            if cur_state:
+                try:
+                    cur_val = float(cur_state.state)
+                except (ValueError, TypeError):
+                    cur_val = None
+            if cur_val is not None and cur_val <= 5.0:
+                restore_current = self._get_restore_discharge_current()
+                _LOGGER.warning(
+                    "Deye Off-Grid Safety: Discharge current was frozen at %.1f A! Unlocking to %.1f A for EPS.",
+                    cur_val,
+                    restore_current,
+                )
+                await self._async_set_number(
+                    self._number_discharge_current, restore_current, deadband=1.0, force=True
+                )
+        await self._async_set_switch(self._switch_grid_charge, False)
+
     async def async_hold_battery(self) -> None:
-        """Put battery into standby (freeze discharge: discharge current = 0A)."""
+        """Put battery into standby (EPS-safe ToU SOC = 100% if enabled, else discharge current = 0A)."""
+        if self._use_tou_soc_hold():
+            _LOGGER.debug("Deye: Executing EPS-safe HOLD BATTERY (ToU SOC = 100%%, Grid Charge OFF)")
+            state = self.hass.states.get(self._number_tou_soc)
+            if state:
+                try:
+                    cur_soc = float(state.state)
+                    if cur_soc < 95.0:
+                        self._last_tou_soc = cur_soc
+                except (ValueError, TypeError):
+                    pass
+            await self._async_set_switch(self._switch_grid_charge, False)
+            await self._async_set_number(self._number_tou_soc, 100.0, deadband=1.0, force=False)
+            return
+
         _LOGGER.debug("Deye: Executing HOLD BATTERY (Max Discharge Current = 0A)")
         # Remember previous normal discharge current before freezing
         if self._number_discharge_current:
@@ -244,7 +326,26 @@ class DeyeInverter(BaseInverter):
     async def async_self_consumption(self) -> None:
         """Put inverter into normal self-consumption (preserve user's discharge cap and Zero Export mode)."""
         _LOGGER.debug("Deye: Executing SELF CONSUMPTION")
-        # 1. Preserve user's existing discharge current cap (>5A), or restore it if currently frozen (<=5A)
+        # 1. If EPS-safe ToU SOC hold is enabled, unfreeze ToU SOC when frozen (>=95%)
+        if self._use_tou_soc_hold():
+            tou_state = self.hass.states.get(self._number_tou_soc)
+            tou_val: float | None = None
+            if tou_state:
+                try:
+                    tou_val = float(tou_state.state)
+                except (ValueError, TypeError):
+                    tou_val = None
+            if tou_val is not None and tou_val < 95.0:
+                self._last_tou_soc = tou_val
+            else:
+                restore_soc = (
+                    self._last_tou_soc
+                    if (self._last_tou_soc is not None and self._last_tou_soc < 95.0)
+                    else self._default_tou_soc
+                )
+                await self._async_set_number(self._number_tou_soc, restore_soc, deadband=1.0)
+
+        # 2. Preserve user's existing discharge current cap (>5A), or restore it if currently frozen (<=5A)
         if self._number_discharge_current:
             cur_state = self.hass.states.get(self._number_discharge_current)
             cur_val: float | None = None
@@ -255,22 +356,18 @@ class DeyeInverter(BaseInverter):
                     cur_val = None
 
             if cur_val is not None and cur_val > 5.0:
-                # Inverter is already un-frozen with user's configured discharge limit (e.g. 185A / 350A) -> preserve!
+                # Inverter is already un-frozen with user's configured discharge limit (e.g. 200A / 350A) -> preserve!
                 self._last_discharge_current_cap = cur_val
                 _LOGGER.debug(
                     "Deye: Discharge current already active (%.1f A). Preserving user limit.",
                     cur_val,
                 )
             else:
-                restore_current = (
-                    self._last_discharge_current_cap
-                    if (self._last_discharge_current_cap is not None and self._last_discharge_current_cap > 5.0)
-                    else self._get_entity_max_current(self._number_discharge_current)
-                )
+                restore_current = self._get_restore_discharge_current()
                 await self._async_set_number(self._number_discharge_current, restore_current, deadband=2.0)
-        # 2. Ensure grid charging switch is off during standard self-consumption
+        # 3. Ensure grid charging switch is off during standard self-consumption
         await self._async_set_switch(self._switch_grid_charge, False)
-        # 3. Preserve user's Zero Export mode (Zero Export To Load vs Zero Export To CT)
+        # 4. Preserve user's Zero Export mode (Zero Export To Load vs Zero Export To CT)
         if self._select_work_mode:
             current_state = self.hass.states.get(self._select_work_mode)
             curr_val = current_state.state if current_state else ""
@@ -297,13 +394,28 @@ class DeyeInverter(BaseInverter):
                 await self._async_set_select(self._select_work_mode, target_opts)
 
     async def async_charge_battery(self, power_w: int) -> None:
-        """Force charge battery from grid/PV at calculated target current in Amperes."""
-        target_amperes = self._power_to_amperes(power_w, entity_id=self._number_charge_current)
+        """Force charge battery from grid at calculated target current in Amperes (respecting user cap)."""
+        target_amperes = self._power_to_amperes(
+            power_w,
+            max_current=self._configured_max_grid_charge_current,
+            entity_id=self._number_charge_current,
+        )
         _LOGGER.info("Deye: Executing FORCE CHARGE (%d W -> %.1f A)", power_w, target_amperes)
 
-        # 1. Enable Grid Charge switch
+        # 1. If using ToU SOC control, ensure ToU target SOC allows grid charging up to 100%
+        if self._use_tou_soc_hold():
+            tou_state = self.hass.states.get(self._number_tou_soc)
+            if tou_state:
+                try:
+                    cur_soc = float(tou_state.state)
+                    if cur_soc < 95.0:
+                        self._last_tou_soc = cur_soc
+                except (ValueError, TypeError):
+                    pass
+            await self._async_set_number(self._number_tou_soc, 100.0, deadband=1.0, force=False)
+        # 2. Enable Grid Charge switch
         await self._async_set_switch(self._switch_grid_charge, True)
-        # 2. Set charge current
+        # 3. Set grid charge current
         await self._async_set_number(self._number_charge_current, target_amperes, deadband=2.0)
 
     async def async_export_to_grid(self, power_w: int) -> None:

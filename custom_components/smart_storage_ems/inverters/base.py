@@ -75,3 +75,7 @@ class BaseInverter(ABC):
     def is_in_self_consumption(self) -> bool:
         """Return True if the inverter is already confirmed to be in self-consumption mode."""
         return False
+
+    async def async_on_offgrid(self) -> None:
+        """Optional safety hook invoked when Off-Grid / blackout is detected before pausing EMS."""
+        return None

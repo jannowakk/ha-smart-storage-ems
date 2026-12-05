@@ -137,8 +137,15 @@ class SmartStorageChartCard extends HTMLElement {
     if (!this.content) {
       this._card = document.createElement('ha-card');
       this._card.header = this.config?.title || t.defaultTitle;
+      this._card.style.background = 'linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%)';
+      this._card.style.border = '1px solid rgba(56, 189, 248, 0.24)';
+      this._card.style.borderRadius = '18px';
+      this._card.style.color = '#f1f5f9';
+      this._card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
+      this._card.style.overflow = 'hidden';
+      this._card.style.setProperty('--ha-card-header-color', '#f8fafc');
       this.content = document.createElement('div');
-      this.content.style.padding = '16px';
+      this.content.style.padding = '0 16px 16px 16px';
       this.content.style.position = 'relative';
       this._card.appendChild(this.content);
       this.appendChild(this._card);
@@ -232,12 +239,14 @@ class SmartStorageChartCard extends HTMLElement {
           flex-direction: column;
           gap: 12px;
           font-family: inherit;
+          color: #f1f5f9;
           user-select: none;
+          container-type: inline-size;
         }
         /* Visual 24h Timeline Bar */
         .timeline-section {
-          background: var(--secondary-background-color, rgba(0, 0, 0, 0.03));
-          border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
+          background: rgba(30, 41, 59, 0.55);
+          border: 1px solid rgba(148, 163, 184, 0.14);
           border-radius: 12px;
           padding: 10px 12px;
         }
@@ -247,17 +256,17 @@ class SmartStorageChartCard extends HTMLElement {
           align-items: center;
           font-size: 0.76rem;
           font-weight: 600;
-          color: var(--secondary-text-color, #757575);
+          color: #94a3b8;
           margin-bottom: 6px;
         }
         .timeline-bar {
           display: flex;
           height: 22px;
-          border-radius: 6px;
+          border-radius: 8px;
           overflow: hidden;
-          background: rgba(128, 128, 128, 0.15);
+          background: #1e293b;
           width: 100%;
-          border: 1px solid rgba(128, 128, 128, 0.2);
+          border: 1px solid rgba(148, 163, 184, 0.16);
         }
         .timeline-slot {
           flex: 1;
@@ -300,28 +309,28 @@ class SmartStorageChartCard extends HTMLElement {
         /* KPI Cards */
         .kpi-row {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 8px;
         }
-        @media (max-width: 480px) {
+        @container (max-width: 440px) {
           .kpi-row {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
         .kpi-card {
-          background: var(--secondary-background-color, rgba(0, 0, 0, 0.03));
-          border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
-          border-radius: 10px;
-          padding: 8px 6px;
+          background: rgba(30, 41, 59, 0.55);
+          border: 1px solid rgba(148, 163, 184, 0.14);
+          border-radius: 12px;
+          padding: 9px 6px;
           text-align: center;
           min-width: 0;
           box-sizing: border-box;
         }
         .kpi-label {
           font-size: 0.68rem;
-          color: var(--secondary-text-color, #757575);
+          color: #94a3b8;
           font-weight: 500;
-          margin-bottom: 2px;
+          margin-bottom: 3px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -329,7 +338,8 @@ class SmartStorageChartCard extends HTMLElement {
         .kpi-val {
           font-size: 1.05rem;
           font-weight: 700;
-          color: var(--primary-text-color, #212121);
+          color: #f8fafc;
+          font-variant-numeric: tabular-nums;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -340,7 +350,7 @@ class SmartStorageChartCard extends HTMLElement {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          border-bottom: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
+          border-bottom: 1px solid rgba(148, 163, 184, 0.14);
           padding-bottom: 8px;
           gap: 8px;
           flex-wrap: wrap;
@@ -353,50 +363,55 @@ class SmartStorageChartCard extends HTMLElement {
         .right-controls {
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
           gap: 8px;
         }
         .zoom-btn {
-          background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-          border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.3));
-          border-radius: 14px;
-          padding: 3px 10px;
-          font-size: 0.70rem;
+          background: rgba(30, 41, 59, 0.7);
+          border: 1px solid rgba(148, 163, 184, 0.22);
+          border-radius: 999px;
+          padding: 5px 11px;
+          min-height: 30px;
+          font-size: 0.72rem;
           font-weight: 700;
           cursor: pointer;
-          color: var(--primary-text-color, #444);
+          color: #e2e8f0;
           transition: all 0.2s ease;
         }
         .zoom-btn:hover {
-          background: rgba(128, 128, 128, 0.15);
+          border-color: rgba(56, 189, 248, 0.5);
         }
         .zoom-btn.active {
-          background: #673ab7;
-          color: #fff;
-          border-color: #673ab7;
+          background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+          color: #0b1120;
+          border-color: #38bdf8;
         }
         .tab-btn {
-          background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-          border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.25));
-          border-radius: 16px;
-          padding: 4px 12px;
+          background: rgba(30, 41, 59, 0.7);
+          border: 1px solid rgba(148, 163, 184, 0.2);
+          border-radius: 999px;
+          padding: 5px 12px;
+          min-height: 32px;
           font-size: 0.74rem;
           font-weight: 600;
           cursor: pointer;
-          color: var(--primary-text-color, #333);
+          color: #cbd5e1;
           transition: all 0.2s ease;
         }
         .tab-btn:hover {
-          background: rgba(3, 169, 244, 0.1);
+          border-color: rgba(56, 189, 248, 0.45);
+          background: rgba(30, 41, 59, 0.95);
         }
         .tab-btn.active {
-          background: var(--primary-color, #03a9f4);
-          color: #fff;
-          border-color: var(--primary-color, #03a9f4);
+          background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+          color: #0b1120;
+          border-color: #38bdf8;
+          box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
         }
         .sub-info {
           font-size: 0.72rem;
           font-weight: 600;
-          color: var(--secondary-text-color, #757575);
+          color: #94a3b8;
         }
 
         /* Canvas Box */
@@ -404,9 +419,9 @@ class SmartStorageChartCard extends HTMLElement {
           position: relative;
           width: 100%;
           height: 320px;
-          background: var(--card-background-color, #fff);
-          border-radius: 12px;
-          border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
+          background: rgba(11, 18, 34, 0.72);
+          border-radius: 14px;
+          border: 1px solid rgba(148, 163, 184, 0.16);
           overflow: hidden;
         }
         canvas {
@@ -493,8 +508,8 @@ class SmartStorageChartCard extends HTMLElement {
             <span>24:00</span>
           </div>
           <div class="timeline-legend">
-            <span class="timeline-badge"><span class="dot" style="background: #4caf50;"></span> ${t.tlCharge}</span>
-            <span class="timeline-badge"><span class="dot" style="background: #2196f3;"></span> ${t.tlSelfUse}</span>
+            <span class="timeline-badge"><span class="dot" style="background: #22c55e;"></span> ${t.tlCharge}</span>
+            <span class="timeline-badge"><span class="dot" style="background: #38bdf8;"></span> ${t.tlSelfUse}</span>
             <span class="timeline-badge"><span class="dot" style="background: #ff9800;"></span> ${t.tlExport}</span>
             <span class="timeline-badge"><span class="dot" style="background: rgba(128,128,128,0.4);"></span> ${t.tlHold}</span>
           </div>
@@ -504,11 +519,11 @@ class SmartStorageChartCard extends HTMLElement {
         <div class="kpi-row">
           <div class="kpi-card">
             <div class="kpi-label">${t.kpiCharge}</div>
-            <div class="kpi-val" id="kpiCharge" style="color: #4caf50;">-- kWh</div>
+            <div class="kpi-val" id="kpiCharge" style="color: #22c55e;">-- kWh</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">${t.kpiDischarge}</div>
-            <div class="kpi-val" id="kpiDischarge" style="color: #2196f3;">-- kWh</div>
+            <div class="kpi-val" id="kpiDischarge" style="color: #38bdf8;">-- kWh</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">${t.kpiSolar}</div>
@@ -544,13 +559,13 @@ class SmartStorageChartCard extends HTMLElement {
 
         <!-- Interactive Legend -->
         <div class="chart-legend" id="chartLegendContainer">
-          <div class="legend-item" data-series="charging"><div class="legend-box" style="background: #4caf50;"></div> ${t.legCharging}</div>
-          <div class="legend-item" data-series="self_use"><div class="legend-box" style="background: #2196f3;"></div> ${t.legSelfUse}</div>
+          <div class="legend-item" data-series="charging"><div class="legend-box" style="background: #22c55e;"></div> ${t.legCharging}</div>
+          <div class="legend-item" data-series="self_use"><div class="legend-box" style="background: #38bdf8;"></div> ${t.legSelfUse}</div>
           <div class="legend-item" data-series="export"><div class="legend-box" style="background: #ff9800;"></div> ${t.legExport}</div>
           <div class="legend-item" data-series="grid_import"><div class="legend-line" style="background: #ff5722;"></div> ${t.legImport}</div>
           <div class="legend-item" data-series="pv"><div class="legend-line" style="background: #fbc02d;"></div> ${t.legPv}</div>
           <div class="legend-item" data-series="load"><div class="legend-dash" style="border-top-color: #90a4ae;"></div> ${t.legLoad}</div>
-          <div class="legend-item" data-series="soc"><div class="legend-line" style="background: #e91e63;"></div> ${t.legSoc}</div>
+          <div class="legend-item" data-series="soc"><div class="legend-line" style="background: #38bdf8;"></div> ${t.legSoc}</div>
           <div class="legend-item" data-series="min_soc"><div class="legend-dash" style="border-top-color: #d32f2f;"></div> ${t.legMinSoc}</div>
           <div class="legend-item" data-series="tariff"><div class="legend-line" style="background: #ab47bc;"></div> ${escapeHtml(t.legTariff)} (${escapeHtml(curr)}/kWh)</div>
           <div class="legend-item" data-series="rce"><div class="legend-line" style="background: #00bcd4;"></div> ${t.legRce} (${curr}/kWh)</div>
@@ -744,13 +759,13 @@ class SmartStorageChartCard extends HTMLElement {
       let title = 'Standby / Hold';
 
       if (p.p_batt < -50) {
-        color = '#4caf50'; // Charging
+        color = '#22c55e'; // Charging
         title = `Ładowanie: ${Math.round(Math.abs(p.p_batt))}W`;
       } else if (p.grid < -50 && p.p_batt > 50) {
         color = '#ff9800'; // Export
         title = `Eksport: ${Math.round(Math.abs(p.grid))}W`;
       } else if (p.p_batt > 50) {
-        color = '#2196f3'; // Self-use / powering home
+        color = '#38bdf8'; // Self-use / powering home
         title = `Zasilanie Domu: ${Math.round(p.p_batt)}W`;
       }
 
@@ -1074,9 +1089,9 @@ class SmartStorageChartCard extends HTMLElement {
     // 4. Dynamic Min SoC Reference Line
     if (vis.min_soc) {
       const yMinSoc = getYSoc(dynamicMinSoc);
-      ctx.strokeStyle = 'rgba(211, 47, 47, 0.7)';
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
       ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 3]);
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(padLeft, yMinSoc);
       ctx.lineTo(padLeft + plotW, yMinSoc);
@@ -1084,10 +1099,20 @@ class SmartStorageChartCard extends HTMLElement {
       ctx.setLineDash([]);
     }
 
-    // 5. SoC Trajectory Line (Glowing Pink)
+    // 5. SoC Trajectory Line (Glowing Cyan-Emerald Gradient)
     if (vis.soc) {
-      ctx.strokeStyle = '#e91e63';
-      ctx.lineWidth = 2.8;
+      const socGrad = ctx.createLinearGradient(padLeft, 0, padLeft + plotW, 0);
+      socGrad.addColorStop(0, '#22c55e');
+      socGrad.addColorStop(0.5, '#38bdf8');
+      socGrad.addColorStop(1, '#2dd4bf');
+
+      ctx.save();
+      ctx.strokeStyle = socGrad;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.7)';
+      ctx.shadowBlur = 10;
       ctx.beginPath();
       points.forEach((p, idx) => {
         const x = getX(idx);
@@ -1096,10 +1121,11 @@ class SmartStorageChartCard extends HTMLElement {
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
+      ctx.restore();
     }
 
     // 6. Time Labels on X axis
-    ctx.fillStyle = 'rgba(128, 128, 128, 0.85)';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = '10px -apple-system, sans-serif';
     ctx.textAlign = 'center';
 
