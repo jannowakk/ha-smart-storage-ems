@@ -153,6 +153,28 @@ from .const import (
 )
 
 
+def _safe_float(data: dict[str, Any], key: str, default: float) -> float:
+    """Safely parse a float from config dict, preserving 0.0 while handling None/empty values."""
+    val = data.get(key)
+    if val is None or val == "":
+        return float(default)
+    try:
+        return float(val)
+    except (ValueError, TypeError):
+        return float(default)
+
+
+def _safe_int(data: dict[str, Any], key: str, default: int) -> int:
+    """Safely parse an int from config dict, preserving 0 while handling None/empty values."""
+    val = data.get(key)
+    if val is None or val == "":
+        return int(default)
+    try:
+        return int(float(val))
+    except (ValueError, TypeError):
+        return int(default)
+
+
 def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -> dict[Any, Any]:
     """Zbuduj schemat pól wykonawczych dedykowanych dla konkretnego typu inwertera."""
     schema_dict: dict[Any, Any] = {}
@@ -218,7 +240,7 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
                 vol.Optional(
                     CONF_DEYE_BATTERY_NOMINAL_VOLTAGE,
-                    default=float(data.get(CONF_DEYE_BATTERY_NOMINAL_VOLTAGE, DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE)),
+                    default=_safe_float(data, CONF_DEYE_BATTERY_NOMINAL_VOLTAGE, DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE),
                 ): float,
                 vol.Optional(
                     CONF_DEYE_HOLD_MODE,
@@ -244,7 +266,7 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
                 vol.Optional(
                     CONF_DEYE_MAX_DISCHARGE_CURRENT,
-                    default=float(data.get(CONF_DEYE_MAX_DISCHARGE_CURRENT, 0.0)),
+                    default=_safe_float(data, CONF_DEYE_MAX_DISCHARGE_CURRENT, 0.0),
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0,
@@ -256,7 +278,7 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 ),
                 vol.Optional(
                     CONF_DEYE_MAX_GRID_CHARGE_CURRENT,
-                    default=float(data.get(CONF_DEYE_MAX_GRID_CHARGE_CURRENT, 0.0)),
+                    default=_safe_float(data, CONF_DEYE_MAX_GRID_CHARGE_CURRENT, 0.0),
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0,
@@ -293,7 +315,7 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
                 vol.Optional(
                     CONF_HOYMILES_RATED_POWER,
-                    default=float(data.get(CONF_HOYMILES_RATED_POWER, DEFAULT_HOYMILES_RATED_POWER)),
+                    default=_safe_float(data, CONF_HOYMILES_RATED_POWER, DEFAULT_HOYMILES_RATED_POWER),
                 ): float,
             }
         )
@@ -364,7 +386,7 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
                 vol.Optional(
                     CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE,
-                    default=float(data.get(CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE, DEFAULT_SOLAX_BATTERY_NOMINAL_VOLTAGE)),
+                    default=_safe_float(data, CONF_SOLAX_BATTERY_NOMINAL_VOLTAGE, DEFAULT_SOLAX_BATTERY_NOMINAL_VOLTAGE),
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=50.0, max=800.0, step=1.0, unit_of_measurement="V", mode=selector.NumberSelectorMode.BOX
@@ -888,7 +910,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 ),
                 vol.Required(
                     CONF_HORIZON_STEPS,
-                    default=int(data.get(CONF_HORIZON_STEPS, DEFAULT_HORIZON_STEPS)),
+                    default=_safe_int(data, CONF_HORIZON_STEPS, DEFAULT_HORIZON_STEPS),
                 ): int,
                 vol.Required(
                     CONF_COST_FUNCTION,
@@ -970,30 +992,30 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
         if tariff_mode == TARIFF_MODE_G13S:
             schema_dict.update(
                 {
-                    vol.Optional(CONF_G13S_PRICE_PEAK, default=float(data.get(CONF_G13S_PRICE_PEAK, 1.25))): float,
-                    vol.Optional(CONF_G13S_PRICE_DAY_OFFPEAK, default=float(data.get(CONF_G13S_PRICE_DAY_OFFPEAK, 0.55))): float,
-                    vol.Optional(CONF_G13S_PRICE_NIGHT, default=float(data.get(CONF_G13S_PRICE_NIGHT, 0.60))): float,
+                    vol.Optional(CONF_G13S_PRICE_PEAK, default=_safe_float(data, CONF_G13S_PRICE_PEAK, 1.25)): float,
+                    vol.Optional(CONF_G13S_PRICE_DAY_OFFPEAK, default=_safe_float(data, CONF_G13S_PRICE_DAY_OFFPEAK, 0.55)): float,
+                    vol.Optional(CONF_G13S_PRICE_NIGHT, default=_safe_float(data, CONF_G13S_PRICE_NIGHT, 0.60)): float,
                 }
             )
         elif tariff_mode == TARIFF_MODE_G13:
             schema_dict.update(
                 {
-                    vol.Optional(CONF_G13_PRICE_T1, default=float(data.get(CONF_G13_PRICE_T1, 0.90))): float,
-                    vol.Optional(CONF_G13_PRICE_T2, default=float(data.get(CONF_G13_PRICE_T2, 1.49))): float,
-                    vol.Optional(CONF_G13_PRICE_T3, default=float(data.get(CONF_G13_PRICE_T3, 0.62))): float,
+                    vol.Optional(CONF_G13_PRICE_T1, default=_safe_float(data, CONF_G13_PRICE_T1, 0.90)): float,
+                    vol.Optional(CONF_G13_PRICE_T2, default=_safe_float(data, CONF_G13_PRICE_T2, 1.49)): float,
+                    vol.Optional(CONF_G13_PRICE_T3, default=_safe_float(data, CONF_G13_PRICE_T3, 0.62)): float,
                 }
             )
         elif tariff_mode in (TARIFF_MODE_G12W, TARIFF_MODE_G12, TARIFF_MODE_G12R, TARIFF_MODE_G12N):
             schema_dict.update(
                 {
-                    vol.Optional(CONF_G12_PRICE_PEAK, default=float(data.get(CONF_G12_PRICE_PEAK, 1.15))): float,
-                    vol.Optional(CONF_G12_PRICE_OFFPEAK, default=float(data.get(CONF_G12_PRICE_OFFPEAK, 0.65))): float,
+                    vol.Optional(CONF_G12_PRICE_PEAK, default=_safe_float(data, CONF_G12_PRICE_PEAK, 1.15)): float,
+                    vol.Optional(CONF_G12_PRICE_OFFPEAK, default=_safe_float(data, CONF_G12_PRICE_OFFPEAK, 0.65)): float,
                 }
             )
         elif tariff_mode == TARIFF_MODE_G11:
             schema_dict.update(
                 {
-                    vol.Optional(CONF_G11_PRICE, default=float(data.get(CONF_G11_PRICE, 0.95))): float,
+                    vol.Optional(CONF_G11_PRICE, default=_safe_float(data, CONF_G11_PRICE, 0.95)): float,
                 }
             )
         elif tariff_mode == TARIFF_MODE_CUSTOM:
@@ -1016,7 +1038,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 {
                     vol.Optional(
                         CONF_PSE_RCE_MULTIPLIER,
-                        default=float(data.get(CONF_PSE_RCE_MULTIPLIER, DEFAULT_PSE_RCE_MULTIPLIER)),
+                        default=_safe_float(data, CONF_PSE_RCE_MULTIPLIER, DEFAULT_PSE_RCE_MULTIPLIER),
                     ): float,
                 }
             )
@@ -1025,7 +1047,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 {
                     vol.Optional(
                         CONF_SELL_PRICE_STATIC,
-                        default=float(data.get(CONF_SELL_PRICE_STATIC, 0.40)),
+                        default=_safe_float(data, CONF_SELL_PRICE_STATIC, 0.40),
                     ): float,
                 }
             )
@@ -1097,11 +1119,11 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
                 vol.Optional(
                     CONF_PV_ENERGY_THRESHOLD,
-                    default=float(data.get(CONF_PV_ENERGY_THRESHOLD, DEFAULT_PV_ENERGY_THRESHOLD)),
+                    default=_safe_float(data, CONF_PV_ENERGY_THRESHOLD, DEFAULT_PV_ENERGY_THRESHOLD),
                 ): float,
                 vol.Optional(
                     CONF_PV_POWER_THRESHOLD,
-                    default=float(data.get(CONF_PV_POWER_THRESHOLD, DEFAULT_PV_POWER_THRESHOLD)),
+                    default=_safe_float(data, CONF_PV_POWER_THRESHOLD, DEFAULT_PV_POWER_THRESHOLD),
                 ): float,
 
                 # --- Prognoza Zużycia Domu (House Load) ---
@@ -1167,7 +1189,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 ): bool,
                 vol.Optional(
                     CONF_IMPORT_GUARD_THRESHOLD,
-                    default=float(data.get(CONF_IMPORT_GUARD_THRESHOLD, DEFAULT_IMPORT_GUARD_THRESHOLD)),
+                    default=_safe_float(data, CONF_IMPORT_GUARD_THRESHOLD, DEFAULT_IMPORT_GUARD_THRESHOLD),
                 ): vol.All(
                     selector.NumberSelector(
                         selector.NumberSelectorConfig(
@@ -1182,7 +1204,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 ),
                 vol.Optional(
                     CONF_IMPORT_GUARD_DURATION,
-                    default=int(float(data.get(CONF_IMPORT_GUARD_DURATION, DEFAULT_IMPORT_GUARD_DURATION))),
+                    default=_safe_int(data, CONF_IMPORT_GUARD_DURATION, DEFAULT_IMPORT_GUARD_DURATION),
                 ): vol.All(
                     selector.NumberSelector(
                         selector.NumberSelectorConfig(
@@ -1197,11 +1219,11 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 ),
                 vol.Optional(
                     CONF_BASE_MIN_SOC,
-                    default=float(data.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC)),
+                    default=_safe_float(data, CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC),
                 ): float,
                 vol.Optional(
                     CONF_WINTER_MIN_SOC,
-                    default=float(data.get(CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC)),
+                    default=_safe_float(data, CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC),
                 ): float,
                 vol.Optional(
                     CONF_EXTERNAL_MIN_SOC_ENTITY,

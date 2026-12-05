@@ -35,6 +35,14 @@ sys.modules["homeassistant.helpers.aiohttp_client"] = ha_mock
 sys.modules["homeassistant.helpers.event"] = ha_mock
 sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock
 sys.modules["homeassistant.helpers.restore_state"] = ha_mock
+sys.modules["voluptuous"] = MagicMock()
+class FakeConfigFlow:
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__()
+class FakeOptionsFlow:
+    pass
+ha_mock.ConfigFlow = FakeConfigFlow
+ha_mock.OptionsFlow = FakeOptionsFlow
 class FakeCoordinator:
     def __init__(self, hass, logger=None, name=None, update_interval=None):
         self.hass = hass
@@ -294,6 +302,7 @@ if __name__ == "__main__":
         test_select_operation_mode_restore_entity,
         test_decision_economics_flat_weekend_and_48h_lookahead,
         test_external_min_soc_sensor_storm_fallback_and_mpc_trigger,
+        test_config_flow_safe_float_and_zero_static_sell_price,
     )
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
@@ -309,7 +318,8 @@ if __name__ == "__main__":
     test_select_operation_mode_restore_entity()
     test_decision_economics_flat_weekend_and_48h_lookahead()
     test_external_min_soc_sensor_storm_fallback_and_mpc_trigger()
-    print("✓ TestDeyeDriver (ToU SOC hold + dynamic Min SoC restore, select RestoreEntity, flat weekend econ, external Min SoC) passed")
+    test_config_flow_safe_float_and_zero_static_sell_price()
+    print("✓ TestDeyeDriver (ToU SOC hold + dynamic Min SoC restore, select RestoreEntity, flat weekend econ, external Min SoC, Issue #6 safe_float) passed")
 
     from tests.test_hoymiles_driver import (
         test_hoymiles_power_to_percent,

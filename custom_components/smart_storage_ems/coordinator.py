@@ -756,7 +756,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 horizon,
             )
         else:  # static
-            static_val = float(self.config.get(CONF_SELL_PRICE_STATIC, 0.40))
+            raw_static = self.config.get(CONF_SELL_PRICE_STATIC)
+            static_val = float(raw_static) if raw_static not in (None, "") else 0.40
             sell_prices = [static_val] * horizon
 
         normalized = [round(float(p), 4) for p in sell_prices[:horizon]]

@@ -613,6 +613,40 @@ def test_external_min_soc_sensor_storm_fallback_and_mpc_trigger():
     hass.async_create_task.assert_called_once()
 
 
+def test_config_flow_safe_float_and_zero_static_sell_price():
+    """Issue #6: None/empty config values must fall back safely while preserving explicit 0.0 PLN/kWh."""
+    from custom_components.smart_storage_ems.config_flow import _safe_float, _safe_int
+    from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+    from custom_components.smart_storage_ems.const import (
+        CONF_SELL_PRICE_MODE,
+        CONF_SELL_PRICE_STATIC,
+        SELL_PRICE_MODE_STATIC,
+    )
+
+    assert _safe_float({CONF_SELL_PRICE_STATIC: None}, CONF_SELL_PRICE_STATIC, 0.40) == 0.40
+    assert _safe_float({CONF_SELL_PRICE_STATIC: ""}, CONF_SELL_PRICE_STATIC, 0.40) == 0.40
+    assert _safe_float({CONF_SELL_PRICE_STATIC: 0.0}, CONF_SELL_PRICE_STATIC, 0.40) == 0.0
+    assert _safe_float({CONF_SELL_PRICE_STATIC: "0"}, CONF_SELL_PRICE_STATIC, 0.40) == 0.0
+    assert _safe_int({"k": None}, "k", 96) == 96
+    assert _safe_int({"k": 0}, "k", 96) == 0
+
+    # Coordinator static sell price must also preserve 0.0 and handle None
+    hass = MagicMock()
+    coord_zero = SmartStorageCoordinator(
+        hass,
+        {CONF_SELL_PRICE_MODE: SELL_PRICE_MODE_STATIC, CONF_SELL_PRICE_STATIC: 0.0},
+    )
+    prices_zero = asyncio.run(coord_zero.async_get_sell_prices(horizon=8))
+    assert prices_zero == [0.0] * 8
+
+    coord_none = SmartStorageCoordinator(
+        hass,
+        {CONF_SELL_PRICE_MODE: SELL_PRICE_MODE_STATIC, CONF_SELL_PRICE_STATIC: None},
+    )
+    prices_none = asyncio.run(coord_none.async_get_sell_prices(horizon=8))
+    assert prices_none == [0.40] * 8
+
+
 if __name__ == "__main__":
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
