@@ -519,6 +519,8 @@ Szczegółowe analizy inżynieryjne i ekonomiczne oparte na rzeczywistej telemet
   Empiryczny pojedynek polskich taryf elektroenergetycznych na 3 546 ciągłych interwałach godzinowych z domowego licznika energii i API PSE: dlaczego G13 nokautuje konkurencję (0,64 zł/kWh brutto), dlaczego zwykłe płaskie G11 bije dynamicznego Pstryka o ponad 300 zł, i dlaczego taryfy dynamiczne w sezonie grzewczym podwajają rachunki za energię (+99%).
 * **[Studium Przypadku: Dom 120 m² BEZ Magazynu Energii oraz Analiza Opłacalności Inwestycji (ROI 5–20 kWh)](docs/CASE_STUDY_NO_BATTERY_AND_ROI.md)**  
   Porównanie taryf dla domu z pompą ciepła bez baterii (dlaczego bez magazynu wygrywa G12w, a G13 staje się pułapką) oraz kompletny kosztorys i czas zwrotu (ROI) dla wariantów 5, 10, 15 i 20 kWh z uwzględnieniem dotacji i ulgi termomodernizacyjnej.
+* **[Studium Przypadku: Analiza 3 Rzeczywistych Faktur w Taryfie Dynamicznej i Urealnienie o Straty AC/DC oraz Degradację Baterii](docs/CASE_STUDY_DYNAMIC_INVOICES_REAL_COST.md)**  
+  Obiektywne zestawienie 3 zanonimizowanych faktur listopadowych (depozyt prosumencki, Bonus Lojalnościowy, tarcza cenowa, wpływ dystrybucji OSD) oraz urealnienie kosztów 1 kWh z magazynu o sprawność round-trip (85%) i degradację ogniw LiFePO4 (0,20 zł/kWh).
 
 ---
 
