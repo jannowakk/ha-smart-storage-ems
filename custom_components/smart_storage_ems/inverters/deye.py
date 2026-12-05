@@ -75,6 +75,17 @@ class DeyeInverter(BaseInverter):
         """Return True when EPS-safe Time of Use SOC hold is active and configured."""
         return self._hold_mode == DEYE_HOLD_MODE_TOU_SOC and bool(self._number_tou_soc)
 
+    def _get_restore_tou_soc(self) -> float:
+        """Return safe ToU SOC floor to restore after HOLD (respecting active dynamic/winter reserve)."""
+        floor_soc = (
+            self.dynamic_min_soc_pct
+            if (self.dynamic_min_soc_pct is not None and 5.0 <= self.dynamic_min_soc_pct < 95.0)
+            else self._default_tou_soc
+        )
+        if self._last_tou_soc is not None and self._last_tou_soc < 95.0:
+            return max(self._last_tou_soc, floor_soc)
+        return floor_soc
+
     def _get_restore_discharge_current(self) -> float:
         """Return authoritative discharge current cap to restore after HOLD or Off-Grid."""
         if self._configured_max_discharge_current is not None:
@@ -338,11 +349,7 @@ class DeyeInverter(BaseInverter):
             if tou_val is not None and tou_val < 95.0:
                 self._last_tou_soc = tou_val
             else:
-                restore_soc = (
-                    self._last_tou_soc
-                    if (self._last_tou_soc is not None and self._last_tou_soc < 95.0)
-                    else self._default_tou_soc
-                )
+                restore_soc = self._get_restore_tou_soc()
                 await self._async_set_number(self._number_tou_soc, restore_soc, deadband=1.0)
 
         # 2. Preserve user's existing discharge current cap (>5A), or restore it if currently frozen (<=5A)

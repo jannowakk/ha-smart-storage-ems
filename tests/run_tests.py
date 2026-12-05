@@ -68,6 +68,14 @@ class FakeSwitchEntity:
     def async_write_ha_state(self):
         pass
 
+class FakeSelectEntity:
+    def __init__(self, *args, **kwargs):
+        pass
+    async def async_added_to_hass(self):
+        pass
+    def async_write_ha_state(self):
+        pass
+
 class FakeRestoreEntity:
     def __init__(self, *args, **kwargs):
         pass
@@ -80,6 +88,7 @@ sys.modules["homeassistant.helpers.restore_state"].RestoreEntity = FakeRestoreEn
 sys.modules["homeassistant.components.sensor"].SensorEntity = FakeSensorEntity
 sys.modules["homeassistant.components.binary_sensor"].BinarySensorEntity = FakeBinarySensorEntity
 sys.modules["homeassistant.components.switch"].SwitchEntity = FakeSwitchEntity
+sys.modules["homeassistant.components.select"].SelectEntity = FakeSelectEntity
 sys.modules["homeassistant.helpers.update_coordinator"].CoordinatorEntity = FakeCoordinatorEntity
 
 from datetime import datetime
@@ -281,6 +290,10 @@ if __name__ == "__main__":
         test_deye_configured_max_discharge_and_grid_charge_caps,
         test_deye_offgrid_unlocks_frozen_discharge_current,
         test_coordinator_offgrid_unlock_and_battery_export_block,
+        test_deye_tou_soc_restores_dynamic_min_soc_after_restart,
+        test_select_operation_mode_restore_entity,
+        test_decision_economics_flat_weekend_and_48h_lookahead,
+        test_external_min_soc_sensor_storm_fallback_and_mpc_trigger,
     )
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
@@ -292,7 +305,11 @@ if __name__ == "__main__":
     test_deye_configured_max_discharge_and_grid_charge_caps()
     test_deye_offgrid_unlocks_frozen_discharge_current()
     test_coordinator_offgrid_unlock_and_battery_export_block()
-    print("✓ TestDeyeDriver (ToU SOC hold, current caps, off-grid unlock, battery export block & 350A preservation) passed")
+    test_deye_tou_soc_restores_dynamic_min_soc_after_restart()
+    test_select_operation_mode_restore_entity()
+    test_decision_economics_flat_weekend_and_48h_lookahead()
+    test_external_min_soc_sensor_storm_fallback_and_mpc_trigger()
+    print("✓ TestDeyeDriver (ToU SOC hold + dynamic Min SoC restore, select RestoreEntity, flat weekend econ, external Min SoC) passed")
 
     from tests.test_hoymiles_driver import (
         test_hoymiles_power_to_percent,
@@ -351,7 +368,8 @@ if __name__ == "__main__":
     tc.test_valid_entities_pass_with_status_ok()
     tc.test_load_forecast_active_failsafe_rejects_price_vector()
     tc.test_critical_entity_error_engages_safety_halt()
-    print("✓ TestContracts (all 7 contract, active fail-safe & safety halt tests) passed")
+    tc.test_monetary_per_kwh_unit_passes_price_contract()
+    print("✓ TestContracts (all 8 contract, PLN/kWh price unit, active fail-safe & safety halt tests) passed")
 
     from tests.test_load_observer import (
         test_calculate_percentile_basic,

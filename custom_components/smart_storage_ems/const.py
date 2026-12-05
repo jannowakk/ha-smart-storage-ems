@@ -193,6 +193,7 @@ CONF_IMPORT_GUARD_THRESHOLD = "import_guard_threshold"
 CONF_IMPORT_GUARD_DURATION = "import_guard_duration"
 CONF_BASE_MIN_SOC = "base_min_soc"
 CONF_WINTER_MIN_SOC = "winter_min_soc"
+CONF_EXTERNAL_MIN_SOC_ENTITY = "external_min_soc_entity"
 CONF_WEATHER_ALERT_ENTITY = "weather_alert_entity"
 CONF_ENABLE_PRICE_GUARD = "enable_price_guard"
 DEFAULT_ENABLE_PRICE_GUARD = True

@@ -477,6 +477,142 @@ def test_coordinator_offgrid_unlock_and_battery_export_block():
     coord.inverter.async_self_consumption.assert_awaited_once()
 
 
+def test_deye_tou_soc_restores_dynamic_min_soc_after_restart():
+    """After HA restart during HOLD (ToU SOC=100%), unfreezing must restore dynamic winter reserve, not 20%."""
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+
+    state_tou = MagicMock()
+    state_tou.state = "100.0"
+    state_grid_charge = MagicMock()
+    state_grid_charge.state = "off"
+    state_discharge = MagicMock()
+    state_discharge.state = "200.0"
+    state_discharge.attributes = {"max": 200.0}
+    state_work = MagicMock()
+    state_work.state = "Zero Export To Load"
+
+    states = {
+        "number.deye_tou_soc": state_tou,
+        "switch.deye_grid_charge": state_grid_charge,
+        "number.deye_max_discharge_current": state_discharge,
+        "select.deye_work_mode": state_work,
+    }
+    hass.states.get = MagicMock(side_effect=lambda eid: states.get(eid))
+
+    config = {
+        CONF_DEYE_HOLD_MODE: DEYE_HOLD_MODE_TOU_SOC,
+        CONF_DEYE_NUMBER_TOU_SOC: "number.deye_tou_soc",
+        CONF_DEYE_SWITCH_GRID_CHARGE: "switch.deye_grid_charge",
+        CONF_DEYE_NUMBER_DISCHARGE_CURRENT: "number.deye_max_discharge_current",
+        CONF_DEYE_SELECT_WORK_MODE: "select.deye_work_mode",
+        CONF_BASE_MIN_SOC: 0.20,
+    }
+    inverter = DeyeInverter(hass, config)
+    # Simulate coordinator setting winter dynamic_min_soc = 55% after HA restart (no _last_tou_soc in RAM)
+    inverter.set_dynamic_min_soc(0.55)
+    assert inverter._last_tou_soc is None
+
+    asyncio.run(inverter.async_self_consumption())
+    hass.services.async_call.assert_any_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.deye_tou_soc", "value": 55.0},
+        blocking=True,
+    )
+
+
+def test_select_operation_mode_restore_entity():
+    """SmartStorageModeSelect must restore manual HOLD mode across HA restarts."""
+    from custom_components.smart_storage_ems.select import SmartStorageModeSelect
+    from custom_components.smart_storage_ems.const import OPERATION_MODE_AUTO, OPERATION_MODE_HOLD
+
+    coord = MagicMock()
+    coord.operation_mode = OPERATION_MODE_AUTO
+    entry = MagicMock()
+    entry.entry_id = "test_entry_select"
+
+    sel = SmartStorageModeSelect(coord, entry)
+    sel.async_get_last_state = AsyncMock(return_value=MagicMock(state=OPERATION_MODE_HOLD))
+    asyncio.run(sel.async_added_to_hass())
+    assert coord.operation_mode == OPERATION_MODE_HOLD
+
+
+def test_decision_economics_flat_weekend_and_48h_lookahead():
+    """Flat 24h weekend must look ahead to 48h peak or show neutral flat-tariff summary."""
+    from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+
+    hass = MagicMock()
+    hass.states.get = MagicMock(return_value=MagicMock(state="52.0"))
+    coord = SmartStorageCoordinator(hass, {})
+    coord._last_ems_action = "Oszczędzanie Baterii (Standby)"
+    coord._buy_prices_start_iso = "2026-12-06T12:00:00+01:00"
+
+    # Case 1: Flat 24h (0.62), peak in 2nd day (Monday 07:00 = idx 38? No, 12:00 + 48*30m = next day 12:00, put peak at idx 50 = tomorrow 13:00)
+    coord._buy_prices = [0.62] * 50 + [1.49] * 10 + [0.62] * 36
+    econ = coord.get_decision_economics()
+    assert "jutro 13:00" in econ["summary_pl"]
+    assert "1.49" in econ["summary_pl"]
+    assert "tomorrow 13:00" in econ["summary_en"]
+
+    # Case 2: Completely flat 48h (e.g. G11 or Saturday morning) -> no fake peak hour
+    coord._buy_prices = [0.62] * 96
+    econ_flat = coord.get_decision_economics()
+    assert "szczyt" not in econ_flat["summary_pl"].lower()
+    assert "płaska taryfa" in econ_flat["summary_pl"].lower()
+    assert "flat tariff" in econ_flat["summary_en"].lower()
+
+
+def test_external_min_soc_sensor_storm_fallback_and_mpc_trigger():
+    """Issue #5: External Min SoC sensor overrides seasonal floor, preserves storm uplift, falls back safely, and triggers MPC."""
+    from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+    from custom_components.smart_storage_ems.const import (
+        CONF_EXTERNAL_MIN_SOC_ENTITY,
+        CONF_WINTER_MIN_SOC,
+        CONF_WEATHER_ALERT_ENTITY,
+    )
+
+    hass = MagicMock()
+    hass.async_create_task = MagicMock()
+    states = {
+        "sensor.ems_minimalny_soc": MagicMock(state="19"),
+        "binary_sensor.imgw_storm": MagicMock(state="off"),
+    }
+    hass.states.get = MagicMock(side_effect=lambda eid: states.get(eid))
+
+    config = {
+        CONF_EXTERNAL_MIN_SOC_ENTITY: "sensor.ems_minimalny_soc",
+        CONF_BASE_MIN_SOC: 0.15,
+        CONF_WINTER_MIN_SOC: 0.50,
+        CONF_WEATHER_ALERT_ENTITY: "binary_sensor.imgw_storm",
+    }
+    coord = SmartStorageCoordinator(hass, config)
+    coord.storm_reserve_enabled = True
+    coord._notify_coordinator_update = MagicMock()
+    coord.async_enforce_plan = AsyncMock()
+    coord.async_run_mpc = AsyncMock()
+
+    # 1. External sensor = 19% -> overrides winter 50%
+    assert coord.calculate_dynamic_min_soc() == 0.19
+
+    # 2. Storm active -> preserves weather uplift (+10%, min 30%)
+    states["binary_sensor.imgw_storm"].state = "on"
+    assert coord.calculate_dynamic_min_soc() == 0.30
+
+    # 3. External sensor unavailable -> safe fallback to seasonal reserve
+    states["binary_sensor.imgw_storm"].state = "off"
+    states["sensor.ems_minimalny_soc"].state = "unavailable"
+    fallback_soc = coord.calculate_dynamic_min_soc()
+    assert fallback_soc >= 0.49  # winter_min_soc = 0.50
+
+    # 4. Change triggers enforce_plan + MPC task
+    states["sensor.ems_minimalny_soc"].state = "40"
+    asyncio.run(coord._async_external_min_soc_changed(MagicMock()))
+    assert coord._dynamic_min_soc == 0.40
+    coord.async_enforce_plan.assert_awaited_once()
+    hass.async_create_task.assert_called_once()
+
+
 if __name__ == "__main__":
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()

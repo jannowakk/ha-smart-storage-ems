@@ -175,8 +175,24 @@ class EntityContract:
                 )
 
         # 4. Unit collision check
-        unit_str = str(unit or "").lower()
-        if unit_str and self.forbidden_unit_substrings:
+        unit_str = str(unit or "").lower().strip()
+        if unit_str and self.domain_type in (DomainType.VECTOR_PRICE, DomainType.MONETARY_PRICE):
+            # Reject pure power/energy/electrical units (without currency/slash),
+            # while explicitly allowing monetary-per-energy units like 'PLN/kWh', 'zł/kWh', 'EUR/kWh'.
+            if "/" not in unit_str and unit_str in (
+                "w", "kw", "mw", "va", "wh", "kwh", "mwh", "a", "v", "%", "°c", "c",
+            ):
+                return ent_id, ValidationResult(
+                    status="CRITICAL",
+                    issue=(
+                        f"Niezgodność jednostki! Encja raportuje '{unit}', co wskazuje na dane "
+                        f"niezgodne z domeną '{self.domain_type.value}' (np. moc/energia zamiast ceny za kWh)."
+                    ),
+                    unit=unit,
+                    state=val,
+                    device_class=device_class,
+                )
+        elif unit_str and self.forbidden_unit_substrings:
             for forbidden_sub in self.forbidden_unit_substrings:
                 if forbidden_sub.lower() in unit_str:
                     return ent_id, ValidationResult(
@@ -457,7 +473,6 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_vector=True,
         min_vector_len=24,
         forbidden_device_classes=["power", "energy", "battery", "temperature"],
-        forbidden_unit_substrings=["kw", "kwh", "mwh"],
         collision_keywords=["consumption", "zuzycie", "load_power", "house_consumption", "pv_power"],
     ),
     # 11. Ceny Sprzedaży (Sell Price)
@@ -470,7 +485,6 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_vector=True,
         min_vector_len=24,
         forbidden_device_classes=["power", "energy", "battery", "temperature"],
-        forbidden_unit_substrings=["kw", "kwh", "mwh"],
         collision_keywords=["consumption", "zuzycie", "load_power", "house_consumption", "pv_power"],
     ),
     # 12. Energia PV Dziś

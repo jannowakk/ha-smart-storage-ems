@@ -121,6 +121,7 @@ from .const import (
     CONF_TARIFF_MODE,
     CONF_WEATHER_ALERT_ENTITY,
     CONF_WINTER_MIN_SOC,
+    CONF_EXTERNAL_MIN_SOC_ENTITY,
     DEFAULT_BASE_MIN_SOC,
     DEFAULT_COST_FUNCTION,
     DEFAULT_ENABLE_EEPROM_COUNTER,
@@ -617,6 +618,9 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ),
                 vol.Optional(CONF_BASE_MIN_SOC, default=DEFAULT_BASE_MIN_SOC): float,
                 vol.Optional(CONF_WINTER_MIN_SOC, default=DEFAULT_WINTER_MIN_SOC): float,
+                vol.Optional(CONF_EXTERNAL_MIN_SOC_ENTITY): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=["sensor", "input_number", "number"])
+                ),
                 vol.Optional(CONF_OUTSIDE_TEMP_ENTITY): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain=["sensor", "weather"])
                 ),
@@ -743,6 +747,7 @@ GUARDS_STEP_FIELDS = [
     CONF_IMPORT_GUARD_DURATION,
     CONF_BASE_MIN_SOC,
     CONF_WINTER_MIN_SOC,
+    CONF_EXTERNAL_MIN_SOC_ENTITY,
     CONF_OUTSIDE_TEMP_ENTITY,
     CONF_WEATHER_ALERT_ENTITY,
 ]
@@ -1198,6 +1203,12 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     CONF_WINTER_MIN_SOC,
                     default=float(data.get(CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC)),
                 ): float,
+                vol.Optional(
+                    CONF_EXTERNAL_MIN_SOC_ENTITY,
+                    description={"suggested_value": data.get(CONF_EXTERNAL_MIN_SOC_ENTITY) or None},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=["sensor", "input_number", "number"])
+                ),
                 vol.Optional(
                     CONF_OUTSIDE_TEMP_ENTITY,
                     description={"suggested_value": data.get(CONF_OUTSIDE_TEMP_ENTITY) or None},

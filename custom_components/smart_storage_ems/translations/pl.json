@@ -97,6 +97,7 @@
           "import_guard_duration": "Czas ciągłego przekroczenia progu Strażnika Importu (s, np. 15)",
           "base_min_soc": "Bazowy minimalny SoC (lato, np. 0.15 = 15%)",
           "winter_min_soc": "Zimowy minimalny SoC (październik-marzec, np. 0.50 = 50%)",
+          "external_min_soc_entity": "Zewnętrzny sensor dynamicznego minimalnego SoC (opcjonalny – nadpisuje progi sezonowe)",
           "weather_alert_entity": "Sensor ostrzeżeń burzowych IMGW (opcjonalny)"
         }
       },
@@ -291,6 +292,7 @@
           "import_guard_duration": "Czas ciągłego przekroczenia progu Strażnika Importu (s, np. 15)",
           "base_min_soc": "Bazowy minimalny SoC (lato)",
           "winter_min_soc": "Zimowy minimalny SoC (zima)",
+          "external_min_soc_entity": "Zewnętrzny sensor dynamicznego minimalnego SoC (opcjonalny – nadpisuje progi sezonowe)",
           "outside_temp_entity": "Sensor temperatury zewnętrznej (termometr lub prognoza pogody)",
           "weather_alert_entity": "Sensor ostrzeżeń burzowych IMGW"
         }

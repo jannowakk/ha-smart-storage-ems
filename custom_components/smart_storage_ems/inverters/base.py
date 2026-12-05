@@ -19,6 +19,16 @@ class BaseInverter(ABC):
         self.last_write_time: str | None = None
         self.writes_by_entity: dict[str, int] = {}
         self.writes_log: list[dict[str, Any]] = []
+        self.dynamic_min_soc_pct: float | None = None
+
+    def set_dynamic_min_soc(self, min_soc: float) -> None:
+        """Update active dynamic minimum SoC floor (accepts 0..1 fraction or 0..100%)."""
+        try:
+            val = float(min_soc)
+            pct = val * 100.0 if val <= 1.0 else val
+            self.dynamic_min_soc_pct = round(max(0.0, min(100.0, pct)), 1)
+        except (ValueError, TypeError):
+            pass
 
     @property
     def session_write_count(self) -> int:

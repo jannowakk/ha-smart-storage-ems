@@ -97,6 +97,7 @@
           "import_guard_duration": "Import Guard Debounce Duration (s, e.g. 15)",
           "base_min_soc": "Base Minimum SoC (summer, e.g. 0.15 = 15%)",
           "winter_min_soc": "Winter Minimum SoC (October-March, e.g. 0.50 = 50%)",
+          "external_min_soc_entity": "External Dynamic Minimum SoC Sensor (Optional – overrides seasonal reserve)",
           "weather_alert_entity": "Severe Weather Warning Entity (Optional)"
         }
       },
@@ -291,6 +292,7 @@
           "import_guard_duration": "Import Guard Debounce Duration (s, e.g. 15)",
           "base_min_soc": "Base Minimum SoC (summer)",
           "winter_min_soc": "Winter Minimum SoC (winter)",
+          "external_min_soc_entity": "External Dynamic Minimum SoC Sensor (Optional – overrides seasonal reserve)",
           "outside_temp_entity": "Outside Temperature Sensor (thermometer or forecast)",
           "weather_alert_entity": "Weather Warning Entity"
         }

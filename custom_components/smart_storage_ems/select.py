@@ -4,6 +4,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, OPERATION_MODES, OPERATION_MODE_AUTO
@@ -20,7 +21,7 @@ async def async_setup_entry(
     async_add_entities([SmartStorageModeSelect(coordinator, entry)])
 
 
-class SmartStorageModeSelect(CoordinatorEntity[SmartStorageCoordinator], SelectEntity):
+class SmartStorageModeSelect(CoordinatorEntity[SmartStorageCoordinator], SelectEntity, RestoreEntity):
     """Select entity for choosing EMS operation mode."""
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
@@ -29,6 +30,13 @@ class SmartStorageModeSelect(CoordinatorEntity[SmartStorageCoordinator], SelectE
         self._attr_name = "Smart Storage EMS: Tryb Pracy"
         self._attr_icon = "mdi:tune-vertical"
         self._attr_options = OPERATION_MODES
+
+    async def async_added_to_hass(self) -> None:
+        """Restore previously selected operation mode across HA restarts and reloads."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state is not None and last_state.state in OPERATION_MODES:
+            self.coordinator.operation_mode = last_state.state
 
     @property
     def current_option(self) -> str:

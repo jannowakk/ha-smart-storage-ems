@@ -223,6 +223,50 @@ class TestContracts(unittest.TestCase):
         self.assertEqual(coordinator._config_error, "Błąd konfiguracji: SoC Baterii")
         self.assertEqual(coordinator._last_ems_action, "Błąd konfiguracji: SoC Baterii")
 
+    def test_monetary_per_kwh_unit_passes_price_contract(self) -> None:
+        """PLN/kWh, zł/kWh, EUR/kWh must pass VECTOR_PRICE; pure kWh/W must still be CRITICAL."""
+        from custom_components.smart_storage_ems.const import (
+            CONF_BUY_PRICE_ENTITY,
+            CONF_BUY_PRICE_ATTR,
+            CONF_SELL_PRICE_ENTITY,
+            CONF_SELL_PRICE_ATTR,
+        )
+
+        prices_vec = [0.62 + (i % 4) * 0.15 for i in range(48)]
+        for valid_unit in ("PLN/kWh", "zł/kWh", "EUR/kWh", "USD/kWh"):
+            hass = MagicMock()
+            st = MagicMock()
+            st.state = "1.25"
+            st.attributes = {
+                "unit_of_measurement": valid_unit,
+                "device_class": "monetary",
+                "list": prices_vec,
+            }
+            hass.states.get.return_value = st
+            config = {
+                CONF_BUY_PRICE_ENTITY: "sensor.pstryk_buy_48h",
+                CONF_BUY_PRICE_ATTR: "list",
+                CONF_SELL_PRICE_ENTITY: "sensor.pstryk_sell_48h",
+                CONF_SELL_PRICE_ATTR: "list",
+            }
+            res = validate_all_entities(hass, config)
+            self.assertEqual(res["sensor.pstryk_buy_48h"]["status"], "OK", f"Failed for {valid_unit}")
+            self.assertEqual(res["sensor.pstryk_sell_48h"]["status"], "OK", f"Failed for {valid_unit}")
+
+        # Pure energy/power units without currency/slash must still fail as CRITICAL
+        for bad_unit in ("kWh", "kW", "W", "MWh"):
+            hass = MagicMock()
+            st = MagicMock()
+            st.state = "1.25"
+            st.attributes = {
+                "unit_of_measurement": bad_unit,
+                "list": prices_vec,
+            }
+            hass.states.get.return_value = st
+            config = {CONF_BUY_PRICE_ENTITY: "sensor.wrong_energy", CONF_BUY_PRICE_ATTR: "list"}
+            res = validate_all_entities(hass, config)
+            self.assertEqual(res["sensor.wrong_energy"]["status"], "CRITICAL", f"Should reject {bad_unit}")
+
 
 if __name__ == "__main__":
     unittest.main()

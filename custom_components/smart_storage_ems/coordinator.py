@@ -23,6 +23,7 @@ from .const import (
     ACTION_HOLD_STANDBY,
     ACTION_SELF_CONSUMPTION,
     CONF_BASE_MIN_SOC,
+    CONF_EXTERNAL_MIN_SOC_ENTITY,
     CONF_BINARY_SENSOR_OFFGRID,
     CONF_INVERT_OFFGRID_SENSOR,
     DEFAULT_INVERT_OFFGRID_SENSOR,
@@ -120,7 +121,7 @@ from .contracts import get_critical_configuration_errors, validate_all_entities
 from .emhass_client import EmhassClient
 from .guards.import_guard import ImportGuard
 from .inverters import get_inverter_driver
-from .season_manager import SeasonManager
+from .season_manager import SeasonManager, normalize_soc_fraction
 from .tariffs import (
     PseRceClient,
     generate_g11_chain,
@@ -406,17 +407,29 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         )
 
+        # Optional reactive listener for external dynamic Min SoC sensor (Issue #5)
+        ext_min_soc_ent = self.config.get(CONF_EXTERNAL_MIN_SOC_ENTITY)
+        if ext_min_soc_ent:
+            self._unsubscribe_listeners.append(
+                async_track_state_change_event(
+                    self.hass,
+                    [ext_min_soc_ent],
+                    self._async_external_min_soc_changed,
+                )
+            )
+
         # Check critical configuration contracts
         self.check_critical_contracts()
 
-        # Immediate schedule, tariff & sell prices calculation and plan enforcement
+        # Immediate schedule, tariff, dynamic min SoC & sell prices calculation
+        # (Initial async_enforce_plan() runs in __init__.py after RestoreEntity platforms load)
         await self.async_refresh_schedule()
+        self.calculate_dynamic_min_soc()
         self.get_buy_prices()
         try:
             await asyncio.wait_for(self.async_get_sell_prices(), timeout=5.0)
         except Exception as err:
             _LOGGER.debug("Initial sell price fetch skipped/timed out before enforce_plan: %s", err)
-        await self.async_enforce_plan()
 
         # Delayed initial MPC run (gives HA Core and Supervisor 20s to finish booting)
         async def _delayed_initial_mpc(_: Any = None) -> None:
@@ -424,6 +437,20 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.async_run_mpc()
 
         self.hass.async_create_task(_delayed_initial_mpc())
+
+    async def _async_external_min_soc_changed(self, event: Any) -> None:
+        """Recalculate reserve and trigger MPC when external Min SoC sensor changes."""
+        prev_min_soc = self._dynamic_min_soc
+        new_min_soc = self.calculate_dynamic_min_soc()
+        if abs(new_min_soc - prev_min_soc) >= 0.005:
+            _LOGGER.info(
+                "External Min SoC changed: %.1f%% -> %.1f%%. Triggering plan enforcement & MPC.",
+                prev_min_soc * 100.0,
+                new_min_soc * 100.0,
+            )
+            self._notify_coordinator_update()
+            await self.async_enforce_plan()
+            self.hass.async_create_task(self.async_run_mpc())
 
     async def _async_scheduled_mpc_tick(self, _now: Any) -> None:
         """Scheduled 30-min clock-aligned MPC optimization tick."""
@@ -519,17 +546,45 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             energy_tomorrow=energy_tomorrow,
         )
 
-        # 3. Calculate dynamic Min SoC using thermal frost factor
-        min_soc = self.season_manager.calculate_dynamic_min_soc(
-            season=self.current_season,
-            outside_temp=outside_temp,
-            base_min_soc=base_min,
-            storm_active=storm_active,
-            energy_tomorrow=energy_tomorrow,
-            winter_min_soc=winter_min,
-        )
+        # 3. Calculate dynamic Min SoC: prefer external Min SoC sensor if configured & available
+        ext_entity = self.config.get(CONF_EXTERNAL_MIN_SOC_ENTITY)
+        ext_min_soc: float | None = None
+        if ext_entity:
+            ext_state = self.hass.states.get(ext_entity)
+            if ext_state and ext_state.state not in ("unknown", "unavailable", "", None):
+                try:
+                    raw_ext = float(ext_state.state)
+                    if 0.0 < raw_ext <= 100.0:
+                        ext_min_soc = normalize_soc_fraction(raw_ext, -1.0)
+                        if ext_min_soc <= 0.0:
+                            ext_min_soc = None
+                except (ValueError, TypeError):
+                    ext_min_soc = None
+            if ext_min_soc is None:
+                _LOGGER.debug(
+                    "External Min SoC entity %s unavailable/invalid – falling back to seasonal reserve.",
+                    ext_entity,
+                )
+
+        if ext_min_soc is not None:
+            min_soc = max(0.05, min(0.95, ext_min_soc))
+            # Preserve severe weather / storm reserve uplift on top of external Min SoC (never lower it)
+            if storm_active:
+                min_soc = max(min_soc, min(0.85, max(min_soc + 0.10, 0.30)))
+            min_soc = round(min_soc, 2)
+        else:
+            min_soc = self.season_manager.calculate_dynamic_min_soc(
+                season=self.current_season,
+                outside_temp=outside_temp,
+                base_min_soc=base_min,
+                storm_active=storm_active,
+                energy_tomorrow=energy_tomorrow,
+                winter_min_soc=winter_min,
+            )
 
         self._dynamic_min_soc = min_soc
+        if hasattr(self.inverter, "set_dynamic_min_soc"):
+            self.inverter.set_dynamic_min_soc(min_soc)
         return min_soc
 
     def get_buy_prices(
@@ -1301,9 +1356,25 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         min_buy_idx = buy_prices.index(min_buy_val)
         max_buy_val = max(buy_prices)
         max_buy_idx = buy_prices.index(max_buy_val)
+        is_flat_window = (max_buy_val - min_buy_val) < 0.01
+
+        # If the 24h window is flat (e.g. G12w/G13 weekend), search across the full 48h horizon
+        if is_flat_window and len(self._buy_prices) > len(buy_prices):
+            full_max_val = max(self._buy_prices)
+            if (full_max_val - min_buy_val) >= 0.01:
+                max_buy_val = full_max_val
+                max_buy_idx = self._buy_prices.index(full_max_val)
+                is_flat_window = False
 
         min_buy_time = (start_dt + timedelta(minutes=30 * min_buy_idx)).strftime("%H:%M")
-        max_buy_time = (start_dt + timedelta(minutes=30 * max_buy_idx)).strftime("%H:%M")
+        max_buy_dt = start_dt + timedelta(minutes=30 * max_buy_idx)
+        max_buy_time = max_buy_dt.strftime("%H:%M")
+        if max_buy_idx >= 48:
+            max_buy_time_pl = f"jutro {max_buy_time}"
+            max_buy_time_en = f"tomorrow {max_buy_time}"
+        else:
+            max_buy_time_pl = max_buy_time
+            max_buy_time_en = max_buy_time
 
         ch_eff = 0.95
         dis_eff = 0.95
@@ -1341,24 +1412,38 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     f"→ {diff_buy:+.2f}/kWh"
                 )
         elif "Ładowanie z sieci" in action or "Odbudowa Rezerwy z sieci" in action:
-            net_gain = cycle_peak_value - buy_now
-            summary_pl = (
-                f"Ładuję tanio teraz ({buy_now:.2f} zł) przed szczytem {max_buy_time} "
-                f"({max_buy_val:.2f} zł) → {net_gain:+.2f} zł/kWh po stratach"
-            )
-            summary_en = (
-                f"Charging cheap now ({buy_now:.2f}) before {max_buy_time} peak "
-                f"({max_buy_val:.2f}) → {net_gain:+.2f}/kWh net"
-            )
+            if is_flat_window:
+                summary_pl = f"Ładuję baterię z sieci ({buy_now:.2f} zł) – płaska taryfa w oknie 48h"
+                summary_en = f"Charging from grid ({buy_now:.2f}) – flat tariff across 48h"
+            else:
+                net_gain = cycle_peak_value - buy_now
+                summary_pl = (
+                    f"Ładuję tanio teraz ({buy_now:.2f} zł) przed szczytem {max_buy_time_pl} "
+                    f"({max_buy_val:.2f} zł) → {net_gain:+.2f} zł/kWh po stratach"
+                )
+                summary_en = (
+                    f"Charging cheap now ({buy_now:.2f}) before {max_buy_time_en} peak "
+                    f"({max_buy_val:.2f}) → {net_gain:+.2f}/kWh net"
+                )
         elif "Oszczędzanie Baterii" in action:
-            summary_pl = (
-                f"Dom z taniej sieci ({buy_now:.2f} zł), bateria zachowana na szczyt "
-                f"{max_buy_time} ({max_buy_val:.2f} zł)"
-            )
-            summary_en = (
-                f"House on cheap grid ({buy_now:.2f}), battery saved for "
-                f"{max_buy_time} peak ({max_buy_val:.2f})"
-            )
+            if is_flat_window:
+                summary_pl = (
+                    f"Dom z taniej sieci ({buy_now:.2f} zł), bateria w gotowości "
+                    f"(płaska taryfa w oknie 48h)"
+                )
+                summary_en = (
+                    f"House on cheap grid ({buy_now:.2f}), battery on standby "
+                    f"(flat tariff across 48h)"
+                )
+            else:
+                summary_pl = (
+                    f"Dom z taniej sieci ({buy_now:.2f} zł), bateria zachowana na szczyt "
+                    f"{max_buy_time_pl} ({max_buy_val:.2f} zł)"
+                )
+                summary_en = (
+                    f"House on cheap grid ({buy_now:.2f}), battery saved for "
+                    f"{max_buy_time_en} peak ({max_buy_val:.2f})"
+                )
         elif "Ochrona Rezerwy" in action:
             if soc_pct < min_soc_pct - 0.5:
                 summary_pl = (
@@ -1607,7 +1692,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.5",
+            "version": "1.5.6",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,
