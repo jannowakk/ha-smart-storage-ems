@@ -191,7 +191,8 @@ class DeyeInverter(BaseInverter):
                 target_option,
             )
 
-        return True
+        _LOGGER.error("Deye: Failed to verify %s -> %s after 2 attempts", entity_id, target_option)
+        return False
 
     async def _async_set_switch(self, entity_id: str | None, turn_on: bool) -> bool:
         """Helper to safely turn a switch on or off with readback verification."""
@@ -224,7 +225,8 @@ class DeyeInverter(BaseInverter):
                 target_state,
             )
 
-        return True
+        _LOGGER.error("Deye: Failed to verify switch %s -> %s after 2 attempts", entity_id, target_state)
+        return False
 
     async def _async_set_number(
         self, entity_id: str | None, value: float, deadband: float = 2.0, force: bool = False
@@ -278,7 +280,8 @@ class DeyeInverter(BaseInverter):
                 value,
             )
 
-        return True
+        _LOGGER.error("Deye: Failed to verify number %s -> %.1f A after 2 attempts", entity_id, value)
+        return False
 
     async def async_on_offgrid(self) -> None:
         """Emergency Off-Grid hook: immediately unlock discharge current if frozen at 0A."""
