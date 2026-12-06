@@ -14,7 +14,7 @@ This document lists **verified technical facts only**—including real limitatio
 
 | Feature | **Smart Storage EMS** (`v1.5.1`) | **Predbat** (`batpred`) | **Raw EMHASS** | **HAEO** (`hass-energy/haeo`) | **PowerSync** (`bolagnaise/PowerSync`) | **Akkudoktor EOS** |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **License / Cost** | Open-Source (GPL v3), free | Open-Source, free | Open-Source (MIT), free | Open-Source, free | Open-Source (HACS) + optional cloud ($4.99/mo) / GitHub Sponsors | Open-Source, free |
+| **License / Cost** | Open-Source (AGPL v3), free | Open-Source, free | Open-Source (MIT), free | Open-Source, free | Open-Source (HACS) + optional cloud ($4.99/mo) / GitHub Sponsors | Open-Source, free |
 | **Architecture** | Native HACS integration + required **EMHASS** add-on | Dedicated HA Add-on (or legacy AppDaemon) | Standalone HA Add-on or Docker container | Native HACS integration (no Docker add-on) | Native HACS integration (built-in solver) | Standalone backend server + community HA bridges |
 | **Optimization Engine** | LP / MILP (via EMHASS) + HA control layer | Custom Python simulation / cost heuristic | LP / MILP (48h MPC) | Graph-based Linear Programming (LP) | Built-in LP solver (`powersync-optimiser`) | Genetic / predictive algorithm |
 | **Configuration** | 100% UI (`Config Flow`) + EMHASS add-on setup | `apps.yaml` file (per-inverter templates) + HA helpers | Web UI / config files + custom YAML/Jinja2 in HA | HA UI (energy network graph) | HA UI (`Config Flow`) | Backend config + HA bridge setup |
@@ -32,7 +32,7 @@ This document lists **verified technical facts only**—including real limitatio
 
 | Feature | **Smart Storage EMS** (`v1.5.1`) | **GbbOptimizer** (`gbbsoft.pl`) | **Solbat EMS** (e.g. `R1 mini`) & DIN-rail boxes (CBF EMS, ProfitEMS) |
 | :--- | :--- | :--- | :--- |
-| **Pricing Model** | **Free** (Open-Source, GPL v3) | **SaaS Subscription:** ~100–200 PLN/yr (10–30 kWh; scales with capacity) | **Hardware Purchase:** ~1,200–1,300 PLN (Solbat R1 mini) |
+| **Pricing Model** | **Free** (Open-Source, AGPL v3) | **SaaS Subscription:** ~100–200 PLN/yr (10–30 kWh; scales with capacity) | **Hardware Purchase:** ~1,200–1,300 PLN (Solbat R1 mini) |
 | **Execution** | **100% local** (inside your Home Assistant) | **Cloud SaaS** (often + local bridge / dongle redirect / HA) | **Local DIN-rail box** (often paired with vendor cloud/UI) |
 | **Code Transparency** | 100% open source (every decision & vector auditable) | Closed source (*black-box*) | Closed firmware (*black-box*) |
 | **Home Assistant Required** | **Yes** (+ EMHASS add-on) | No (integrates with HA, Shelly, Tuya, Supla) | No (standalone via RS485/CAN) |

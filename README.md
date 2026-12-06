@@ -12,7 +12,7 @@
 [![Home Assistant Marketplace](https://img.shields.io/badge/Home_Assistant-Marketplace-41BDF5.svg)](https://github.com/hacs/default)
 [![GitHub Release](https://img.shields.io/github/v/release/jannowakk/ha-smart-storage-ems?color=blue&logo=github)](https://github.com/jannowakk/ha-smart-storage-ems/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/jannowakk/ha-smart-storage-ems?style=social)](https://github.com/jannowakk/ha-smart-storage-ems/stargazers)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![Facebook Group](https://img.shields.io/badge/Facebook_Group-Smart_Storage_EMS-1877F2?style=flat&logo=facebook&logoColor=white)](https://www.facebook.com/groups/smartstorageems)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/jannowakk)
 
@@ -438,10 +438,11 @@ If **Smart Storage EMS** has helped optimize your home battery, reduced your ele
 
 ---
 
-## 📄 License & Disclaimer
+## 📄 License & Trademark Policy
 
-Distributed under the **[GNU GPL v3](LICENSE)** license ([informational Polish summary](LICENSE_PL.md)).
+Distributed under the **[GNU AGPL v3](LICENSE)** license ([informational Polish summary](LICENSE_PL.md)).  
+Please review our **[Trademark & Brand Policy](TRADEMARK.md)** regarding commercial use of the project name and visual assets.
 
 > [!WARNING]
 > **Disclaimer (Use at Your Own Risk):**
-> This software is provided **"AS IS"**, without warranty of any kind, express or implied (pursuant to Sections 15 and 16 of the GNU GPL v3). This integration writes operational commands directly to inverter hardware and battery storage. The author assumes no liability for hardware damage, system faults, energy loss, or financial loss resulting from installing, configuring, or using this software. You use this project entirely at your own risk.
+> This software is provided **"AS IS"**, without warranty of any kind, express or implied (pursuant to Sections 15 and 16 of the GNU AGPL v3). This integration writes operational commands directly to inverter hardware and battery storage. The author assumes no liability for hardware damage, system faults, energy loss, or financial loss resulting from installing, configuring, or using this software. You use this project entirely at your own risk.

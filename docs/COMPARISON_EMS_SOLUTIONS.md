@@ -14,7 +14,7 @@ Dokument opisuje **wyłącznie fakty techniczne** (architekturę, wymagania, kos
 
 | Cecha | **Smart Storage EMS** (`v1.5.1`) | **Predbat** (`batpred`) | **Czysty EMHASS** | **HAEO** (`hass-energy/haeo`) | **PowerSync** (`bolagnaise/PowerSync`) | **Akkudoktor EOS** |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Licencja / Koszt** | Open-Source (GPL v3), 0 zł | Open-Source, 0 zł | Open-Source (MIT), 0 zł | Open-Source, 0 zł | Open-Source (HACS) + opcjonalna chmura ($4.99/mc) / GitHub Sponsors | Open-Source, 0 zł |
+| **Licencja / Koszt** | Open-Source (AGPL v3), 0 zł | Open-Source, 0 zł | Open-Source (MIT), 0 zł | Open-Source, 0 zł | Open-Source (HACS) + opcjonalna chmura ($4.99/mc) / GitHub Sponsors | Open-Source, 0 zł |
 | **Architektura** | Natywna integracja HACS + wymagany dodatek **EMHASS** | Dedykowany Add-on HA (lub legacy AppDaemon) | Osobny Add-on HA lub kontener Docker | Natywna integracja HACS (bez dodatku Docker) | Natywna integracja HACS (wbudowany solver) | Osobny serwer/backend + mostki community do HA |
 | **Silnik optymalizacji** | LP / MILP (przez EMHASS) + warstwa wykonawcza w HA | Własna symulacja / heurystyka kosztowa w Pythonie | LP / MILP (48h MPC) | LP oparty na grafie przepływów energii | Wbudowany solver LP (`powersync-optimiser`) | Algorytm genetyczny / predykcyjny |
 | **Konfiguracja** | 100% UI (`Config Flow` w HA) + konfiguracja dodatku EMHASS | Plik `apps.yaml` (szablony per falownik) + encje pomocnicze | Web UI / pliki konfiguracyjne + własny YAML/Jinja2 w HA | UI w HA (definicja węzłów grafu) | UI (`Config Flow` w HA) | Konfiguracja backendu + konfiguracja mostka HA |
@@ -32,7 +32,7 @@ Dokument opisuje **wyłącznie fakty techniczne** (architekturę, wymagania, kos
 
 | Cecha | **Smart Storage EMS** (`v1.5.1`) | **GbbOptimizer** (`gbbsoft.pl`) | **Solbat EMS** (np. `R1 mini`) i podobne pudełka (CBF EMS, ProfitEMS) |
 | :--- | :--- | :--- | :--- |
-| **Model biznesowy / koszt** | **0 zł** (darmowy Open-Source, GPL v3) | **Abonament (SaaS):** ok. 100–200 zł/rok (10–30 kWh; rośnie z pojemnością) | **Zakup sprzętu:** ok. 1 200–1 300 zł (Solbat R1 mini) + ew. usługi |
+| **Model biznesowy / koszt** | **0 zł** (darmowy Open-Source, AGPL v3) | **Abonament (SaaS):** ok. 100–200 zł/rok (10–30 kWh; rośnie z pojemnością) | **Zakup sprzętu:** ok. 1 200–1 300 zł (Solbat R1 mini) + ew. usługi |
 | **Gdzie działa** | **100% lokalnie** (w Twoim Home Assistant) | **Chmura SaaS** (często + lokalny łącznik / przekierowanie dongla / HA) | **Lokalne pudełko DIN** (często z panelem/chmurą producenta) |
 | **Otwartość kodu i algorytmu** | 100% otwarty kod (pełny wgląd w każdą decyzję i wektor) | Zamknięty kod (*black-box*) | Zamknięty firmware (*black-box*) |
 | **Wymagany Home Assistant** | **Tak** (+ dodatek EMHASS) | Nie (ale integruje się z HA, Shelly, Tuya, Supla) | Nie (działa samodzielnie po RS485/CAN) |
