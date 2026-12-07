@@ -16,7 +16,40 @@ If you want an easy, stress-free setup without complicated engineering terms, th
 
 Before configuring Smart Storage EMS in Home Assistant, ensure:
 1. **Your Deye inverter is connected to Home Assistant** (e.g. via direct RS485 cable with ESPHome Lewa-Reka or via the Solarman integration — if it is not yet connected, see **STEP 0** below).
-2. **The EMHASS add-on is installed and running** (see the [EMHASS Setup Guide](HOWTO_INSTALL_EMHASS.md)).
+2. **The EMHASS add-on is installed and running** with **`set_use_battery: true`** (see the [EMHASS Setup Guide](HOWTO_INSTALL_EMHASS.md)).
+3. **No other inverter control integrations are running in parallel** (disable/remove *Deye Energy Manager* or legacy HA automations that overwrite Deye registers).
+
+---
+
+## ✅ Deye Pre-Flight Checklist (Check Before Starting or Asking for Help)
+
+90% of first-time Deye issues come down to one of these 7 settings in the inverter or a conflict in HA:
+
+1. **Wiring Topology & `System Work Mode`:**
+   - Whole house wired to **LOAD** output → set **`Zero Export to Load`** and `Load First`. Do **not** switch to `Zero Export to CT` without installed and calibrated CT clamps (otherwise Deye will report negative load readings).
+   - House wired on the **GRID** side (with CT clamps on the main feed) → set **`Zero Export to CT`** and `Load First`.
+2. **`Time of Use` (ToU) Table on the Deye Inverter:**
+   - Enable the **`Time of Use` (ON)** checkbox — leaving ToU unchecked in Zero Export modes often makes Deye treat the battery strictly as a blackout-only UPS and refuse to discharge to on-grid loads.
+   - Set base values in active ToU slots to: **SOC = `20%`** (not `100%`! Deye only discharges when `Current SoC > ToU SoC`), **Power > 0 W**, and **`Grid Charge` unchecked**.
+3. **Zero Conflicts in Home Assistant:**
+   - Disable / uninstall *Deye Energy Manager* and any old automations controlling Deye. Map only native inverter entities (ESPHome RS485 or Solarman) in Smart Storage EMS.
+4. **HOLD Strategy & Current Limits in EMS:**
+   - If your house is on the **LOAD** output, set the HOLD strategy to **`Time of Use SOC (EPS/LOAD Safe)`** and map your ToU target SOC entity (e.g. `number.deye_time_of_use_soc_point_1`).
+   - Explicitly enter your current caps (`Max Discharge Current` and `Max Grid Charge Current`, e.g. `100 A` / `200 A`).
+   - If the battery does not power the house, check whether `Max Discharge Current` is stuck at `0 A` or whether your **BMS** clamped `BMS Discharge Current Limit` to `0 A`.
+5. **Off-Grid Sensor (`ac_grid_relay` / `grid_status`):**
+   - Deye's grid relay reports `ON` when grid power **is present**. If mapped, enable **Invert Off-Grid sensor logic** (or leave the field blank during initial testing).
+6. **EMHASS (`set_use_battery: true`):**
+   - Verify that `sensor.p_batt_forecast` is published in Home Assistant.
+7. **First 24h in Observer Mode (Dry-Run):**
+   - New installations from `v1.5.7` start in Observer Mode by default. Verify the 48h schedule on the chart card first. Remember: when EMS shows **Standby** (cheap tariff window or below winter `Min SoC`), the battery is **intentionally** held for expensive peak hours.
+
+> [!NOTE]
+> **Still stuck? Include all 4 items in a single post so we don't have to guess:**
+> 1. Smart Storage EMS version + connection type (**ESPHome RS485** vs **Solarman Wi-Fi**).
+> 2. House wiring topology (**LOAD** vs **GRID/CT**).
+> 3. Inverter/app screenshots of **System Work Mode** + the **Time of Use table**.
+> 4. HA screenshot of the **Smart Storage EMS diagnostic card** + current states of 4 Deye entities (`Work Mode`, `Grid Charge`, `Max Discharge Current`, `ToU SOC`).
 
 ---
 
@@ -27,7 +60,7 @@ Before configuring Smart Storage EMS, Home Assistant needs to see your inverter.
 ### Option A — Quickest Start, Zero Cables (Factory Solarman Wi-Fi Stick)
 Great for a fast test and **Observer Mode** (free, ~10 minutes):
 1. In your router settings, assign a **static IP address** (DHCP reservation) to the factory Wi-Fi dongle plugged into your Deye inverter.
-2. In Home Assistant, open **HACS** and install the **`Solarman`** integration (`davidrapan/ha-solarman` — supports both reading and writing registers).
+2. In Home Assistant, open **Settings → Marketplace** and install the **`Solarman`** integration (`davidrapan/ha-solarman` — supports both reading and writing registers).
 3. Go to **Settings → Devices & Services → Add Integration → Solarman**, enter the dongle's local IP address and **logger serial number (SN)** from the sticker, and select your Deye model.
 4. Your inverter sensors and controls will appear in Home Assistant shortly. *(Note: the Wi-Fi stick refreshes every few to several seconds and can occasionally drop write frames on weak Wi-Fi — for rock-solid 24/7 EMS control, Option B is recommended.)*
 
@@ -102,12 +135,17 @@ On this screen, you map the switches and numbers that Smart Storage EMS will use
    - The slider or number setting maximum charge current in Amperes.
    - *Example:* `number.deye_inverter_maximum_battery_charge_current`
 5. **Deye: Maximum Battery Discharge Current (`number`):**
-   - The slider or number setting maximum discharge current in Amperes (EMS automatically sets this to `0A` during cheap tariff hours to keep your battery preserved for expensive peak hours).
+   - The slider or number setting maximum discharge current in Amperes.
    - *Example:* `number.deye_inverter_maximum_battery_discharge_current`
-6. **Deye: Battery Voltage Sensor (`sensor`):**
+6. **Deye: HOLD (Standby) Strategy:**
+   - Select **`Time of Use SOC (EPS/LOAD Safe - Recommended)`** — freezes the battery by raising ToU SOC to `100%` **without touching Max Discharge Current**, keeping full EPS/LOAD backup power available during a blackout.
+   - *Required field below:* **Deye: Time of Use Target SOC Entity** (e.g. `number.deye_time_of_use_soc_point_1`).
+7. **Deye: Explicit Current Caps (`Max Discharge` / `Max Grid Charge`):**
+   - Enter your safe limits in Amperes (e.g. `100` or `200`) so restarts always restore your exact limit instead of the inverter's hardware maximum.
+8. **Deye: Battery Voltage Sensor (`sensor`):**
    - Sensor reading live battery voltage in Volts.
    - *Example:* `sensor.deye_inverter_battery_voltage`
-7. **Deye: Battery Nominal Voltage:**
+9. **Deye: Battery Nominal Voltage:**
    - Enter your battery's nominal voltage (for standard 48V / 51.2V LiFePO4 batteries, enter **`51.2`**).
 
 Click **Submit** to proceed to Step 3.

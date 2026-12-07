@@ -16,7 +16,40 @@ Jeśli nie lubisz skomplikowanych pojęć, ten poradnik przeprowadzi Cię przez 
 
 Zanim klikniesz cokolwiek w Home Assistant, upewnij się, że:
 1. **Twój falownik Deye jest widoczny w Home Assistant** (np. przez kabelek RS485 / ESPHome Lewa-Ręka lub Solarman — jeśli jeszcze go nie masz w HA, zobacz **KROK 0** poniżej).
-2. **Dodatek EMHASS jest zainstalowany i uruchomiony** (zgodnie z [Instrukcją Instalacji EMHASS](HOWTO_INSTALL_EMHASS.md)).
+2. **Dodatek EMHASS jest zainstalowany i uruchomiony** z ustawieniem **`set_use_battery: true`** (zgodnie z [Instrukcją Instalacji EMHASS](HOWTO_INSTALL_EMHASS.md)).
+3. **Wyłączyłeś inne integracje sterujące falownikiem** (np. *Deye Energy Manager* lub stare automatyzacje HA) — inaczej będą w tle nadpisywać nastawy Deye.
+
+---
+
+## ✅ Checklista startowa Deye (sprawdź zanim zaczniesz / zanim napiszesz po pomoc)
+
+90% problemów przy pierwszym uruchomieniu Deye to jedno z poniższych 7 ustawień w samym falowniku albo konflikt w HA:
+
+1. **Okablowanie i `System Work Mode`:**
+   - Cały dom na wyjściu **LOAD** → ustaw **`Zero Export to Load`** i `Load First`. Nie przełączaj na `Zero Export to CT` bez podpiętych i skalibrowanych przekładników CT (inaczej Deye pokaże ujemne zużycie).
+   - Dom po stronie **GRID** (z przekładnikami CT na przyłączu) → ustaw **`Zero Export to CT`** i `Load First`.
+2. **Tabela `Time of Use` (ToU) na falowniku Deye:**
+   - Zaznacz checkbox **`Time of Use` (ON)** — odznaczony ToU w trybach Zero Export często sprawia, że Deye traktuje baterię wyłącznie jako UPS na zanik sieci i nie rozładowuje jej na dom.
+   - W aktywnych slotach ustaw bazowo: **SOC = `20%`** (nie `100%`! Deye rozładowuje baterię tylko gdy `bieżący SoC > ToU SoC`), **Power > 0 W** oraz **odznaczony `Grid Charge`**.
+3. **Zero konfliktów w HA:**
+   - Wyłącz / odinstaluj *Deye Energy Manager* oraz stare automatyzacje sterujące Deye. W Smart Storage EMS podpinaj wyłącznie natywne encje falownika (ESPHome RS485 lub Solarman).
+4. **Strategia HOLD i limity prądowe w EMS:**
+   - Jeśli masz dom na wyjściu **LOAD**, wybierz strategię HOLD **`Time of Use SOC (EPS/LOAD Safe)`** i obowiązkowo podepnij encję docelowego SOC (np. `number.deye_time_of_use_soc_point_1`).
+   - Wpisz jawnie swoje limity prądowe (`Max Discharge Current` i `Max Grid Charge Current`, np. `100 A` / `200 A`).
+   - Jeśli bateria nie zasila domu, sprawdź czy `Max Discharge Current` nie wisi na `0 A` oraz czy sam BMS nie obciął `BMS Discharge Current Limit` do `0 A`.
+5. **Sensor Off-Grid (`ac_grid_relay` / `grid_status`):**
+   - W Deye przekaźnik sieciowy ma stan `ON`, gdy sieć **jest** obecna. Jeśli go podpinasz, zaznacz **„Odwróć logikę sensora Off-Grid”** (na start możesz zostawić to pole puste).
+6. **EMHASS (`set_use_battery: true`):**
+   - Sprawdź, czy w HA pojawia się encja `sensor.p_batt_forecast`.
+7. **Pierwsze 24h w Trybie Obserwatora (Dry-Run):**
+   - Nowe instalacje od `v1.5.7` startują w Trybie Obserwatora. Najpierw zweryfikuj plan na karcie wykresów. Pamiętaj, że w trybie **Standby** (tania strefa / poniżej zimowego `Min SoC`) bateria **celowo** nie zasila domu.
+
+> [!NOTE]
+> **Nadal nie działa? Zanim zapytasz na grupie / GitHubie, przygotuj komplet 4 rzeczy (bez tego nie da się pomóc bez zgadywania):**
+> 1. Wersja Smart Storage EMS + typ połączenia z Deye (**ESPHome RS485** czy **Solarman Wi-Fi**).
+> 2. Gdzie jest podpięty dom (**LOAD** czy **GRID/CT**).
+> 3. Zrzut ekranu z falownika / aplikacji: **System Work Mode** + **tabela Time of Use**.
+> 4. Zrzut ekranu z HA: **karta diagnostyczna Smart Storage EMS** + aktualne stany 4 encji Deye (`Work Mode`, `Grid Charge`, `Max Discharge Current`, `ToU SOC`).
 
 ---
 
@@ -27,7 +60,7 @@ Zanim skonfigurujesz Smart Storage EMS, Home Assistant musi „widzieć” Twój
 ### Opcja A — Na start bez kabli i zakupów (fabryczny stick Wi-Fi Solarman)
 Dobra na szybki test i **Tryb Obserwatora** (0 zł, ok. 10 minut):
 1. W ustawieniach swojego routera zarezerwuj **stały adres IP** dla fabrycznego sticka Wi-Fi wpiętego w Deye.
-2. W Home Assistant wejdź w **HACS** i zainstaluj integrację **`Solarman`** (`davidrapan/ha-solarman` — obsługuje zarówno odczyt, jak i zapis rejestrów).
+2. W Home Assistant wejdź w **Katalog społeczności (Marketplace)** i zainstaluj integrację **`Solarman`** (`davidrapan/ha-solarman` — obsługuje zarówno odczyt, jak i zapis rejestrów).
 3. Wejdź w **Ustawienia → Urządzenia oraz usługi → Dodaj integrację → Solarman**, wpisz lokalne IP sticka oraz **numer seryjny loggera (SN)** z naklejki na obudowie i wybierz model swojego Deye.
 4. Po chwili w Home Assistant pojawią się sensory i przełączniki falownika. *(Uwaga: stick Wi-Fi odświeża dane co kilka–kilkanaście sekund i przy słabym zasięgu Wi-Fi może czasem gubić komendy zapisu — do docelowego sterowania 24/7 lepsza jest Opcja B.)*
 
@@ -102,12 +135,17 @@ W tym kroku wskazujesz elementy, którymi Smart Storage EMS może sterować prac
    - Suwak/liczba określająca maksymalny prąd ładowania baterii w Amperach.
    - *Przykład:* `number.deye_inverter_maximum_battery_charge_current`
 5. **Deye: Limit prądu rozładowania (A):**
-   - Suwak/liczba określająca prąd rozładowania w Amperach (EMS ustawi tu `0A` w taniej strefie, aby nie rozładowywać baterii, gdy prąd z sieci jest tani).
+   - Suwak/liczba określająca maksymalny prąd rozładowania w Amperach.
    - *Przykład:* `number.deye_inverter_maximum_battery_discharge_current`
-6. **Deye: Sensor napięcia baterii (V):**
+6. **Deye: Strategia HOLD (Standby):**
+   - Wybierz **`Time of Use SOC (EPS/LOAD Safe - Recommended)`** — zamraża baterię podnosząc próg ToU SOC do `100%`, **nie ruszając prądu rozładowania**, dzięki czemu przy zaniku sieci zasilanie awaryjne LOAD/EPS działa bez przerwy.
+   - *Wymagane pole poniżej:* **Deye: Encja docelowego SOC w Time of Use** (np. `number.deye_time_of_use_soc_point_1`).
+7. **Deye: Jawne limity prądowe (`Max Discharge` / `Max Grid Charge`):**
+   - Wpisz swoje bezpieczne limity w Amperach (np. `100` lub `200`), żeby po restarcie HA integracja zawsze przywracała dokładnie Twoją wartość zamiast fabrycznego maksimum falownika.
+8. **Deye: Sensor napięcia baterii (V):**
    - Czujnik napięcia baterii w Woltach.
    - *Przykład:* `sensor.deye_inverter_battery_voltage`
-7. **Deye: Napięcie nominalne baterii:**
+9. **Deye: Napięcie nominalne baterii:**
    - Wpisz napięcie znamionowe swojego akumulatora (dla typowych magazynów 48V/51.2V LFP wpisz **`51.2`**).
 
 Kliknij **Zatwierdź** (przejdź do Kroku 3).

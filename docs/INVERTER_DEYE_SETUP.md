@@ -52,9 +52,28 @@ W drugim kroku konfiguratora wyświetlane są **wyłącznie dedykowane pola dla 
 | **Deye: Przełącznik ładowania z sieci** | `switch.deye_inverter_battery_grid_charging` | Aktywacja wymuszonego ładowania z sieci w tanich dolinach taryfowych (np. nocna strefa G13 / ujemne ceny RCE). |
 | **Deye: Przełącznik sprzedaży energii** | `switch.deye_inverter_solar_sell` | Odblokowanie eksportu energii do sieci w godzinach drogiego szczytu. |
 | **Deye: Limit prądu ładowania (A)** | `number.deye_inverter_maximum_battery_charge_current` | Sterownik przelicza zadaną moc w Watach z optymalizatora EMHASS na prąd w Amperach ($I = P / U$) i bezpiecznie ogranicza prąd ładowarki. |
-| **Deye: Limit prądu rozładowania (A)** | `number.deye_inverter_maximum_battery_discharge_current` | Bezpieczne zamrożenie baterii (**`0A`** w trybie Standby / taniej strefie taryfowej, aby nie zużywać cykli magazynu na tani prąd) oraz regulacja mocy rozładowania. |
+| **Deye: Limit prądu rozładowania (A)** | `number.deye_inverter_maximum_battery_discharge_current` | Regulacja mocy rozładowania (w trybie Legacy używane też do zamrożenia `0 A`; dla domów na LOAD używaj strategii `ToU SOC` poniżej). |
+| **Deye: Strategia HOLD (Standby)** | **`Time of Use SOC (EPS/LOAD Safe)`** *(rekomendowana)* | Zamraża baterię przez podniesienie progu ToU SOC do `100%` przy wyłączonym `Grid Charge`, **bez ruszania `Max Discharge Current`** — pełne bezpieczeństwo EPS/LOAD przy zaniku sieci. |
+| **Deye: Encja docelowego SOC w Time of Use** | `number.deye_time_of_use_soc_point_1` *(lub aktywny slot)* | Wymagana dla strategii `Time of Use SOC`. Przy wyjściu z HOLD przywraca aktualny próg `dynamic_min_soc` (np. `20%` latem, `50%` zimą). |
+| **Deye: Jawne limity prądowe (`Max Discharge` / `Max Grid Charge`)** | np. `100` / `200` A | Odporne na restart HA limity prądu rozładowania i ładowania z sieci (chroni przed nadpisaniem atrybutem `max`, np. `350 A`). |
 | **Deye: Sensor napięcia baterii (V)** | `sensor.deye_inverter_battery_voltage` | Wykorzystywany do dynamicznego przeliczania mocy na ampery ($W \leftrightarrow A$) w locie. |
 | **Deye: Napięcie nominalne baterii** | Wartość domyślna: **`51.2`** | Parametr rezerwowy dla baterii niskonapięciowych (48V / 51.2V LFP), używany w przypadku braku odczytu sensora. |
+
+---
+
+## ✅ Checklista przed uruchomieniem i szybka diagnostyka
+
+Zanim przełączysz integrację z **Trybu Obserwatora** na aktywne sterowanie (lub przed zgłoszeniem problemu), zweryfikuj poniższe 6 punktów:
+
+1. **Topologia okablowania (`System Work Mode`):** cały dom na **LOAD** → **`Zero Export to Load`**; dom po stronie **GRID** z przekładnikami CT → **`Zero Export to CT`** (`Energy Pattern = Load First`).
+2. **Tabela `Time of Use` (ToU) na falowniku:** checkbox **`Time of Use` musi być zaznaczony (`ON`)** (odznaczony ToU w `Zero Export` często blokuje rozładowanie baterii na dom). W aktywnych slotach ustaw bazowo `SOC = 20%` (Deye rozładowuje tylko gdy `bieżący SoC > ToU SoC`), `Power > 0 W` i odznaczony `Grid Charge`.
+3. **Brak konfliktów w HA:** wyłącz/odinstaluj równoległe integracje sterujące Deye (np. *Deye Energy Manager*) oraz stare automatyzacje nadpisujące rejestry Modbus.
+4. **Strategia HOLD dla domów na LOAD:** używaj wyłącznie **`Time of Use SOC`** z podpiętą encją `deye_number_tou_soc` (od `v1.5.7` brak tej encji uruchamia `Safety Halt` zamiast fallbacku na `0 A`). Sprawdź też, czy sam BMS nie ogranicza `BMS Discharge Current Limit` do `0 A`.
+5. **Odwrócona logika Off-Grid:** jeśli podpinasz `binary_sensor.*_ac_grid_relay` / `grid_status` (`ON` = sieć obecna), zaznacz opcję **Odwróć logikę sensora Off-Grid**.
+6. **EMHASS:** potwierdź `set_use_battery: true` i obecność `sensor.p_batt_forecast`.
+
+> [!TIP]
+> Szczegółową analizę najczęstszych przypadków wsparcia Deye znajdziesz w [CASE_STUDY_DEYE_SUPPORT_HISTORY.md](CASE_STUDY_DEYE_SUPPORT_HISTORY.md). Zgłaszając problem na GitHubie lub grupie, dołącz: wersję EMS, typ połączenia (ESPHome vs Solarman), topologię (`LOAD` vs `GRID/CT`), screen **System Work Mode + Time of Use** oraz screen **karty diagnostycznej EMS** + stany `Work Mode`, `Grid Charge`, `Max Discharge Current`, `ToU SOC`.
 
 ---
 

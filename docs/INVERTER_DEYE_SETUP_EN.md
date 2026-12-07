@@ -52,9 +52,28 @@ Step 2 displays **only Deye-specific entities** (GoodWe registers are excluded):
 | **Deye: Grid Charge Switch** | `switch.deye_inverter_battery_grid_charging` | Forces battery charging from grid during cheap off-peak hours (e.g. night tariff / negative spot prices). |
 | **Deye: Sell Solar Switch** | `switch.deye_inverter_solar_sell` | Enables power export to the grid during peak pricing windows. |
 | **Deye: Charge Current Limit (A)** | `number.deye_inverter_maximum_battery_charge_current` | Driver converts target power in Watts ($P$) to Amperes ($I = P / U$) and caps battery charge current safely. |
-| **Deye: Discharge Current Limit (A)** | `number.deye_inverter_maximum_battery_discharge_current` | Freezes battery (**`0A`** in Standby / off-peak tariff to preserve battery cycle life) and regulates discharge rates. |
+| **Deye: Discharge Current Limit (A)** | `number.deye_inverter_maximum_battery_discharge_current` | Regulates discharge power (also used for `0 A` Legacy HOLD; for whole-house LOAD setups, use the `ToU SOC` strategy below). |
+| **Deye: HOLD (Standby) Strategy** | **`Time of Use SOC (EPS/LOAD Safe)`** *(recommended)* | Freezes the battery by raising ToU SOC to `100%` with `Grid Charge OFF`, **leaving `Max Discharge Current` untouched** — full EPS/LOAD safety during blackouts. |
+| **Deye: Time of Use Target SOC Entity** | `number.deye_time_of_use_soc_point_1` *(or active slot)* | Required for `Time of Use SOC` HOLD. Restores the active `dynamic_min_soc` floor (e.g., `20%` summer / `50%` winter) when exiting HOLD. |
+| **Deye: Explicit Current Caps (`Max Discharge` / `Max Grid Charge`)** | e.g. `100` / `200` A | Restart-safe current caps for discharging and grid charging (prevents restoring the entity's hardware `max` attribute such as `350 A`). |
 | **Deye: Battery Voltage Sensor (V)** | `sensor.deye_inverter_battery_voltage` | Used for live power-to-amperes conversion ($W \leftrightarrow A$). |
 | **Deye: Battery Nominal Voltage** | Default: **`51.2`** | Fallback nominal voltage for low-voltage (48V / 51.2V LFP) packs. |
+
+---
+
+## ✅ Pre-Flight & Troubleshooting Checklist
+
+Before switching from **Observer Mode** to active control (or before opening a support issue), verify these 6 items:
+
+1. **Wiring Topology (`System Work Mode`):** whole house on **LOAD** → **`Zero Export to Load`**; house on **GRID** with CT clamps → **`Zero Export to CT`** (`Energy Pattern = Load First`).
+2. **`Time of Use` (ToU) Table on the Inverter:** the **`Time of Use` checkbox must be enabled (`ON`)** (leaving ToU unchecked in `Zero Export` modes often prevents on-grid battery discharge). Set base slot values to `SOC = 20%` (Deye discharges only when `Current SoC > ToU SoC`), `Power > 0 W`, and `Grid Charge` unchecked.
+3. **No Competing Controllers in HA:** disable/remove parallel Deye managers (such as *Deye Energy Manager*) and legacy automations overwriting Modbus registers.
+4. **EPS-Safe HOLD for LOAD Installations:** always use **`Time of Use SOC`** with `deye_number_tou_soc` mapped (since `v1.5.7`, leaving it empty triggers `Safety Halt` instead of falling back to `0 A`). Also verify that your BMS is not clamping `BMS Discharge Current Limit` to `0 A`.
+5. **Inverted Off-Grid Sensor Logic:** if mapping `binary_sensor.*_ac_grid_relay` / `grid_status` (`ON` = grid present), enable **Invert Off-Grid sensor logic**.
+6. **EMHASS:** verify `set_use_battery: true` and that `sensor.p_batt_forecast` is published.
+
+> [!TIP]
+> When asking for help on GitHub or the community group, always include: EMS version, connection type (ESPHome vs Solarman), wiring topology (`LOAD` vs `GRID/CT`), screenshots of **System Work Mode + Time of Use**, and the **EMS diagnostic card** + live states of `Work Mode`, `Grid Charge`, `Max Discharge Current`, and `ToU SOC`.
 
 ---
 
