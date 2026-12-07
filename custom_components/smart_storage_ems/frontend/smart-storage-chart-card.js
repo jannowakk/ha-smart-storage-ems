@@ -814,6 +814,7 @@ class SmartStorageChartCard extends HTMLElement {
       // Rolling 24 hours from now (exactly 48 steps of 30 mins)
       displayPoints = dataPoints.slice(0, 48);
     }
+    this._displayPoints = displayPoints;
 
     const t = this._t();
     const curr = this._currency();
@@ -1185,7 +1186,8 @@ class SmartStorageChartCard extends HTMLElement {
   }
 
   _handlePointer(mouseX, mouseY) {
-    if (!this._dataPoints || !this._plotParams) return;
+    const pts = this._displayPoints || this._dataPoints;
+    if (!pts || !pts.length || !this._plotParams) return;
     const { padLeft, plotW, plotH, padTop } = this._plotParams;
     const t = this._t();
     const curr = this._currency();
@@ -1196,8 +1198,8 @@ class SmartStorageChartCard extends HTMLElement {
     }
 
     const relX = (mouseX - padLeft) / plotW;
-    const idx = Math.min(this._dataPoints.length - 1, Math.max(0, Math.round(relX * (this._dataPoints.length - 1))));
-    const point = this._dataPoints[idx];
+    const idx = Math.min(pts.length - 1, Math.max(0, Math.round(relX * (pts.length - 1))));
+    const point = pts[idx];
     if (!point) return;
 
     const timeStr = `${point.time.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'numeric' })} ${point.time.getHours().toString().padStart(2, '0')}:${point.time.getMinutes().toString().padStart(2, '0')}`;
