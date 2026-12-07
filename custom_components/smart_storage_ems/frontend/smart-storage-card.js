@@ -276,6 +276,14 @@ class SmartStorageCard extends HTMLElement {
     } else if (targetPower > 50) {
       powerBadgeBg = '#2196f3'; // Blue
       powerLabel = `${t.selfUse} (${Math.round(targetPower)} W)`;
+    } else if (/auto|autokonsumpcja|self/i.test(String(statusVal || ''))) {
+      if (battPower > 50) {
+        powerBadgeBg = '#2196f3'; // Blue
+        powerLabel = `${t.selfUse} (${Math.round(battPower)} W)`;
+      } else if (battPower < -50) {
+        powerBadgeBg = '#4caf50'; // Green
+        powerLabel = `${t.charging} (${Math.abs(Math.round(battPower))} W)`;
+      }
     }
 
     // Battery power format (GoodWe / EMHASS convention: negative = charging, positive = discharging)
