@@ -4,6 +4,7 @@ Combines multi-day Solcast and Open-Meteo forecast entities into a unified,
 continuous rolling forecast array (Watts) starting from the current time slot.
 """
 
+from bisect import bisect_left, bisect_right
 from datetime import datetime
 import logging
 from typing import Any
@@ -42,7 +43,19 @@ def build_rolling_pv_forecast(
     start_ts = int(start_dt.timestamp())
     step_seconds = step_minutes * 60
 
-    # 1. PRIMARY SOURCE: Solcast
+    # 1. PRIMARY SOURCE: Custom sensor (if explicitly configured by user)
+    if custom_entity:
+        state = hass.states.get(custom_entity)
+        if state and state.state not in ("unavailable", "unknown"):
+            raw_list = state.attributes.get(custom_attr)
+            if isinstance(raw_list, list) and raw_list:
+                clean_list = [float(x or 0.0) for x in raw_list[:horizon_steps]]
+                if len(clean_list) < horizon_steps:
+                    clean_list.extend([0.0] * (horizon_steps - len(clean_list)))
+                _LOGGER.debug("PV Forecast built from custom entity %s", custom_entity)
+                return clean_list, "Własny sensor"
+
+    # 2. SECONDARY SOURCE: Solcast
     solcast_entities = [solcast_today, solcast_tomorrow, solcast_d3]
     solcast_data: dict[int, float] = {}
     solcast_has_data = False
@@ -88,7 +101,7 @@ def build_rolling_pv_forecast(
         _LOGGER.debug("PV Forecast built from Solcast (points: %d, horizon: %d)", len(solcast_data), horizon_steps)
         return result, "Solcast"
 
-    # 2. EMERGENCY FALLBACK: Open-Meteo
+    # 3. EMERGENCY FALLBACK: Open-Meteo
     om_entities = [openmeteo_today, openmeteo_tomorrow, openmeteo_d3]
     om_data: dict[int, float] = {}
     om_has_data = False
@@ -119,18 +132,6 @@ def build_rolling_pv_forecast(
         _LOGGER.info("PV Forecast built from Open-Meteo fallback (points: %d)", len(om_data))
         return result, "Open-Meteo"
 
-    # 3. LEGACY / CUSTOM SENSOR: Pre-built list attribute
-    if custom_entity:
-        state = hass.states.get(custom_entity)
-        if state and state.state not in ("unavailable", "unknown"):
-            raw_list = state.attributes.get(custom_attr)
-            if isinstance(raw_list, list) and raw_list:
-                clean_list = [float(x or 0.0) for x in raw_list[:horizon_steps]]
-                if len(clean_list) < horizon_steps:
-                    clean_list.extend([0.0] * (horizon_steps - len(clean_list)))
-                _LOGGER.debug("PV Forecast built from custom entity %s", custom_entity)
-                return clean_list, "Własny sensor"
-
     # 4. DEFAULT EMPTY FORECAST
     _LOGGER.debug("No PV Forecast source available; using zero profile")
     return [0.0] * horizon_steps, "Brak"
@@ -142,20 +143,34 @@ def _slice_rolling_window(
     horizon_steps: int,
     step_seconds: int,
 ) -> list[float]:
-    """Slice continuous time slots from timestamp dictionary."""
+    """Slice continuous time slots from timestamp dictionary.
+
+    Aggregates (averages) all sub-interval points (e.g. 15-min Open-Meteo)
+    falling within each [slot_start, slot_start + step_seconds) window.
+    Falls back to nearest-neighbor search for coarser (e.g. hourly) data.
+    """
     result: list[float] = []
+    sorted_ts = sorted(data.keys())
     # Search offsets to find closest match within +/- 15 minutes (for hourly or minor offset data)
     search_offsets = (0, 60, -60, 120, -120, 300, -300, 600, -600, 900, -900)
 
     for i in range(horizon_steps):
         target_ts = start_ts + (i * step_seconds)
-        val: float | None = data.get(target_ts)
-        if val is None:
-            for offset in search_offsets:
-                cand = target_ts + offset
-                if cand in data:
-                    val = data[cand]
-                    break
+        slot_end = target_ts + step_seconds
+        left = bisect_left(sorted_ts, target_ts)
+        right = bisect_left(sorted_ts, slot_end)
+
+        if right > left:
+            vals = [data[sorted_ts[idx]] for idx in range(left, right)]
+            val: float | None = sum(vals) / len(vals)
+        else:
+            val = data.get(target_ts)
+            if val is None:
+                for offset in search_offsets:
+                    cand = target_ts + offset
+                    if cand in data:
+                        val = data[cand]
+                        break
         result.append(round(val if val is not None else 0.0, 1))
 
     return result
