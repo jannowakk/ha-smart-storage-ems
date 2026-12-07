@@ -640,7 +640,7 @@ class SmartStorageCard extends HTMLElement {
                 <path d="M13 8L9.5 13H12.2L11 17L14.8 11.8H12.1L13 8Z" fill="url(#sseGrad)"/>
               </svg>
             </div>
-            <span class="ems-title">${escapeHtml(this.config?.title || 'Smart Storage EMS')}</span>
+            <span class="ems-title">${escapeHtml(this.config?.title || 'Smart Storage EMS')}</span>${(statusState?.attributes?.version || this._hass.states['sensor.smart_storage_ems_diagnostyka']?.attributes?.version || this._hass.states['sensor.smart_storage_ems_diagnostics']?.attributes?.version) ? `<span style="font-size: 0.68rem; font-weight: 500; color: rgba(148, 163, 184, 0.55); margin-left: 6px; letter-spacing: 0.02em;">v${escapeHtml(statusState?.attributes?.version || this._hass.states['sensor.smart_storage_ems_diagnostyka']?.attributes?.version || this._hass.states['sensor.smart_storage_ems_diagnostics']?.attributes?.version)}</span>` : ''}
           </div>
           <div class="ems-badges-wrap">
             <span class="ems-status-badge" style="${hasConfigError ? 'background: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.55); color: #fb7185;' : ''}">${escapeHtml(statusVal)}</span>

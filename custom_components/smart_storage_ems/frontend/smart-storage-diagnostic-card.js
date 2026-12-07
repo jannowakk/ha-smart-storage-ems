@@ -646,11 +646,17 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       `;
     }
 
+    const emsVersion = attrs.version || this._hass.states['sensor.smart_storage_ems_status']?.attributes?.version || '';
+    const versionFooterHtml = emsVersion
+      ? `<div style="text-align: right; font-size: 0.68rem; color: rgba(148, 163, 184, 0.48); margin-top: 8px; letter-spacing: 0.02em;">v${escapeHtml(emsVersion)}</div>`
+      : '';
+
     // Render full HTML
     this.content.innerHTML = `
       ${overviewHtml}
       ${tabsHtml}
       ${tabContentHtml}
+      ${versionFooterHtml}
     `;
 
     // Restore and track scroll position for log console

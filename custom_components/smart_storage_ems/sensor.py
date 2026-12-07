@@ -81,6 +81,7 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
         prices = self.coordinator._buy_prices
         sell_prices = getattr(self.coordinator, "_sell_prices", [])
         return {
+            "version": self.coordinator.get_diagnostics_data().get("version"),
             "config_error": getattr(self.coordinator, "_config_error", None),
             "config_error_details": getattr(self.coordinator, "_config_error_details", None),
             "tariff_mode": self.coordinator._tariff_mode,
@@ -276,6 +277,7 @@ class SmartStorageDiagnosticSensor(CoordinatorEntity[SmartStorageCoordinator], S
             if e.get("issue")
         ]
         return {
+            "version": diag.get("version"),
             "ostatnie_decyzje": diag.get("recent_decisions", []),
             "problemy_encji": issues if issues else "Brak uwag (Wszystkie encje OK)",
             "odczyt_falownika": {

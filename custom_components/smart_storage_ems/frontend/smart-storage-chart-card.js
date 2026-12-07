@@ -494,19 +494,11 @@ class SmartStorageChartCard extends HTMLElement {
         <!-- Visual 24h Timeline Bar -->
         <div class="timeline-section" id="timelineBox">
           <div class="timeline-header">
-            <span>⏱️ ${t.timelineTitle}</span>
-            <span id="timelineNow">TERAZ</span>
+            <span id="timelineTitle">⏱️ ${t.timelineTitle}</span>
+            <span id="timelineNow" style="font-size: 0.72rem; color: #94a3b8;"></span>
           </div>
           <div class="timeline-bar" id="timelineBar"></div>
-          <div class="timeline-ticks">
-            <span>00:00</span>
-            <span>04:00</span>
-            <span>08:00</span>
-            <span>12:00</span>
-            <span>16:00</span>
-            <span>20:00</span>
-            <span>24:00</span>
-          </div>
+          <div class="timeline-ticks" id="timelineTicks"></div>
           <div class="timeline-legend">
             <span class="timeline-badge"><span class="dot" style="background: #22c55e;"></span> ${t.tlCharge}</span>
             <span class="timeline-badge"><span class="dot" style="background: #38bdf8;"></span> ${t.tlSelfUse}</span>
@@ -544,7 +536,7 @@ class SmartStorageChartCard extends HTMLElement {
             <button class="tab-btn" data-tab="all">${t.tabAll}</button>
           </div>
           <div class="right-controls">
-            <button class="zoom-btn" id="zoomToggleBtn" title="Przełącz widok 24h / 48h">${t.zoomToday}</button>
+            <button class="zoom-btn" id="zoomToggleBtn" title="Przełącz widok 24h / 48h">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
             <div class="sub-info" id="chartHeaderSubtitle">
               ${t.horizonPrefix}
             </div>
@@ -570,6 +562,7 @@ class SmartStorageChartCard extends HTMLElement {
           <div class="legend-item" data-series="tariff"><div class="legend-line" style="background: #ab47bc;"></div> ${escapeHtml(t.legTariff)} (${escapeHtml(curr)}/kWh)</div>
           <div class="legend-item" data-series="rce"><div class="legend-line" style="background: #00bcd4;"></div> ${t.legRce} (${curr}/kWh)</div>
         </div>
+        <div id="emsVersionFooter" style="text-align: right; font-size: 0.68rem; color: rgba(148, 163, 184, 0.48); margin-top: 6px; letter-spacing: 0.02em;"></div>
       </div>
     `;
 
@@ -606,8 +599,7 @@ class SmartStorageChartCard extends HTMLElement {
     if (zoomBtn) {
       zoomBtn.onclick = () => {
         this._zoomToday = !this._zoomToday;
-        zoomBtn.classList.toggle('active', this._zoomToday);
-        zoomBtn.textContent = this._zoomToday ? t.zoom48 : t.zoomToday;
+        zoomBtn.textContent = this._zoomToday ? t.zoomToday : t.zoom48;
         this.render();
       };
     }
@@ -742,15 +734,27 @@ class SmartStorageChartCard extends HTMLElement {
 
   _renderTimeline(points) {
     const bar = this.content.querySelector('#timelineBar');
+    const ticksEl = this.content.querySelector('#timelineTicks');
+    const titleEl = this.content.querySelector('#timelineTitle');
+    const rangeEl = this.content.querySelector('#timelineNow');
     if (!bar) return;
 
+    const isEn = this._lang() === 'en';
+    const horizonH = this._zoomToday ? 24 : 48;
+    if (titleEl) {
+      titleEl.textContent = isEn
+        ? `⏱️ Schedule (${horizonH}h)`
+        : `⏱️ Harmonogram (${horizonH}h)`;
+    }
+
     if (!points || points.length === 0) {
-      bar.innerHTML = `<div style="width: 100%; text-align: center; font-size: 0.70rem; color: #888; line-height: 22px;">Brak danych harmonogramu</div>`;
+      bar.innerHTML = `<div style="width: 100%; text-align: center; font-size: 0.70rem; color: #888; line-height: 22px;">${isEn ? 'No schedule data' : 'Brak danych harmonogramu'}</div>`;
+      if (ticksEl) ticksEl.innerHTML = '';
+      if (rangeEl) rangeEl.textContent = '';
       return;
     }
 
-    // Limit to next 24 hours (48 steps of 30 mins)
-    const count = Math.min(48, points.length);
+    const count = points.length;
     let html = '';
 
     for (let i = 0; i < count; i++) {
@@ -760,13 +764,13 @@ class SmartStorageChartCard extends HTMLElement {
 
       if (p.p_batt < -50) {
         color = '#22c55e'; // Charging
-        title = `Ładowanie: ${Math.round(Math.abs(p.p_batt))}W`;
+        title = `${isEn ? 'Charging' : 'Ładowanie'}: ${Math.round(Math.abs(p.p_batt))}W`;
       } else if (p.grid < -50 && p.p_batt > 50) {
         color = '#ff9800'; // Export
-        title = `Eksport: ${Math.round(Math.abs(p.grid))}W`;
+        title = `${isEn ? 'Export' : 'Eksport'}: ${Math.round(Math.abs(p.grid))}W`;
       } else if (p.p_batt > 50) {
         color = '#38bdf8'; // Self-use / powering home
-        title = `Zasilanie Domu: ${Math.round(p.p_batt)}W`;
+        title = `${isEn ? 'Home Load' : 'Zasilanie Domu'}: ${Math.round(p.p_batt)}W`;
       }
 
       const hours = p.time.getHours().toString().padStart(2, '0');
@@ -777,6 +781,25 @@ class SmartStorageChartCard extends HTMLElement {
     }
 
     bar.innerHTML = html;
+
+    const fmtTime = (dt) => `${dt.getHours().toString().padStart(2, '0')}:${dt.getMinutes().toString().padStart(2, '0')}`;
+    if (rangeEl && count > 0) {
+      rangeEl.textContent = `${fmtTime(points[0].time)} → ${fmtTime(points[count - 1].time)}`;
+    }
+
+    if (ticksEl && count > 1) {
+      const numTicks = 7;
+      let ticksHtml = '';
+      for (let k = 0; k < numTicks; k++) {
+        const idx = Math.round((k * (count - 1)) / (numTicks - 1));
+        if (k === 0) {
+          ticksHtml += `<span style="color: #22c55e; font-weight: 700;">${isEn ? 'NOW' : 'TERAZ'}</span>`;
+        } else {
+          ticksHtml += `<span>${fmtTime(points[idx].time)}</span>`;
+        }
+      }
+      ticksEl.innerHTML = ticksHtml;
+    }
   }
 
   render() {
@@ -801,6 +824,15 @@ class SmartStorageChartCard extends HTMLElement {
         subText += ` | ${t.sellNow}: ${parseFloat(currentSellPrice).toFixed(2)} ${curr}`;
       }
       subtitle.textContent = subText;
+    }
+
+    const versionFooter = this.content.querySelector('#emsVersionFooter');
+    if (versionFooter) {
+      const emsVer = this._hass.states['sensor.smart_storage_ems_status']?.attributes?.version
+        || this._hass.states['sensor.smart_storage_ems_diagnostyka']?.attributes?.version
+        || this._hass.states['sensor.smart_storage_ems_diagnostics']?.attributes?.version
+        || '';
+      versionFooter.textContent = emsVer ? `v${emsVer}` : '';
     }
 
     const kpiCharge = this.content.querySelector('#kpiCharge');
@@ -830,8 +862,8 @@ class SmartStorageChartCard extends HTMLElement {
       if (kpiSolar) kpiSolar.textContent = `-- kWh`;
     }
 
-    // Render Timeline Bar (GbbOptimizer-style 24h view)
-    this._renderTimeline(dataPoints);
+    // Render Timeline Bar synchronized with chart X-axis (24h / 48h)
+    this._renderTimeline(displayPoints);
 
     // Render Canvas
     this._drawChart(displayPoints, dynamicMinSoc, hasData);
