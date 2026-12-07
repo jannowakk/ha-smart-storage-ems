@@ -39,7 +39,7 @@ This document focuses **strictly on engineering facts** (architecture, solver en
 | **Decision Engine** | **Mathematical MILP / 48h MPC solver** (global cost optimum) | Daily window-based heuristic + 30-min replanning | Profile-based heuristics (*Defensive, Neutral, Aggressive*) | Tariff threshold heuristic | Cloud optimization heuristic | Simple rule-based logic + daily schedules |
 | **Planning Horizon** | **48 hours (96 rolling steps)** | 24 hours (daily schedule formulated in evening) | 24 hours | 24 hours | Profile-dependent | Hourly schedule / real-time rules |
 | **Battery Physics & Aging** | Strict model: Round-Trip (~81%) + *Battery Stress Cost* (LCOS) | Claimed efficiency accounting | Rough buffer slider (*Small / Medium / Large*) | Basic min/max SoC threshold | Round-trip efficiency settings | Basic min/max SoC threshold |
-| **Inverter Write Frequency** | **Intelligent write-on-change:** protects Flash/EEPROM | **Documented write every 5 minutes** (risk of Flash wear on Deye) | 1-minute telemetry / event-driven writes | Zone-based writes | Integration-dependent | Rule-dependent |
+| **Inverter Write Frequency** | **Intelligent write-on-change:** protects Flash/EEPROM | **Documented write every 5 minutes** (risk of Flash/EEPROM wear on inverters) | 1-minute telemetry / event-driven writes | Zone-based writes | Integration-dependent | Rule-dependent |
 | **Heat Pump Integration** | **Full digital HA integration** (inverter modulation, weather compensation) | **None in hardware** (requires external Home Assistant) | **None** (monitors RS485 meter balance only) | Typically single dry contact **SG Ready** (on/off) | Via external entities (Shelly / Tuya / HA) | External relay module **SG Ready** (on/off) |
 | **Peak Import Mitigation** | **ImportGuard 2.0** (actively curbs compressor surges) | No active throttling mechanism | No dedicated mechanism | Standard inverter ramp response | Automation-dependent | Rule execution delay |
 | **Algorithm Transparency** | **White box (100% open-source)**; full mathematical auditability | Closed-source (*black-box*) cloud | Closed-source (*black-box*) cloud | Closed-source (*black-box*) firmware | Closed-source (*black-box*) cloud | Closed-source (*black-box*) firmware |
@@ -53,7 +53,7 @@ This document focuses **strictly on engineering facts** (architecture, solver en
 ### A. ProfitEMS
 * **Strengths:** Polished mobile UI, conversational AI assistant answering battery status queries, ready-made cybersecurity certificates (NIS2, CRA, RED DA) for PME 2 subsidies.
 * **Engineering Considerations:**
-  * Official documentation explicitly states that setpoints are rewritten to the inverter every 5 minutes. For inverters writing ToU parameters to Flash/EEPROM memory (such as Deye), 100,000+ writes per year pose a serious risk of premature microcontroller storage failure.
+  * Official documentation explicitly states that setpoints are rewritten to the inverter every 5 minutes. For most hybrid inverters (e.g. Deye, FoxESS, Sofar, SolaX, GoodWe) that persist operational ToU configuration registers in non-volatile Flash/EEPROM storage (typically rated for 10k–100k cycles), 105,000+ writes per year pose a serious risk of premature microcontroller storage exhaustion.
   * Lacks relay outputs or digital bus integration for heat pumps; vendor suggests setting up Home Assistant to control the heat pump, which defeats the purpose of an external turn-key cloud gateway.
 
 ### B. Zeronest Energy

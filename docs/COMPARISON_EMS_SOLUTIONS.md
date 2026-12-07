@@ -41,7 +41,7 @@ Poniżej zestawiono komercyjne rozwiązania oferowane na polskim rynku (bramki s
 | **Silnik decyzyjny** | **Matematyczny solver MILP / 48h MPC** (globalne optimum kosztowe) | Heurystyka dobowo-okienkowa (okno tanio/drogo) + korekty co 30 min | Heurystyka profilowa (*Defensywna, Neutralna, Agresywna*) | Heurystyka progowa na bazie taryf i cen | Heurystyka optymalizacyjna w chmurze | Proste reguły logiczne (*Rule-Based*) + harmonogramy |
 | **Horyzont optymalizacji** | **48 godzin (96 kroków kroczących)** | 24 godziny (plan dobowy układany wieczorem) | Plan dobowy | Plan dobowy | Zależny od konfiguracji w chmurze | Harmonogram godzinowy / reguły bieżące |
 | **Fizyka baterii i degradacja** | Ścisły model: Round-Trip (~81%) + *Battery Stress Cost* (LCOS) | Deklarowane uwzględnianie sprawności | Uproszczony wybór bufora (*Mały / Średni / Duży*) | Podstawowy bufor min/max SoC | Parametry sprawności w profilu | Podstawowe ograniczenia min/max SoC |
-| **Częstotliwość zapisu do falownika** | **Inteligentna:** zapis tylko przy zmianie strefy/stanu; ochrona EEPROM/Flash | **Deklarowany w dokumentacji zapis co 5 minut** (ryzyko zużycia Flash w Deye) | Rejestracja co 1 min / nastawy wg zdarzeń | Nastawy strefowe | Zależna od integracji | Zależna od reguł |
+| **Częstotliwość zapisu do falownika** | **Inteligentna (write-on-change):** zapis tylko przy zmianie strefy/stanu; ochrona EEPROM/Flash | **Deklarowany w dokumentacji zapis co 5 minut** (ryzyko degradacji Flash/EEPROM falowników) | Rejestracja co 1 min / nastawy wg zdarzeń | Nastawy strefowe | Zależna od integracji | Zależna od reguł |
 | **Integracja z Pompą Ciepła** | **Pełna integracja cyfrowa w HA** (modulacja, krzywa grzewcza, temperatury) | **Brak w urządzeniu** (wymaga zewnętrznego Home Assistanta) | **Brak** (widzi tylko bilans na liczniku RS485) | Zazwyczaj tylko **styk bezpotencjałowy SG Ready** (on/off) | Przez zewnętrzne encje (np. Shelly / Tuya / HA) | Zewnętrzny moduł przekaźnikowy **SG Ready** (on/off) |
 | **Ochrona przed importem w szczycie** | **ImportGuard 2.0** (tłumi piki sprężarki w czasie rzeczywistym) | Brak aktywnego mechanizmu dławienia | Brak dedykowanego mechanizmu | Standardowy bilans falownika | Zależna od automatyzacji | Zależna od czasu reakcji reguł |
 | **Transparentność algorytmu** | **Biała skrzynka (100% open-source)**; pełny wgląd w każdy wektor | Zamknięty kod (*black-box*) w chmurze | Zamknięty kod (*black-box*) w chmurze | Zamknięty firmware (*black-box*) | Zamknięty kod (*black-box*) w chmurze | Zamknięty firmware (*black-box*) |
@@ -55,7 +55,7 @@ Poniżej zestawiono komercyjne rozwiązania oferowane na polskim rynku (bramki s
 ### A. ProfitEMS
 * **Zalety:** Bardzo estetyczna aplikacja mobilna (iOS/Android), moduł asystenta głosowego AI odpowiadającego na pytania o zużycie, gotowe oświadczenia cyberbezpieczeństwa (NIS2, CRA, RED DA) pod dotację PME 2.
 * **Wady i ryzyka inżynieryjne:**
-  * W oficjalnej dokumentacji technicznej (`profitems.pl/jak-to-dziala`) deklarują zapisywanie nastaw falownika co 5 minut. W przypadku falowników zapisujących parametry ToU w pamięci nieulotnej Flash/EEPROM (jak Deye) oznacza to ponad 100 000 zapisów rocznie, co stwarza ryzyko przedwczesnej awarii pamięci procesora falownika.
+  * W oficjalnej dokumentacji technicznej (`profitems.pl/jak-to-dziala`) deklarują zapisywanie nastaw falownika co 5 minut. W przypadku większości falowników hybrydowych (m.in. Deye, FoxESS, Sofar, SolaX, GoodWe), które rejestry konfiguracyjne (tryby pracy ToU, moce, Min SoC) utrwalają w pamięci nieulotnej Flash/EEPROM mikrokontrolera (DSP/ARM), zapisywanie stałych nastaw co 5 minut oznacza ponad 105 000 cykli zapisu rocznie. Może to prowadzić do przedwczesnego wyczerpania limitu cykli zapisu komórek pamięci procesora falownika.
   * Brak fizycznych wyjść przekaźnikowych ani magistrali do pompy ciepła – producent sugeruje sterowanie pompą poprzez... postawienie Home Assistanta, co rodzi pytanie o sens płacenia za zewnętrzną bramkę chmurową.
 
 ### B. Zeronest Energy
@@ -99,7 +99,7 @@ Poniżej zestawiono komercyjne rozwiązania oferowane na polskim rynku (bramki s
    * Posiadasz Home Assistant (lub chcesz go postawić na tanim mini PC / terminalu za ~300 zł).
    * Posiadasz falownik z jednej ze wspieranych rodzin (Deye, GoodWe, Hoymiles, FoxESS, Sofar, SolaX) lub dowolny inny w trybie Generic YAML.
    * Masz pompę ciepła, klimatyzację lub duży magazyn energii i zależy Ci na **pełnej koordynacji termiczno-elektrycznej**.
-   * Oczekujesz **0 zł kosztów zakupu i 0 zł abonamentu**, 100% lokalnego przetwarzania danych (prywatność) oraz rzetelnego, matematycznego algorytmu MPC (48h) z ochroną pamięci Flash falownika.
+   * Oczekujesz **0 zł kosztów zakupu i 0 zł abonamentu**, 100% lokalnego przetwarzania danych (prywatność) oraz rzetelnego, matematycznego algorytmu MPC (48h) z ochroną pamięci nieulotnej Flash/EEPROM falownika.
 
 2. **Wybierz ProfitEMS, jeśli:**
    * Nie masz i nie chcesz mieć Home Assistanta, zależy Ci na prostej aplikacji na telefon z asystentem głosowym AI, a instalacja składa się wyłącznie z falownika i baterii.
