@@ -546,6 +546,7 @@ class SmartStorageChartCard extends HTMLElement {
         <!-- Canvas -->
         <div class="canvas-container" id="canvasBox">
           <canvas id="emsChartCanvas"></canvas>
+          <div id="chartCrosshair" style="display: none; position: absolute; width: 1px; background: rgba(226, 232, 240, 0.55); pointer-events: none; z-index: 5;"></div>
           <div class="tooltip-box" id="chartTooltip"></div>
         </div>
 
@@ -568,6 +569,7 @@ class SmartStorageChartCard extends HTMLElement {
 
     this._canvas = this.content.querySelector('#emsChartCanvas');
     this._tooltip = this.content.querySelector('#chartTooltip');
+    this._crosshair = this.content.querySelector('#chartCrosshair');
     this._canvasBox = this.content.querySelector('#canvasBox');
 
     const syncLegendUI = () => {
@@ -616,14 +618,18 @@ class SmartStorageChartCard extends HTMLElement {
     });
 
     // Pointer interactions
+    const hidePointer = () => {
+      this._tooltip.style.display = 'none';
+      if (this._crosshair) this._crosshair.style.display = 'none';
+    };
     this._canvas.onmousemove = (e) => this._handlePointer(e.offsetX, e.offsetY);
-    this._canvas.onmouseleave = () => { this._tooltip.style.display = 'none'; };
+    this._canvas.onmouseleave = hidePointer;
     this._canvas.ontouchmove = (e) => {
       const rect = this._canvas.getBoundingClientRect();
       const touch = e.touches[0];
       this._handlePointer(touch.clientX - rect.left, touch.clientY - rect.top);
     };
-    this._canvas.ontouchend = () => { this._tooltip.style.display = 'none'; };
+    this._canvas.ontouchend = hidePointer;
 
     syncLegendUI();
   }
@@ -1194,6 +1200,7 @@ class SmartStorageChartCard extends HTMLElement {
 
     if (mouseX < padLeft || mouseX > padLeft + plotW) {
       this._tooltip.style.display = 'none';
+      if (this._crosshair) this._crosshair.style.display = 'none';
       return;
     }
 
@@ -1201,6 +1208,14 @@ class SmartStorageChartCard extends HTMLElement {
     const idx = Math.min(pts.length - 1, Math.max(0, Math.round(relX * (pts.length - 1))));
     const point = pts[idx];
     if (!point) return;
+
+    if (this._crosshair) {
+      const snapX = padLeft + (idx / Math.max(1, pts.length - 1)) * plotW;
+      this._crosshair.style.left = `${snapX}px`;
+      this._crosshair.style.top = `${padTop}px`;
+      this._crosshair.style.height = `${plotH}px`;
+      this._crosshair.style.display = 'block';
+    }
 
     const timeStr = `${point.time.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'numeric' })} ${point.time.getHours().toString().padStart(2, '0')}:${point.time.getMinutes().toString().padStart(2, '0')}`;
 
