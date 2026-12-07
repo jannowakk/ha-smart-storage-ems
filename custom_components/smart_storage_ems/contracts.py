@@ -19,11 +19,15 @@ from .const import (
     CONF_BINARY_SENSOR_OFFGRID,
     CONF_BUY_PRICE_ATTR,
     CONF_BUY_PRICE_ENTITY,
+    CONF_DEYE_HOLD_MODE,
     CONF_DEYE_NUMBER_CHARGE_CURRENT,
     CONF_DEYE_NUMBER_DISCHARGE_CURRENT,
+    CONF_DEYE_NUMBER_TOU_SOC,
     CONF_DEYE_SELECT_WORK_MODE,
     CONF_DEYE_SWITCH_GRID_CHARGE,
     CONF_DEYE_SWITCH_SELL_SOLAR,
+    DEFAULT_DEYE_HOLD_MODE,
+    DEYE_HOLD_MODE_TOU_SOC,
     CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER,
     CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER,
     CONF_HOYMILES_SELECT_EMS_MODE,
@@ -729,5 +733,18 @@ def get_critical_configuration_errors(hass: HomeAssistant, config: dict[str, Any
                 "entity_id": ent_id,
                 "status": "UNAVAILABLE",
                 "issue": f"Wymagana encja '{contract.label}' ({ent_id}) jest niedostępna (stan: {res.state})!",
+            })
+    if current_inv == INVERTER_TYPE_DEYE:
+        hold_mode = str(config.get(CONF_DEYE_HOLD_MODE, DEFAULT_DEYE_HOLD_MODE))
+        if hold_mode == DEYE_HOLD_MODE_TOU_SOC and not config.get(CONF_DEYE_NUMBER_TOU_SOC):
+            errors.append({
+                "conf_key": CONF_DEYE_NUMBER_TOU_SOC,
+                "label": "Deye: Time of Use Target SOC",
+                "entity_id": "",
+                "status": "NOT_CONFIGURED",
+                "issue": (
+                    "Wybrano strategię HOLD przez Time of Use SOC, ale nie przypisano encji docelowego SOC (deye_number_tou_soc). "
+                    "Sterowanie zablokowane (Safety Halt), aby uniknąć przejścia na prąd rozładowania 0 A."
+                ),
             })
     return errors

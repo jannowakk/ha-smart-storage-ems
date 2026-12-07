@@ -458,7 +458,7 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ): selector.BooleanSelector(),
                 vol.Optional(
                     CONF_OBSERVER_ONLY_MODE,
-                    default=DEFAULT_OBSERVER_ONLY_MODE,
+                    default=True,
                 ): selector.BooleanSelector(),
             }
         )
@@ -466,14 +466,23 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_inverter_actuators(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Krok 2: Pola wykonawcze dedykowane WYŁĄCZNIE dla wybranego falownika."""
-        if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_emhass()
-
+        errors: dict[str, str] = {}
         inv_type = self._data.get(CONF_INVERTER_TYPE, INVERTER_TYPE_GOODWE)
+        if user_input is not None:
+            if (
+                inv_type == INVERTER_TYPE_DEYE
+                and str(user_input.get(CONF_DEYE_HOLD_MODE, DEFAULT_DEYE_HOLD_MODE)) == DEYE_HOLD_MODE_TOU_SOC
+                and not user_input.get(CONF_DEYE_NUMBER_TOU_SOC)
+            ):
+                errors[CONF_DEYE_NUMBER_TOU_SOC] = "deye_tou_soc_required"
+                self._data.update(user_input)
+            else:
+                self._data.update(user_input)
+                return await self.async_step_emhass()
+
         schema_dict = _build_inverter_actuators_schema_dict(inv_type, self._data)
         schema = vol.Schema(schema_dict)
-        return self.async_show_form(step_id="inverter_actuators", data_schema=schema)
+        return self.async_show_form(step_id="inverter_actuators", data_schema=schema, errors=errors)
 
     async def async_step_emhass(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Step 2: Configure EMHASS connection."""
@@ -879,16 +888,25 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_inverter_actuators(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Krok 2: Regulatory i parametry wykonawcze specyficzne dla wybranego falownika."""
-        if user_input is not None:
-            combined = {**self._inverter_data, **user_input}
-            return self.async_create_entry(title="", data=self._apply_step_updates(INVERTER_STEP_FIELDS, combined))
-
+        errors: dict[str, str] = {}
         data = {**self.entry.data, **self.entry.options}
         inv_type = self._inverter_data.get(CONF_INVERTER_TYPE, data.get(CONF_INVERTER_TYPE, INVERTER_TYPE_GOODWE))
+        if user_input is not None:
+            if (
+                inv_type == INVERTER_TYPE_DEYE
+                and str(user_input.get(CONF_DEYE_HOLD_MODE, DEFAULT_DEYE_HOLD_MODE)) == DEYE_HOLD_MODE_TOU_SOC
+                and not user_input.get(CONF_DEYE_NUMBER_TOU_SOC)
+            ):
+                errors[CONF_DEYE_NUMBER_TOU_SOC] = "deye_tou_soc_required"
+                data = {**data, **user_input}
+            else:
+                combined = {**self._inverter_data, **user_input}
+                return self.async_create_entry(title="", data=self._apply_step_updates(INVERTER_STEP_FIELDS, combined))
+
         schema_dict = _build_inverter_actuators_schema_dict(inv_type, data)
 
         schema = vol.Schema(schema_dict)
-        return self.async_show_form(step_id="inverter_actuators", data_schema=schema)
+        return self.async_show_form(step_id="inverter_actuators", data_schema=schema, errors=errors)
 
     async def async_step_emhass(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Configure EMHASS optimization settings."""

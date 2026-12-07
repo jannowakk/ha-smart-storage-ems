@@ -143,6 +143,9 @@
           "solax_battery_nominal_voltage": "SolaX: Napięcie nominalne baterii (V, domyślnie: 200.0)"
         }
       }
+    },
+    "error": {
+      "deye_tou_soc_required": "Strategia Time of Use SOC wymaga przypisania encji docelowego SOC (zapobiega przejściu na prąd rozładowania 0 A)."
     }
   },
   "options": {
@@ -297,6 +300,9 @@
           "weather_alert_entity": "Sensor ostrzeżeń burzowych IMGW"
         }
       }
+    },
+    "error": {
+      "deye_tou_soc_required": "Strategia Time of Use SOC wymaga przypisania encji docelowego SOC (zapobiega przejściu na prąd rozładowania 0 A)."
     }
   }
 }

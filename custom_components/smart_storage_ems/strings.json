@@ -143,6 +143,9 @@
           "solax_battery_nominal_voltage": "SolaX: Battery Nominal Voltage (default: 200.0 V)"
         }
       }
+    },
+    "error": {
+      "deye_tou_soc_required": "Time of Use SOC strategy requires assigning the Deye Target SOC entity (to prevent falling back to 0 A discharge current)."
     }
   },
   "options": {
@@ -297,6 +300,9 @@
           "weather_alert_entity": "Weather Warning Entity"
         }
       }
+    },
+    "error": {
+      "deye_tou_soc_required": "Time of Use SOC strategy requires assigning the Deye Target SOC entity (to prevent falling back to 0 A discharge current)."
     }
   }
 }

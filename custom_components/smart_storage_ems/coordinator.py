@@ -1680,20 +1680,19 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         pv_fc_ok = bool(pv_fc_st and isinstance(pv_fc_st.attributes, dict) and pv_fc_st.attributes.get("forecasts"))
         batt_fc_ok = bool(batt_fc_st and isinstance(batt_fc_st.attributes, dict) and batt_fc_st.attributes.get("battery_scheduled_power"))
         if self._last_mpc_success is not None and pv_fc_ok and not batt_fc_ok:
-            entities_health.append({
-                "key": "emhass_battery_forecast",
+            entities_health["emhass_battery_forecast"] = {
                 "label": "EMHASS Battery Forecast (p_batt_forecast)",
                 "entity_id": "sensor.p_batt_forecast",
                 "status": "error",
                 "value": batt_fc_st.state if batt_fc_st else "missing",
                 "issue": "EMHASS publikuje prognozę PV, ale brak prognozy baterii (battery_scheduled_power). Sprawdź, czy w konfiguracji dodatku EMHASS ustawiono set_use_battery: true.",
-            })
+            }
 
         # 4. Recent Logs
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.6",
+            "version": "1.5.7",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,
