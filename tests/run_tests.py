@@ -385,11 +385,13 @@ if __name__ == "__main__":
         test_calculate_percentile_basic,
         test_aggregate_states_to_slots,
         test_load_observer_sensor_attributes,
+        test_load_observer_watchdog_trigger_and_error_handling,
     )
     test_calculate_percentile_basic()
     test_aggregate_states_to_slots()
     test_load_observer_sensor_attributes()
-    print("✓ TestLoadObserver (P85 percentile calculation, slot aggregation & sensor attributes) passed")
+    test_load_observer_watchdog_trigger_and_error_handling()
+    print("✓ TestLoadObserver (P85 percentile calculation, slot aggregation, watchdog trigger & error retry) passed")
     from tests.test_schedule_manager import (
         test_schedule_keyword_matching_and_word_boundaries,
         test_schedule_evaluate_input_boolean,

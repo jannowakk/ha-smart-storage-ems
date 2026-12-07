@@ -945,6 +945,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_enforce_plan_tick(self, _now: Any) -> None:
         """Periodic watchdog tick (runs every 60s). Only enforces plan on state transitions."""
         now_dt = datetime.now()
+        # Trigger background passive P85 load observer once daily (approx every 23h), independent of mode/watchdog
+        now_dt_tz = dt_util.now()
+        if self._load_observer_last_run is None or (now_dt_tz - self._load_observer_last_run).total_seconds() > 82800:
+            self.hass.async_create_task(self.async_refresh_load_observer())
+
         # Watchdog: ensure MPC has run successfully
         if not self._mpc_in_progress:
             if self._last_mpc_success is None:
@@ -1122,10 +1127,6 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 50.0) / 100.0
         self._target_power = p_batt
         now_dt = dt_util.now()
-        # Trigger background passive P85 load observer once daily (approx every 23h)
-        if self._load_observer_last_run is None or (now_dt - self._load_observer_last_run).total_seconds() > 82800:
-            self._load_observer_last_run = now_dt
-            self.hass.async_create_task(self.async_refresh_load_observer())
         enable_price_guard = self.config.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)
         allow_battery_export = bool(self.config.get(CONF_ALLOW_BATTERY_EXPORT, DEFAULT_ALLOW_BATTERY_EXPORT))
         is_cheap_zone = self._is_cheap_buy_price(now_dt)

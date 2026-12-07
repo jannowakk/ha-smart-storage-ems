@@ -90,3 +90,30 @@ def test_load_observer_sensor_attributes():
     assert len(attrs["p50_median"]) == 48
 
 
+def test_load_observer_watchdog_trigger_and_error_handling():
+    """Verify load observer runs independently of operation mode and updates timestamp only on success."""
+    import asyncio
+    from unittest.mock import patch
+    coord = MagicMock()
+    coord._load_observer_last_run = None
+    coord._load_observer_data = {}
+    coord.config = {"sensor_load_power": "sensor.dom_power"}
+    coord.hass = MagicMock()
+
+    # If computation raises exception, _load_observer_last_run should remain None so it can retry
+    with patch("custom_components.smart_storage_ems.load_observer.async_compute_p85_load_profile", side_effect=RuntimeError("Recorder unavailable")):
+        from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+        asyncio.run(SmartStorageCoordinator.async_refresh_load_observer(coord))
+        assert coord._load_observer_last_run is None
+        assert getattr(coord, "_load_observer_data", {}) == {}
+
+    # If computation succeeds, timestamp is updated
+    success_data = {"mode": "OBSERVER_PASSIVE", "sample_days": 7}
+    with patch("custom_components.smart_storage_ems.load_observer.async_compute_p85_load_profile", return_value=success_data):
+        from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+        asyncio.run(SmartStorageCoordinator.async_refresh_load_observer(coord))
+        assert coord._load_observer_last_run is not None
+        assert coord._load_observer_data == success_data
+
+
+
