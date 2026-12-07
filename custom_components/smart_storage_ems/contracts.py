@@ -17,6 +17,8 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_OFFGRID_SENSOR,
+    DEFAULT_INVERT_OFFGRID_SENSOR,
     CONF_BUY_PRICE_ATTR,
     CONF_BUY_PRICE_ENTITY,
     CONF_DEYE_HOLD_MODE,
@@ -679,14 +681,28 @@ def validate_all_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[s
         if not ent_id:
             continue
         _, res = contract.validate(hass, config)
+        display_state = res.state
+        raw_details = res.raw_details
+        if (
+            contract.conf_key == CONF_BINARY_SENSOR_OFFGRID
+            and bool(config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
+            and res.state is not None
+        ):
+            raw_lower = str(res.state).strip().lower()
+            if raw_lower in ("on", "true", "1"):
+                display_state = "off"
+                raw_details = f"raw: {res.state} (inverted)"
+            elif raw_lower in ("off", "false", "0"):
+                display_state = "on"
+                raw_details = f"raw: {res.state} (inverted)"
         results[ent_id] = {
             "label": contract.label,
             "status": res.status,
-            "state": res.state,
+            "state": display_state,
             "unit": res.unit,
             "device_class": res.device_class,
             "issue": res.issue,
-            "raw_attribute": res.raw_details,
+            "raw_attribute": raw_details,
             "last_updated": res.last_updated,
         }
     return results
