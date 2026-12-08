@@ -45,3 +45,9 @@ htmlcov/
 
 # Local development notes & ideas (private)
 DEV_NOTES.md
+
+# Private Knowledge Base SPA tools (local-only)
+docs/knowledge-base/index.html
+docs/knowledge-base/knowledge-data.js
+docs/knowledge-base/faq-social-media.md
+
