@@ -19,6 +19,7 @@ from .const import (
     DEFAULT_ENABLE_EEPROM_COUNTER,
     DOMAIN,
     RECOMMENDED_ACTIONS,
+    VERSION,
 )
 from .coordinator import SmartStorageCoordinator
 
@@ -81,7 +82,7 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
         prices = self.coordinator._buy_prices
         sell_prices = getattr(self.coordinator, "_sell_prices", [])
         return {
-            "version": self.coordinator.get_diagnostics_data().get("version"),
+            "version": VERSION,
             "config_error": getattr(self.coordinator, "_config_error", None),
             "config_error_details": getattr(self.coordinator, "_config_error_details", None),
             "tariff_mode": self.coordinator._tariff_mode,
@@ -289,7 +290,7 @@ class SmartStorageDiagnosticSensor(CoordinatorEntity[SmartStorageCoordinator], S
             "zrodlo_prognozy_zuzycia": diag.get("forecasts", {}).get("load_source"),
             "taryfa": diag.get("tariffs", {}).get("tariff_mode"),
             "dynamiczny_min_soc": diag.get("dynamic_min_soc_pct"),
-            "status_emhass": "OK" if diag.get("emhass", {}).get("last_mpc_success") else "Brak danych / Błąd",
+            "status_emhass": "Optymalny" if diag.get("emhass", {}).get("last_mpc_success") else "Brak danych / Błąd",
             "ostatnie_przeliczenie_mpc": diag.get("emhass", {}).get("last_mpc_success"),
             "entities_health": diag.get("entities_health", {}),
             "recent_logs": diag.get("recent_logs", []),

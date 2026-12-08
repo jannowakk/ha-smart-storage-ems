@@ -37,18 +37,22 @@ class SofarInverter(BaseInverter):
         self._number_charge_power = config.get(CONF_SOFAR_NUMBER_CHARGE_POWER)
         self._number_discharge_power = config.get(CONF_SOFAR_NUMBER_DISCHARGE_POWER)
 
-    def _find_matching_option(self, entity_id: str, candidates: set[str]) -> str | None:
+    def _find_matching_option(self, entity_id: str, candidates: tuple[str, ...] | list[str] | set[str]) -> str | None:
         """Find the matching option string from entity's available options attribute."""
         state = self.hass.states.get(entity_id)
         if not state:
             return None
         options = state.attributes.get("options", [])
+        candidates_lower = [c.lower() for c in candidates]
         for opt in options:
-            if opt.lower() in candidates:
+            if opt.lower() in candidates_lower:
                 return opt
-        return next(iter(candidates), None)
+        # Fallback deterministyczny - zwraca pierwszy zdefiniowany kandydat w ustalonej kolejności
+        for c in candidates:
+            return c
+        return None
 
-    async def _safe_select_option(self, entity_id: str, candidates: set[str]) -> None:
+    async def _safe_select_option(self, entity_id: str, candidates: tuple[str, ...] | list[str] | set[str]) -> None:
         """Select an option matching one of the candidate strings."""
         state = self.hass.states.get(entity_id)
         current = state.state.lower() if state else ""

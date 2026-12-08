@@ -490,10 +490,26 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if attr_name and attr_name in state.attributes:
                     val = state.attributes[attr_name]
                     if isinstance(val, list):
-                        return [float(x) for x in val if x is not None]
+                        parsed = []
+                        for x in val:
+                            try:
+                                if x is not None:
+                                    parsed.append(float(x))
+                            except (ValueError, TypeError):
+                                pass
+                        if parsed:
+                            return parsed
                 try:
                     if isinstance(state.state, list):
-                        return [float(x) for x in state.state]
+                        parsed_state = []
+                        for x in state.state:
+                            try:
+                                if x is not None:
+                                    parsed_state.append(float(x))
+                            except (ValueError, TypeError):
+                                pass
+                        if parsed_state:
+                            return parsed_state
                 except (ValueError, TypeError):
                     pass
 
@@ -719,7 +735,6 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             cutoff_idx = int(len(sorted_prices) * 0.35)
             cheap_threshold = sorted_prices[cutoff_idx]
             return current_price <= cheap_threshold
-            return current_price <= cheap_threshold
 
         return True
 
@@ -856,7 +871,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
             min_soc = self.calculate_dynamic_min_soc()
             is_winter = (self.current_season == "zima")
-            final_soc = max(min_soc, min_soc) if is_winter else max(1.0 - soc, min_soc)
+            # W zimie dążymy do bezpiecznego min_soc (ochrona zasilania), w lecie do autokonsumpcji
+            # z zachowaniem rezerwy dynamicznego min_soc
+            final_soc = min_soc
             deficit_cost = 1.0 if is_winter else 0.40
 
             payload = EmhassClient.build_mpc_payload(
