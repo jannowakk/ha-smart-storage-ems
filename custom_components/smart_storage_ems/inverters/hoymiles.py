@@ -40,6 +40,7 @@ class HoymilesInverter(BaseInverter):
         self._number_max_discharge_power = config.get(CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER)
         self._number_force_charge_soc = config.get(CONF_HOYMILES_NUMBER_FORCE_CHARGE_SOC)
         self._number_force_discharge_soc = config.get(CONF_HOYMILES_NUMBER_FORCE_DISCHARGE_SOC)
+        self._last_discharge_power_pct: float | None = None
         self._rated_power = float(
             config.get(CONF_HOYMILES_RATED_POWER) or DEFAULT_HOYMILES_RATED_POWER
         )
@@ -112,6 +113,14 @@ class HoymilesInverter(BaseInverter):
         # Max Charge Power to 0% and Max Discharge Power to 0% in Self-Use mode,
         # or switching to Self-Use.
         if self._number_max_discharge_power:
+            st = self.hass.states.get(self._number_max_discharge_power)
+            if st is not None:
+                try:
+                    cur = float(st.state)
+                    if cur > 0.0:
+                        self._last_discharge_power_pct = cur
+                except (ValueError, TypeError):
+                    pass
             await self._safe_set_number(self._number_max_discharge_power, 0.0)
         if self._number_max_charge_power:
             await self._safe_set_number(self._number_max_charge_power, 0.0)
@@ -135,6 +144,18 @@ class HoymilesInverter(BaseInverter):
             await self._safe_set_number(self._number_force_charge_soc, 100.0)
         if self._number_max_charge_power:
             await self._safe_set_number(self._number_max_charge_power, pct)
+        if self._number_max_discharge_power:
+            # Restore discharge limit only if frozen at 0% by HOLD (keep user limits)
+            st = self.hass.states.get(self._number_max_discharge_power)
+            try:
+                frozen = st is not None and float(st.state) <= 1.0
+            except (ValueError, TypeError):
+                frozen = False
+            if frozen:
+                await self._safe_set_number(
+                    self._number_max_discharge_power,
+                    self._last_discharge_power_pct or 100.0,
+                )
         if self._select_ems_mode:
             await self._safe_select_option(self._select_ems_mode, GRID_CHARGE_OPTIONS)
 
@@ -153,6 +174,24 @@ class HoymilesInverter(BaseInverter):
         """Ensure grid export is allowed."""
         # For Hoymiles, discharge power limit handles export rate.
         pass
+
+    async def async_on_offgrid(self) -> None:
+        """Emergency failsafe on blackout: immediately restore full discharge capability for EPS."""
+        _LOGGER.warning("Hoymiles: Grid outage detected! Restoring discharge limit to 100% for EPS.")
+        # Each step is attempted independently so one failure cannot block unlocking.
+        if self._number_max_discharge_power:
+            try:
+                await self._safe_set_number(
+                    self._number_max_discharge_power,
+                    self._last_discharge_power_pct or 100.0,
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.error("Hoymiles off-grid: failed to restore discharge limit: %s", err)
+        if self._select_ems_mode:
+            try:
+                await self._safe_select_option(self._select_ems_mode, SELF_USE_OPTIONS)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.error("Hoymiles off-grid: failed to select self-use: %s", err)
 
     async def async_apply_standby_prevention(self) -> None:
         """Keep battery alive in standby if needed."""

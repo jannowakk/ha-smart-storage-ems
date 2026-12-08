@@ -31,4 +31,6 @@ class SmartStorageOptimizeNowButton(CoordinatorEntity[SmartStorageCoordinator], 
 
     async def async_press(self) -> None:
         """Trigger instant optimization as background task without blocking UI websocket."""
-        self.hass.async_create_task(self.coordinator.async_run_mpc())
+        self.coordinator.track_task(
+            self.hass.async_create_task(self.coordinator.async_run_mpc())
+        )

@@ -502,6 +502,42 @@ def test_deye_preserves_zero_export_to_load() -> None:
     assert len(select_calls) == 0
 
 
+def test_deye_charge_restores_discharge_only_when_frozen_and_stale_import_guard() -> None:
+    """Deye charge restores discharge limit only if frozen at 0A; stale ImportGuard task backs off."""
+    from custom_components.smart_storage_ems.inverters.deye import DeyeInverter
+    from custom_components.smart_storage_ems.const import (
+        CONF_DEYE_NUMBER_DISCHARGE_CURRENT,
+        OPERATION_MODE_HOLD,
+    )
+
+    for cur, expect_restore in (("0.0", True), ("40.0", False)):
+        hass_mock = MagicMock()
+        calls = []
+
+        async def mock_call(domain, service, data, blocking=True, _c=calls):
+            _c.append((domain, service, data))
+
+        hass_mock.services.async_call = mock_call
+        st = MagicMock()
+        st.state = cur
+        hass_mock.states.get = lambda eid, _s=st: _s if eid == "number.discharge" else None
+        drv = DeyeInverter(hass_mock, {CONF_DEYE_NUMBER_DISCHARGE_CURRENT: "number.discharge"})
+        drv._use_tou_soc_hold = lambda: False
+        drv._get_restore_discharge_current = lambda: 80.0
+        drv._async_set_number = AsyncMock()
+        drv._async_set_switch = AsyncMock()
+        asyncio.run(drv.async_charge_battery(1000))
+        restored = any(c.args[0] == "number.discharge" for c in drv._async_set_number.call_args_list)
+        assert restored == expect_restore, (cur, restored)
+
+    coord = _create_test_coordinator(datetime(2026, 12, 1, 10, 35, 0))
+    coord.inverter = MagicMock()
+    coord.inverter.async_self_consumption = AsyncMock()
+    coord.operation_mode = OPERATION_MODE_HOLD
+    asyncio.run(coord._async_import_guard_self_consumption())
+    coord.inverter.async_self_consumption.assert_not_called()
+
+
 def test_v15_c2_pv_export_import_guard_manual_hold_and_helpers() -> None:
     """Verify C2 PV export standby, manual hold_standby ImportGuard suppression, helper binary sensors & economics."""
     from homeassistant.util import dt as dt_util
@@ -579,3 +615,27 @@ def test_v15_c2_pv_export_import_guard_manual_hold_and_helpers() -> None:
 
 
 
+
+
+def test_import_guard_stale_task_clears_override_and_track_task_after_unload() -> None:
+    """Stale ImportGuard task clears active_override; track_task cancels after unload."""
+    for attr, val in (
+        ("_cheap_valley_hold_active", True),
+        ("_is_grid_charging", True),
+        ("observer_only_mode", True),
+        ("_reserve_hold_active", True),
+        ("_unloaded", True),
+    ):
+        coord = _create_test_coordinator(datetime(2026, 12, 1, 10, 35, 0))
+        coord.import_guard.clear_override = MagicMock()
+        setattr(coord, attr, val)
+        asyncio.run(coord._async_import_guard_self_consumption())
+        coord.inverter.async_self_consumption.assert_not_called()
+        coord.import_guard.clear_override.assert_called_once()
+
+    coord = _create_test_coordinator(datetime(2026, 12, 1, 10, 35, 0))
+    coord._unloaded = True
+    task = MagicMock()
+    assert coord.track_task(task) is None
+    task.cancel.assert_called_once()
+    assert task not in coord._background_tasks

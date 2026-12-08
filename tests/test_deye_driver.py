@@ -653,3 +653,79 @@ if __name__ == "__main__":
     test_deye_self_consumption()
     test_deye_force_charge()
     print("All Deye unit tests passed successfully!")
+
+
+def test_offgrid_enforce_plan_no_deadlock_and_reactive_listener():
+    """Off-Grid path inside async_enforce_plan must not re-acquire the inverter lock; listener unlocks EPS."""
+    from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+
+    hass = MagicMock()
+    states = {"binary_sensor.grid": MagicMock(state="off")}
+    hass.states.get = MagicMock(side_effect=lambda eid: states.get(eid))
+    coord = SmartStorageCoordinator(hass, {CONF_BINARY_SENSOR_OFFGRID: "binary_sensor.grid"})
+    coord._notify_coordinator_update = MagicMock()
+    coord.inverter = MagicMock()
+    coord.inverter.async_on_offgrid = AsyncMock()
+
+    async def scenario():
+        await asyncio.wait_for(coord._async_on_offgrid_change(None), timeout=2)
+        coord.inverter.async_on_offgrid.assert_not_awaited()
+
+    # Grid ON -> reactive handler goes through enforce_plan (mocked) without hanging
+    coord.async_enforce_plan = AsyncMock()
+    asyncio.run(scenario())
+
+    coord2 = SmartStorageCoordinator(hass, {CONF_BINARY_SENSOR_OFFGRID: "binary_sensor.grid"})
+    coord2._notify_coordinator_update = MagicMock()
+    coord2.inverter = MagicMock()
+    coord2.inverter.async_on_offgrid = AsyncMock()
+    states["binary_sensor.grid"].state = "on"  # not inverted: on == off-grid
+    async def off():
+        await asyncio.wait_for(coord2._async_on_offgrid_change(None), timeout=2)
+        await asyncio.wait_for(coord2.async_enforce_plan(), timeout=2)
+    asyncio.run(off())
+    assert coord2.inverter.async_on_offgrid.await_count == 2
+
+
+def test_deye_hold_to_charge_restores_discharge_current_no_attribute_error():
+    """HOLD(0A legacy) -> CHARGE must restore discharge current without AttributeError."""
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+
+    state_discharge = MagicMock()
+    state_discharge.state = "0.0"
+    state_discharge.attributes = {"max": 350.0}
+    state_charge = MagicMock()
+    state_charge.state = "0.0"
+    state_gc = MagicMock()
+    state_gc.state = "off"
+    states = {
+        "number.deye_max_discharge_current": state_discharge,
+        "number.deye_max_charge_current": state_charge,
+        "switch.deye_grid_charge": state_gc,
+    }
+    hass.states.get = MagicMock(side_effect=lambda e: states.get(e))
+
+    base = {
+        CONF_DEYE_NUMBER_DISCHARGE_CURRENT: "number.deye_max_discharge_current",
+        CONF_DEYE_NUMBER_CHARGE_CURRENT: "number.deye_max_charge_current",
+        CONF_DEYE_SWITCH_GRID_CHARGE: "switch.deye_grid_charge",
+        CONF_DEYE_BATTERY_NOMINAL_VOLTAGE: 50.0,
+    }
+    # Case 1: configured cap
+    inv = DeyeInverter(hass, {**base, CONF_DEYE_MAX_DISCHARGE_CURRENT: 200.0})
+    asyncio.run(inv.async_charge_battery(2500))
+    hass.services.async_call.assert_any_call(
+        "number", "set_value",
+        {"entity_id": "number.deye_max_discharge_current", "value": 200.0},
+        blocking=True,
+    )
+    # Case 2: no configured cap -> fallback to entity max attribute
+    hass.services.async_call.reset_mock()
+    inv2 = DeyeInverter(hass, base)
+    asyncio.run(inv2.async_charge_battery(2500))
+    hass.services.async_call.assert_any_call(
+        "number", "set_value",
+        {"entity_id": "number.deye_max_discharge_current", "value": 350.0},
+        blocking=True,
+    )

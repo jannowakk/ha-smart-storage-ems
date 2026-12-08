@@ -6,6 +6,12 @@ from datetime import datetime
 from typing import Any
 import aiohttp
 
+from .const import (
+    BATTERY_CHARGE_EFFICIENCY,
+    BATTERY_DISCHARGE_EFFICIENCY,
+    LCOS_PLN_PER_KWH,
+)
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -115,7 +121,7 @@ class EmhassClient:
         horizon: int = 96,
         cost_function: str = "cost",
         soc_deficit_cost: float = 0.4,
-        battery_stress_cost: float = 0.05,
+        battery_stress_cost: float = LCOS_PLN_PER_KWH,
     ) -> dict[str, Any]:
         """Build standard MPC payload for EMHASS."""
         # Trim or pad lists to match horizon
@@ -145,10 +151,10 @@ class EmhassClient:
             "soc_init": round(soc_init, 2),
             "soc_final": round(soc_final, 2),
             "prediction_horizon": horizon,
-            "weight_battery_charge": 0.01,
-            "weight_battery_discharge": 0.01,
-            "battery_discharge_efficiency": 0.90,
-            "battery_charge_efficiency": 0.90,
+            "weight_battery_charge": 0.0,
+            "weight_battery_discharge": 0.0,
+            "battery_discharge_efficiency": BATTERY_DISCHARGE_EFFICIENCY,
+            "battery_charge_efficiency": BATTERY_CHARGE_EFFICIENCY,
             "battery_stress_cost": round(battery_stress_cost, 2),
             "costfun": cost_function,
             "battery_soc_deficit_cost": round(soc_deficit_cost, 2),

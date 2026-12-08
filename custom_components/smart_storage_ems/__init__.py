@@ -102,4 +102,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator: SmartStorageCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
         for unsub in coordinator._unsubscribe_listeners:
             unsub()
+        await coordinator.async_cancel_tasks()
     return unload_ok

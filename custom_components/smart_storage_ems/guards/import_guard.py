@@ -1,7 +1,10 @@
 """Real-time Zero Import Guard for Smart Storage EMS."""
 
+import asyncio
 import logging
 import time
+from typing import Any
+from collections.abc import Awaitable, Callable
 from homeassistant.core import HomeAssistant, callback
 
 from ..const import (
@@ -28,6 +31,11 @@ class ImportGuard:
     ) -> None:
         self.hass = hass
         self.inverter = inverter
+        # Optional coordinator-provided runner (inverter lock + off-grid check)
+        self.self_consumption_runner: Callable[[], Awaitable[bool | None]] | None = None
+        # Optional coordinator-provided tracker so tasks are cancelled on unload
+        self.task_tracker: Callable[[Any], Any] | None = None
+        self._runner_pending: bool = False
         self.import_sensor = import_sensor
         self.threshold = max(50.0, float(threshold))
         self.duration = max(0, int(duration))
@@ -167,6 +175,10 @@ class ImportGuard:
             self._breach_since = None
             return False
 
+        # A self-consumption write is already in flight: do not spawn duplicates
+        if self._runner_pending:
+            return False
+
         # Anti-flapping cooldown: do not spam inverter commands while recent override is active
         if self.is_in_cooldown(ts):
             self._breach_since = None
@@ -187,10 +199,36 @@ class ImportGuard:
             self.duration,
             battery_soc_pct,
         )
-        self._breach_since = None
-        self._last_trigger_ts = ts
-        self._active_override = True
         self._pv_surplus_since = None
         self._trigger_count += 1
-        self.hass.async_create_task(self.inverter.async_self_consumption())
+        self._runner_pending = True
+        task = self.hass.async_create_task(self._run_enforcement(ts))
+        if self.task_tracker is not None:
+            tracked = self.task_tracker(task)
+            if tracked is None:
+                # Coordinator unloaded: task cancelled, release state
+                self._runner_pending = False
+                self._breach_since = None
         return True
+
+    async def _run_enforcement(self, ts: float) -> None:
+        """Run the runner; commit trigger timestamps/override only after a successful write."""
+        runner = self.self_consumption_runner or self.inverter.async_self_consumption
+        started = time.monotonic()
+        try:
+            result = await runner()
+            if result is False:
+                self._breach_since = None
+                return
+            # Cooldown starts at write completion (ts shifted by time spent waiting for lock/write)
+            self._last_trigger_ts = ts + (time.monotonic() - started)
+            self._active_override = True
+            self._breach_since = None
+        except asyncio.CancelledError:
+            self._breach_since = None
+            raise
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.error("ImportGuard: self-consumption write failed: %s", err)
+            self._breach_since = None
+        finally:
+            self._runner_pending = False

@@ -17,6 +17,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    LCOS_PLN_PER_KWH,
+    ROUND_TRIP_EFFICIENCY,
     ACTION_EXPORT_PV,
     ACTION_FORCE_CHARGE,
     ACTION_FORCE_DISCHARGE,
@@ -190,6 +192,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             duration=int(float(raw_ig_dur)) if raw_ig_dur is not None else DEFAULT_IMPORT_GUARD_DURATION,
         )
         raw_enable_ig = config.get(CONF_ENABLE_IMPORT_GUARD)
+        self.import_guard.self_consumption_runner = self._async_import_guard_self_consumption
+        self.import_guard.task_tracker = self.track_task
         self.import_guard.set_enabled(True if raw_enable_ig is None else bool(raw_enable_ig))
 
         energy_thresh = float(config.get(CONF_PV_ENERGY_THRESHOLD, DEFAULT_PV_ENERGY_THRESHOLD))
@@ -237,6 +241,12 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._load_observer_data: dict[str, Any] = {}
         self._load_observer_last_run: datetime | None = None
         self._decision_history: collections.deque[dict[str, Any]] = collections.deque(maxlen=10)
+        self._inverter_lock_obj: asyncio.Lock | None = None
+        self._mpc_pending_rerun: bool = False
+        self._publish_retry_count: int = 0
+        self._unloaded: bool = False
+        self._background_tasks: set[asyncio.Task[Any]] = set()
+        self._is_offgrid_emergency: bool = False
 
         pkg_logger = logging.getLogger(__package__ or f"custom_components.{DOMAIN}")
         existing_handlers = [h for h in pkg_logger.handlers if isinstance(h, DiagnosticLogHandler)]
@@ -270,6 +280,70 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if last["action"] == action and last["trigger"] == trigger:
                 return
         self._decision_history.appendleft(entry)
+
+    @property
+    def _inverter_lock(self) -> asyncio.Lock:
+        """Lazily create the lock inside the running event loop."""
+        if self._inverter_lock_obj is None:
+            self._inverter_lock_obj = asyncio.Lock()
+        return self._inverter_lock_obj
+
+    def _spawn(self, coro: Any) -> Any:
+        """Schedule a background coroutine via hass and track it for cleanup on unload."""
+        if self._unloaded:
+            if asyncio.iscoroutine(coro):
+                coro.close()
+            return None
+        task = self.hass.async_create_task(coro)
+        if isinstance(task, asyncio.Future):
+            self.track_task(task)
+        return task
+
+    def track_task(self, task: asyncio.Task[Any]) -> asyncio.Task[Any]:
+        """Track background task for proper cleanup on unload."""
+        if self._unloaded:
+            if hasattr(task, "cancel"):
+                task.cancel()
+            return None  # type: ignore[return-value]
+        self._background_tasks.add(task)
+
+        def _on_done(t: asyncio.Task[Any]) -> None:
+            self._background_tasks.discard(t)
+            if not t.cancelled() and t.exception():
+                _LOGGER.error("Background task %s raised unhandled exception: %s", t, t.exception())
+
+        task.add_done_callback(_on_done)
+        return task
+
+    async def async_hold_battery(self) -> None:
+        """Hold battery unless an off-grid emergency is in progress."""
+        if self._is_offgrid_emergency:
+            return
+        await self.inverter.async_hold_battery()
+
+    async def async_charge_battery(self, power_w: int) -> None:
+        """Force charge unless an off-grid emergency is in progress."""
+        if self._is_offgrid_emergency:
+            return
+        await self.inverter.async_charge_battery(power_w)
+
+    async def async_export_to_grid(self, power_w: int) -> None:
+        """Force export unless an off-grid emergency is in progress."""
+        if self._is_offgrid_emergency:
+            return
+        await self.inverter.async_export_to_grid(power_w)
+
+    async def async_cancel_tasks(self) -> None:
+        """Cancel and wait for all background tasks on integration unload."""
+        self._unloaded = True
+        if not self._background_tasks:
+            return
+        tasks = [t for t in self._background_tasks if isinstance(t, asyncio.Future)]
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._background_tasks.clear()
 
     async def async_refresh_schedule(self) -> bool:
         """Evaluate shift work & schedule archetypes for today and tomorrow. Returns True if changed."""
@@ -310,7 +384,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.schedule_manager.home_office_default = enabled
         _LOGGER.info("Smart Storage EMS: Tryb Pracy Zdalnej (Home Office) przełączony na: %s", "WŁĄCZONY" if enabled else "WYŁĄCZONY")
         await self.async_refresh_schedule()
-        self.hass.async_create_task(self.async_run_mpc())
+        self._spawn(self.async_run_mpc())
         self._notify_coordinator_update()
 
     def _in_ha_boot_grace(self, first_error: dict[str, Any] | None = None) -> bool:
@@ -418,6 +492,17 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
             )
 
+        # Reactive listener for Off-Grid / Blackout sensor (instant emergency unlock for EPS/LOAD)
+        offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
+        if offgrid_sensor:
+            self._unsubscribe_listeners.append(
+                async_track_state_change_event(
+                    self.hass,
+                    [offgrid_sensor],
+                    self._async_on_offgrid_change,
+                )
+            )
+
         # Check critical configuration contracts
         self.check_critical_contracts()
 
@@ -436,7 +521,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await asyncio.sleep(20)
             await self.async_run_mpc()
 
-        self.hass.async_create_task(_delayed_initial_mpc())
+        self._spawn(_delayed_initial_mpc())
 
     async def _async_external_min_soc_changed(self, event: Any) -> None:
         """Recalculate reserve and trigger MPC when external Min SoC sensor changes."""
@@ -450,12 +535,39 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._notify_coordinator_update()
             await self.async_enforce_plan()
-            self.hass.async_create_task(self.async_run_mpc())
+            self._spawn(self.async_run_mpc())
 
     async def _async_scheduled_mpc_tick(self, _now: Any) -> None:
         """Scheduled 30-min clock-aligned MPC optimization tick."""
         _LOGGER.info("Executing scheduled clock-aligned MPC optimization cycle")
         await self.async_run_mpc()
+
+    async def _async_on_offgrid_change(self, event: Any) -> None:
+        """Instantly react to grid loss / restoration with highest safety priority."""
+        offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
+        if not offgrid_sensor:
+            return
+        offgrid_state = self.hass.states.get(offgrid_sensor)
+        if not offgrid_state or offgrid_state.state in ("unknown", "unavailable"):
+            return
+
+        raw_state = str(offgrid_state.state).lower()
+        invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
+        is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
+
+        if is_offgrid:
+            _LOGGER.warning("REACTIVE FAILSAFE: Grid loss detected on %s! Instantly releasing inverter to EPS/Off-Grid mode.", offgrid_sensor)
+            self._is_offgrid_emergency = True
+            async with self._inverter_lock:
+                await self.inverter.async_on_offgrid()
+            self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
+            self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
+            self._record_decision("Off-Grid", "Pauza", "Natychmiastowe wykrycie braku sieci (odblokowano rozładowanie EPS/LOAD)")
+            self._notify_coordinator_update()
+        else:
+            self._is_offgrid_emergency = False
+            _LOGGER.info("REACTIVE FAILSAFE: Grid restoration detected on %s. Rescheduling MPC enforcement.", offgrid_sensor)
+            await self.async_enforce_plan()
 
     def _get_float_state(self, entity_id: str | None, default: float = 0.0) -> float:
         """Safely fetch float state of an entity (supports sensors and weather entities)."""
@@ -796,7 +908,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False
 
         if self._mpc_in_progress:
-            _LOGGER.debug("MPC run already in progress, skipping duplicate call")
+            _LOGGER.debug("MPC run already in progress; queuing pending re-run.")
+            self._mpc_pending_rerun = True
             return False
 
         self._mpc_in_progress = True
@@ -871,9 +984,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
             min_soc = self.calculate_dynamic_min_soc()
             is_winter = (self.current_season == "zima")
-            # W zimie dążymy do bezpiecznego min_soc (ochrona zasilania), w lecie do autokonsumpcji
-            # z zachowaniem rezerwy dynamicznego min_soc
-            final_soc = min_soc
+            # W zimie dążymy do bezpiecznego min_soc (ochrona zasilania),
+            # w lecie soc_final wiążemy ze stabilnym buforem (np. soc_init ograniczonym do rozsądnego zakresu)
+            final_soc = min_soc if is_winter else max(min_soc, min(0.80, soc))
             deficit_cost = 1.0 if is_winter else 0.40
 
             payload = EmhassClient.build_mpc_payload(
@@ -901,15 +1014,33 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 success = await self.emhass.async_run_mpc_optimization(payload)
 
             if success:
-                self._last_mpc_success = datetime.now()
-                await self.emhass.async_publish_data()
+                published = await self.emhass.async_publish_data()
+                if not published:
+                    _LOGGER.warning("EMHASS MPC optimization succeeded, but data publishing failed; will retry on next cycle.")
+                    self._last_ems_action = "Błąd publikacji danych EMHASS"
+                    self._last_mpc_success = None
+                    if self._publish_retry_count < 2:
+                        self._publish_retry_count += 1
+                        if not self._unloaded:
+                            self._mpc_pending_rerun = True
+                    else:
+                        self._publish_retry_count = 0
+                        _LOGGER.warning("EMHASS publish-data failed repeatedly. Aborting immediate retry to prevent infinite loop.")
+                    self._notify_coordinator_update()
+                    return False
+                self._publish_retry_count = 0
                 await self.async_enforce_plan()
+                self._last_mpc_success = datetime.now()
             else:
                 self._last_ems_action = "Błąd połączenia / optymalizacji EMHASS"
                 self._notify_coordinator_update()
             return success
         finally:
             self._mpc_in_progress = False
+            if self._mpc_pending_rerun and not self._unloaded:
+                self._mpc_pending_rerun = False
+                _LOGGER.info("Executing queued MPC optimization cycle triggered during previous run.")
+                self._spawn(self.async_run_mpc())
 
     @property
     def inverter_write_count(self) -> int:
@@ -965,7 +1096,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Trigger background passive P85 load observer once daily (approx every 23h), independent of mode/watchdog
         now_dt_tz = dt_util.now()
         if self._load_observer_last_run is None or (now_dt_tz - self._load_observer_last_run).total_seconds() > 82800:
-            self.hass.async_create_task(self.async_refresh_load_observer())
+            self._spawn(self.async_refresh_load_observer())
 
         # Watchdog: ensure MPC has run successfully
         if not self._mpc_in_progress:
@@ -973,13 +1104,13 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # If 45s passed since setup and no successful run yet, trigger retry
                 if (now_dt - self._setup_time) >= timedelta(seconds=45):
                     _LOGGER.info("Initial MPC run pending or failed on boot. Triggering watchdog run...")
-                    self.hass.async_create_task(self.async_run_mpc())
+                    self._spawn(self.async_run_mpc())
             elif (now_dt - self._last_mpc_success) > timedelta(minutes=35):
                 _LOGGER.warning(
                     "MPC watchdog triggered! No successful run for %s. Forcing async_run_mpc()",
                     now_dt - self._last_mpc_success,
                 )
-                self.hass.async_create_task(self.async_run_mpc())
+                self._spawn(self.async_run_mpc())
 
         # Periodic schedule poll (every 60s) to catch external CalDAV/Google Calendar changes
         schedule_ent = self.config.get(CONF_SCHEDULE_ENTITY)
@@ -991,7 +1122,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self._schedule_today.archetype if self._schedule_today else "None",
                     self._schedule_tomorrow.archetype if self._schedule_tomorrow else "None",
                 )
-                self.hass.async_create_task(self.async_run_mpc())
+                self._spawn(self.async_run_mpc())
 
         # Check if battery reserve protection state transitioned between 30m MPC cycles
         soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 50.0) / 100.0
@@ -1033,6 +1164,29 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_enforce_plan(self) -> None:
         """Translate MPC forecast sensors into concrete inverter actions (blocked in observer mode)."""
+        async with self._inverter_lock:
+            await self._async_enforce_plan_internal()
+
+    async def _async_enforce_plan_internal(self) -> None:
+        """Internal serialized implementation of async_enforce_plan."""
+        # 1. Off-Grid Safety Check (highest priority: must run before contracts or observer mode)
+        offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
+        if offgrid_sensor:
+            offgrid_state = self.hass.states.get(offgrid_sensor)
+            if offgrid_state and offgrid_state.state not in ("unknown", "unavailable"):
+                raw_state = str(offgrid_state.state).lower()
+                invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
+                is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
+                if is_offgrid:
+                    _LOGGER.info("Off-Grid detected! Running inverter safety hook and suspending EMS writes (sensor=%s, invert=%s).", offgrid_sensor, invert_offgrid)
+                    # Lock is already held by async_enforce_plan (asyncio.Lock is not re-entrant)
+                    await self.inverter.async_on_offgrid()
+                    self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
+                    self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
+                    self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid (odblokowano rozładowanie awaryjne)")
+                    self._notify_coordinator_update()
+                    return
+
         if self.observer_only_mode:
             p_batt = self._get_float_state("sensor.p_batt_forecast", 0.0)
             p_grid = self._get_float_state("sensor.p_grid_forecast", 0.0)
@@ -1079,23 +1233,6 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self.get_buy_prices()
 
-        # 1. Off-Grid Safety Check (supports optional inverted logic e.g. Deye ac_grid_relay where ON = grid present)
-        offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
-        if offgrid_sensor:
-            offgrid_state = self.hass.states.get(offgrid_sensor)
-            if offgrid_state and offgrid_state.state not in ("unknown", "unavailable"):
-                raw_state = str(offgrid_state.state).lower()
-                invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
-                is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
-                if is_offgrid:
-                    _LOGGER.info("Off-Grid detected! Running inverter safety hook and suspending EMS writes (sensor=%s, invert=%s).", offgrid_sensor, invert_offgrid)
-                    await self.inverter.async_on_offgrid()
-                    self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
-                    self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
-                    self._record_decision("Off-Grid", "Pauza", "Wykryto pracę wyspową / off-grid (odblokowano rozładowanie awaryjne)")
-                    self._notify_coordinator_update()
-                    return
-
         # 2. Export Limit Check (only when explicitly configured with a positive limit)
         min_export_limit = self.config.get(CONF_MIN_EXPORT_LIMIT)
         if min_export_limit is not None:
@@ -1116,7 +1253,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.operation_mode == OPERATION_MODE_HOLD:
             self._is_grid_charging = False
             self._set_recommended_action(ACTION_HOLD_STANDBY, "manual_standby", 0.0)
-            await self.inverter.async_hold_battery()
+            await self.async_hold_battery()
             self._last_ems_action = "Ręczny Standby (Hold)"
             self._record_decision("Tryb Ręczny", "Standby (Hold)", "Użytkownik wybrał tryb hold_standby")
             self._notify_coordinator_update()
@@ -1124,7 +1261,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.operation_mode == OPERATION_MODE_CHARGE:
             self._is_grid_charging = True
             self._set_recommended_action(ACTION_FORCE_CHARGE, "manual_force_charge", 3000.0)
-            await self.inverter.async_charge_battery(3000)
+            await self.async_charge_battery(3000)
             self._last_ems_action = "Ręczne Wymuszone Ładowanie"
             self._record_decision("Tryb Ręczny", "Wymuszone Ładowanie (3000W)", "Użytkownik wybrał tryb force_charge")
             self._notify_coordinator_update()
@@ -1163,7 +1300,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._is_grid_charging = True
                 self._reserve_hold_active = True
                 self._set_recommended_action(ACTION_FORCE_CHARGE, "reserve_grid_charge", charge_power)
-                await self.inverter.async_charge_battery(charge_power)
+                await self.async_charge_battery(charge_power)
                 self._last_ems_action = f"Ładowanie z sieci ({charge_power}W)"
                 decision_reason = "Plan EMHASS w taniej dolinie cenowej (doładowanie rezerwy)" if enable_price_guard else "Plan EMHASS (pełna autonomia solvera, doładowanie rezerwy)"
                 self._record_decision(
@@ -1181,7 +1318,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "price_guard_blocked_reserve" if (p_batt < -20 and p_grid > 50 and not is_cheap) else "reserve_protection",
                     0.0,
                 )
-                await self.inverter.async_hold_battery()
+                await self.async_hold_battery()
 
                 if p_batt < -20 and p_grid > 50 and not is_cheap:
                     charge_power = int(round(abs(p_batt) / 100.0) * 100)
@@ -1220,7 +1357,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if p_grid > 50 and is_cheap:
                     self._is_grid_charging = True
                     self._set_recommended_action(ACTION_FORCE_CHARGE, "mpc_force_charge", charge_power)
-                    await self.inverter.async_charge_battery(charge_power)
+                    await self.async_charge_battery(charge_power)
                     self._last_ems_action = f"Ładowanie z sieci ({charge_power}W)"
                     decision_reason = "Plan EMHASS w taniej dolinie cenowej" if enable_price_guard else "Plan EMHASS (pełna autonomia solvera)"
                     self._record_decision(
@@ -1276,7 +1413,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
                     export_power = int(round((abs(p_grid) + load_now) / 100.0) * 100)
                     self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", export_power)
-                    await self.inverter.async_export_to_grid(export_power)
+                    await self.async_export_to_grid(export_power)
                     self._last_ems_action = f"Eksport na sieć ({export_power}W)"
                     self._record_decision(
                         "Arbitraż RCE",
@@ -1291,7 +1428,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._cheap_valley_hold_active = True
                 self.import_guard.clear_override()
                 self._set_recommended_action(ACTION_HOLD_STANDBY, "cheap_valley_hold", 0.0)
-                await self.inverter.async_hold_battery()
+                await self.async_hold_battery()
                 self._last_ems_action = "Oszczędzanie Baterii (Standby)"
                 self._record_decision(
                     "EMHASS MPC",
@@ -1316,7 +1453,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         self._pv_export_hold_active = True
                         self.import_guard.clear_override()
                         self._set_recommended_action(ACTION_EXPORT_PV, "pv_export_high_rce", 0.0)
-                        await self.inverter.async_hold_battery()
+                        await self.async_hold_battery()
                         self._last_ems_action = "Eksport PV (Wysokie RCE / Standby)"
                         self._record_decision(
                             "Arbitraż RCE (PV)",
@@ -1395,9 +1532,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             max_buy_time_pl = max_buy_time
             max_buy_time_en = max_buy_time
 
-        ch_eff = 0.95
-        dis_eff = 0.95
-        deg = 0.08
+        ch_eff = 0.90
+        dis_eff = 0.90
+        deg = 0.15
         rt_eff = ch_eff * dis_eff
         rt_pct = round(rt_eff * 100.0, 1)
 
@@ -1555,7 +1692,43 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._schedule_today.archetype if self._schedule_today else "None",
                 self._schedule_tomorrow.archetype if self._schedule_tomorrow else "None",
             )
-            self.hass.async_create_task(self.async_run_mpc())
+            self._spawn(self.async_run_mpc())
+
+    def _is_offgrid_now(self) -> bool:
+        """Return True if the configured off-grid sensor currently reports grid loss."""
+        offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
+        if not offgrid_sensor:
+            return False
+        st = self.hass.states.get(offgrid_sensor)
+        if not st or st.state in ("unknown", "unavailable"):
+            return False
+        raw = str(st.state).lower()
+        if bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR)):
+            return raw in ("off", "false", "0")
+        return raw in ("on", "true", "1")
+
+    async def _async_import_guard_self_consumption(self) -> bool:
+        """Run ImportGuard self-consumption under inverter lock, skipped when off-grid."""
+        async with self._inverter_lock:
+            if (
+                self._unloaded
+                or not self.import_guard.enabled
+                or (
+                    self._get_float_state(self.config.get(CONF_SENSOR_SOC), 0.0)
+                    <= (self._dynamic_min_soc * 100.0)
+                )
+                or self.operation_mode != OPERATION_MODE_AUTO
+                or self._reserve_hold_active
+                or self._cheap_valley_hold_active
+                or self._is_grid_charging
+                or self.observer_only_mode
+                or self._is_offgrid_now()
+            ):
+                _LOGGER.info("ImportGuard: stale task (mode/hold/charge/observer/off-grid/unload changed), skipping self-consumption write.")
+                self.import_guard.clear_override()
+                return False
+            await self.inverter.async_self_consumption()
+            return True
 
     def _evaluate_import_guard(self, import_w: float, now_ts: float | None = None) -> bool:
         """Evaluate ImportGuard with separated standby flags, manual-mode suppression, and C2 economic gate."""
@@ -1571,8 +1744,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         valley_breakeven: float | None = None
         if self._buy_prices:
             min_buy = min(self._buy_prices[:48])
-            rt_eff = 0.95 * 0.95
-            valley_breakeven = (min_buy / rt_eff) + 0.08
+            valley_breakeven = (min_buy / ROUND_TRIP_EFFICIENCY) + LCOS_PLN_PER_KWH
 
         triggered = self.import_guard.check_and_enforce(
             current_import_w=import_w,

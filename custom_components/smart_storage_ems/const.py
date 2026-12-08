@@ -1,7 +1,7 @@
 """Constants for Smart Storage EMS."""
 
 DOMAIN = "smart_storage_ems"
-VERSION = "1.5.9"
+VERSION = "1.6.0"
 
 # Configuration Keys - EMHASS
 CONF_EMHASS_URL = "emhass_url"
@@ -186,7 +186,14 @@ CONF_SELL_PRICE_ENTITY = "sell_price_entity"
 CONF_SELL_PRICE_ATTR = "sell_price_attr"
 CONF_SELL_PRICE_STATIC = "sell_price_static"
 CONF_PSE_RCE_MULTIPLIER = "pse_rce_multiplier"
-DEFAULT_PSE_RCE_MULTIPLIER = 1.23
+# Mnożnik depozytu RCE (od 1 lipca 2024 depozyt prosumencki jest zasilany czystą ceną giełdową netto 1.00)
+DEFAULT_PSE_RCE_MULTIPLIER = 1.00
+
+# Physical battery model: RTE = 0.90 * 0.90 = 0.81, LCOS = 0.15 PLN/kWh
+BATTERY_CHARGE_EFFICIENCY = 0.90
+BATTERY_DISCHARGE_EFFICIENCY = 0.90
+ROUND_TRIP_EFFICIENCY = BATTERY_CHARGE_EFFICIENCY * BATTERY_DISCHARGE_EFFICIENCY
+LCOS_PLN_PER_KWH = 0.15
 
 # Configuration Keys - Safety & Guards
 CONF_ENABLE_IMPORT_GUARD = "enable_import_guard"

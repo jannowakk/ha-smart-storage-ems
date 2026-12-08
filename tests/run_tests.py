@@ -6,8 +6,11 @@ import asyncio
 from unittest.mock import MagicMock, AsyncMock
 
 # Fast-forward asyncio.sleep in tests
-async def _fast_sleep(*args, **kwargs):
-    pass
+# Keep the real sleep: yield to the loop (sleep(0)) instead of replacing with a no-op
+# coroutine, which would never yield and could starve asyncio.Lock waiters.
+_real_sleep = asyncio.sleep
+async def _fast_sleep(delay=0, result=None, *args, **kwargs):
+    return await _real_sleep(0, result)
 asyncio.sleep = _fast_sleep
 
 
@@ -125,7 +128,11 @@ from tests.test_import_guard import (
     test_import_guard_does_not_trigger_when_charging,
     test_import_guard_does_not_trigger_when_reserve_hold_active,
     test_import_guard_debounce_and_spike_reset,
+    test_import_guard_failed_write_does_not_commit_state,
+    test_import_guard_uses_task_tracker,
     test_import_guard_cooldown_prevents_flapping,
+    test_import_guard_cooldown_starts_at_write_completion,
+    test_coordinator_executors_noop_during_offgrid_emergency,
     test_import_guard_c1_suppressed_c2_economic_gate,
     test_import_guard_controlled_pv_export_restore,
     test_import_guard_switch_respects_options_checkbox_over_restore_state,
@@ -157,7 +164,9 @@ from tests.test_charging_logic import (
     test_peak_zone_blocks_grid_charging_when_reserve_holds_standby,
     test_contracts_skip_goodwe_entities_for_deye_inverter,
     test_deye_preserves_zero_export_to_load,
+    test_deye_charge_restores_discharge_only_when_frozen_and_stale_import_guard,
     test_v15_c2_pv_export_import_guard_manual_hold_and_helpers,
+    test_import_guard_stale_task_clears_override_and_track_task_after_unload,
 )
 from tests.test_pse_rce import (
     test_aggregate_15m_to_30m,
@@ -188,10 +197,17 @@ if __name__ == "__main__":
     print("✓ test_import_guard_does_not_trigger_when_reserve_hold_active passed")
 
     test_import_guard_debounce_and_spike_reset()
+    test_import_guard_failed_write_does_not_commit_state()
+    test_import_guard_uses_task_tracker()
+    print('✓ import guard failure/tracker tests passed')
     print("✓ test_import_guard_debounce_and_spike_reset passed")
 
     test_import_guard_cooldown_prevents_flapping()
     print("✓ test_import_guard_cooldown_prevents_flapping passed")
+    test_import_guard_cooldown_starts_at_write_completion()
+    print("✓ test_import_guard_cooldown_starts_at_write_completion passed")
+    test_coordinator_executors_noop_during_offgrid_emergency()
+    print("✓ test_coordinator_executors_noop_during_offgrid_emergency passed")
 
     test_import_guard_c1_suppressed_c2_economic_gate()
     print("✓ test_import_guard_c1_suppressed_c2_economic_gate passed")
@@ -280,8 +296,14 @@ if __name__ == "__main__":
     test_deye_preserves_zero_export_to_load()
     print("✓ test_deye_preserves_zero_export_to_load passed")
 
+    test_deye_charge_restores_discharge_only_when_frozen_and_stale_import_guard()
+    print("✓ test_deye_charge_restores_discharge_only_when_frozen_and_stale_import_guard passed")
+
     test_v15_c2_pv_export_import_guard_manual_hold_and_helpers()
     print("✓ test_v15_c2_pv_export_import_guard_manual_hold_and_helpers passed")
+
+    test_import_guard_stale_task_clears_override_and_track_task_after_unload()
+    print("✓ test_import_guard_stale_task_clears_override_and_track_task_after_unload passed")
 
     import asyncio
     asyncio.run(TestDiagnostics().test_async_get_config_entry_diagnostics())
@@ -298,11 +320,13 @@ if __name__ == "__main__":
         test_deye_configured_max_discharge_and_grid_charge_caps,
         test_deye_offgrid_unlocks_frozen_discharge_current,
         test_coordinator_offgrid_unlock_and_battery_export_block,
+        test_offgrid_enforce_plan_no_deadlock_and_reactive_listener,
         test_deye_tou_soc_restores_dynamic_min_soc_after_restart,
         test_select_operation_mode_restore_entity,
         test_decision_economics_flat_weekend_and_48h_lookahead,
         test_external_min_soc_sensor_storm_fallback_and_mpc_trigger,
         test_config_flow_safe_float_and_zero_static_sell_price,
+        test_deye_hold_to_charge_restores_discharge_current_no_attribute_error,
     )
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
@@ -314,11 +338,13 @@ if __name__ == "__main__":
     test_deye_configured_max_discharge_and_grid_charge_caps()
     test_deye_offgrid_unlocks_frozen_discharge_current()
     test_coordinator_offgrid_unlock_and_battery_export_block()
+    test_offgrid_enforce_plan_no_deadlock_and_reactive_listener()
     test_deye_tou_soc_restores_dynamic_min_soc_after_restart()
     test_select_operation_mode_restore_entity()
     test_decision_economics_flat_weekend_and_48h_lookahead()
     test_external_min_soc_sensor_storm_fallback_and_mpc_trigger()
     test_config_flow_safe_float_and_zero_static_sell_price()
+    test_deye_hold_to_charge_restores_discharge_current_no_attribute_error()
     print("✓ TestDeyeDriver (ToU SOC hold + dynamic Min SoC restore, select RestoreEntity, flat weekend econ, external Min SoC, Issue #6 safe_float) passed")
 
     from tests.test_hoymiles_driver import (
@@ -326,11 +352,15 @@ if __name__ == "__main__":
         test_hoymiles_hold_battery,
         test_hoymiles_self_consumption,
         test_hoymiles_force_charge,
+        test_hoymiles_charge_keeps_user_discharge_limit,
+        test_hoymiles_offgrid_restores_remembered_discharge_limit,
     )
     test_hoymiles_power_to_percent()
     test_hoymiles_hold_battery()
     test_hoymiles_self_consumption()
     test_hoymiles_force_charge()
+    test_hoymiles_charge_keeps_user_discharge_limit()
+    test_hoymiles_offgrid_restores_remembered_discharge_limit()
     print("✓ TestHoymilesDriver (power/percent conversion, hold, self-use, force charge) passed")
 
     from tests.test_sofar_driver import (

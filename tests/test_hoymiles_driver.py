@@ -172,3 +172,54 @@ def test_hoymiles_force_charge():
         d == "select" and s == "select_option" and data.get("option") == "Ładowanie z sieci"
         for d, s, data in domains_and_services
     )
+
+
+def test_hoymiles_charge_keeps_user_discharge_limit():
+    """Charge must not touch a user-set (non-frozen) discharge limit, but restore a 0% one."""
+    for cur, expect_write in (("40.0", False), ("0.0", True)):
+        hass = MagicMock()
+        hass.services.async_call = AsyncMock()
+        states = {"number.dis": MagicMock(state=cur)}
+        hass.states.get = lambda e: states.get(e)
+        config = {
+            "inverter_type": INVERTER_TYPE_HOYMILES,
+            CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER: "number.dis",
+            CONF_HOYMILES_RATED_POWER: 10000,
+        }
+        driver = HoymilesInverter(hass, config)
+        asyncio.run(driver.async_charge_battery(4000))
+        wrote = any(c[0][2].get("entity_id") == "number.dis" for c in hass.services.async_call.call_args_list)
+        assert wrote is expect_write
+
+
+def test_hoymiles_offgrid_restores_remembered_discharge_limit():
+    """HOLD remembers discharge limit; off-grid restores it (100% fallback)."""
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+    disch = MagicMock(state="60.0")
+    hass.states.get = lambda e: disch if e == "number.hoymiles_disch_pow" else None
+    config = {
+        "inverter_type": INVERTER_TYPE_HOYMILES,
+        CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER: "number.hoymiles_disch_pow",
+        CONF_HOYMILES_RATED_POWER: 10000,
+    }
+    driver = HoymilesInverter(hass, config)
+    asyncio.run(driver.async_hold_battery())
+    assert driver._last_discharge_power_pct == 60.0
+    disch.state = "0.0"
+    hass.services.async_call.reset_mock()
+    asyncio.run(driver.async_on_offgrid())
+    hass.services.async_call.assert_any_call(
+        "number", "set_value",
+        {"entity_id": "number.hoymiles_disch_pow", "value": 60.0},
+        blocking=True,
+    )
+    # Fallback 100% when nothing remembered
+    driver2 = HoymilesInverter(hass, config)
+    hass.services.async_call.reset_mock()
+    asyncio.run(driver2.async_on_offgrid())
+    hass.services.async_call.assert_any_call(
+        "number", "set_value",
+        {"entity_id": "number.hoymiles_disch_pow", "value": 100.0},
+        blocking=True,
+    )

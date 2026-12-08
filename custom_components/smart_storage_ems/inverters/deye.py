@@ -412,7 +412,19 @@ class DeyeInverter(BaseInverter):
         )
         _LOGGER.info("Deye: Executing FORCE CHARGE (%d W -> %.1f A)", power_w, target_amperes)
 
-        # 1. If using ToU SOC control, ensure ToU target SOC allows grid charging up to 100%
+        # 1. If previous HOLD zeroed discharge current (legacy 0A strategy), restore nominal discharge current
+        if not self._use_tou_soc_hold() and self._number_discharge_current:
+            cur_state = self.hass.states.get(self._number_discharge_current)
+            frozen = False
+            try:
+                frozen = cur_state is not None and float(cur_state.state) <= 1.0
+            except (ValueError, TypeError):
+                frozen = False
+            if frozen:
+                target_restore = self._get_restore_discharge_current()
+                await self._async_set_number(self._number_discharge_current, target_restore, deadband=5.0)
+
+        # 2. If using ToU SOC control, ensure ToU target SOC allows grid charging up to 100%
         if self._use_tou_soc_hold():
             tou_state = self.hass.states.get(self._number_tou_soc)
             if tou_state:
