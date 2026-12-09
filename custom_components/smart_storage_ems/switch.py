@@ -10,6 +10,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_ENABLE_IMPORT_GUARD, CONF_HOME_OFFICE_MODE, CONF_OBSERVER_ONLY_MODE, DOMAIN
 from .coordinator import SmartStorageCoordinator
+from .device import build_device_info
 
 
 async def async_setup_entry(
@@ -34,6 +35,7 @@ class SmartStorageImportGuardSwitch(CoordinatorEntity[SmartStorageCoordinator], 
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_import_guard"
         self._attr_name = "Smart Storage EMS: Strażnik Importu"
@@ -76,6 +78,7 @@ class SmartStorageStormReserveSwitch(CoordinatorEntity[SmartStorageCoordinator],
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_storm_reserve"
         self._attr_name = "Smart Storage EMS: Rezerwa Burzowa"
         self._attr_icon = "mdi:weather-lightning"
@@ -111,6 +114,7 @@ class SmartStorageObserverOnlySwitch(CoordinatorEntity[SmartStorageCoordinator],
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_observer_only_mode"
         self._attr_name = "Smart Storage EMS: Tryb Obserwatora (Tylko Symulacja)"
@@ -152,6 +156,7 @@ class SmartStorageHomeOfficeSwitch(CoordinatorEntity[SmartStorageCoordinator], S
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_home_office_mode"
         self._attr_name = "Smart Storage EMS: Praca Zdalna (Home Office)"
         self._attr_icon = "mdi:laptop-account"

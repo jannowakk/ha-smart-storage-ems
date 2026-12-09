@@ -87,6 +87,10 @@ class FakeSelectEntity:
     def async_write_ha_state(self):
         pass
 
+class FakeButtonEntity:
+    def __init__(self, *args, **kwargs):
+        pass
+
 class FakeRestoreEntity:
     def __init__(self, *args, **kwargs):
         pass
@@ -100,6 +104,7 @@ sys.modules["homeassistant.components.sensor"].SensorEntity = FakeSensorEntity
 sys.modules["homeassistant.components.binary_sensor"].BinarySensorEntity = FakeBinarySensorEntity
 sys.modules["homeassistant.components.switch"].SwitchEntity = FakeSwitchEntity
 sys.modules["homeassistant.components.select"].SelectEntity = FakeSelectEntity
+sys.modules["homeassistant.components.button"].ButtonEntity = FakeButtonEntity
 sys.modules["homeassistant.helpers.update_coordinator"].CoordinatorEntity = FakeCoordinatorEntity
 
 from datetime import datetime
@@ -439,6 +444,14 @@ if __name__ == "__main__":
     tv151.test_load_observer_utc_to_local_conversion()
     tv151.test_goodwe_g20_general_mode_fallback()
     print("✓ TestV151Features (GenericInverter zero-write HAL, LoadObserver kW/Modbus/UTC, GoodWe G20 fallback) passed")
+
+    from tests.test_device_info import (
+        test_build_device_info_fields,
+        test_all_platforms_attach_device_info_without_has_entity_name,
+    )
+    test_build_device_info_fields()
+    test_all_platforms_attach_device_info_without_has_entity_name()
+    print("✓ TestDeviceInfo (shared service DeviceInfo across all 5 platforms, entity_ids preserved) passed")
 
     print("\nAll unit tests passed successfully!")
 

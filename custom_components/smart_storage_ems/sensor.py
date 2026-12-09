@@ -22,6 +22,7 @@ from .const import (
     VERSION,
 )
 from .coordinator import SmartStorageCoordinator
+from .device import build_device_info
 
 
 async def async_setup_entry(
@@ -67,6 +68,7 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_status"
         self._attr_name = "Smart Storage EMS: Status"
         self._attr_icon = "mdi:battery-sync"
@@ -114,6 +116,7 @@ class SmartStorageRecommendedActionSensor(CoordinatorEntity[SmartStorageCoordina
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_recommended_action"
         self._attr_name = "Smart Storage EMS: Zalecana Akcja"
         self._attr_icon = "mdi:robot-outline"
@@ -140,6 +143,7 @@ class SmartStorageTargetPowerSensor(CoordinatorEntity[SmartStorageCoordinator], 
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_target_power"
         self._attr_name = "Smart Storage EMS: Moc Zadana"
         self._attr_native_unit_of_measurement = "W"
@@ -157,6 +161,7 @@ class SmartStorageDynamicMinSocSensor(CoordinatorEntity[SmartStorageCoordinator]
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_dynamic_min_soc"
         self._attr_name = "Smart Storage EMS: Dynamiczny Min SoC"
         self._attr_native_unit_of_measurement = "%"
@@ -174,6 +179,7 @@ class SmartStorageSeasonModeSensor(CoordinatorEntity[SmartStorageCoordinator], S
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_seasonal_mode"
         self._attr_name = "Smart Storage EMS: Tryb Sezonowy"
 
@@ -202,6 +208,7 @@ class SmartStoragePvForecastSensor(CoordinatorEntity[SmartStorageCoordinator], S
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_pv_forecast_48h"
         self._attr_name = "Smart Storage EMS: Prognoza PV (48h)"
         self._attr_native_unit_of_measurement = "W"
@@ -229,6 +236,7 @@ class SmartStorageLoadForecastSensor(CoordinatorEntity[SmartStorageCoordinator],
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_load_forecast_48h"
         self._attr_name = "Smart Storage EMS: Prognoza Zużycia Domu (48h)"
         self._attr_native_unit_of_measurement = "W"
@@ -256,6 +264,7 @@ class SmartStorageDiagnosticSensor(CoordinatorEntity[SmartStorageCoordinator], S
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_diagnostics"
         self._attr_name = "Smart Storage EMS: Diagnostyka"
         self._attr_icon = "mdi:clipboard-pulse-outline"
@@ -306,6 +315,7 @@ class SmartStorageEepromWritesSensor(CoordinatorEntity[SmartStorageCoordinator],
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_inverter_writes"
         self._attr_name = "Smart Storage EMS: Licznik Zapisów Falownika"
         self._attr_icon = "mdi:chip"
@@ -358,6 +368,7 @@ class SmartStorageLoadObserverP85Sensor(CoordinatorEntity[SmartStorageCoordinato
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_load_observer_p85"
         self._attr_name = "Smart Storage EMS: Obserwator Zużycia P85"
@@ -405,6 +416,7 @@ class SmartStorageScheduleArchetypeSensor(CoordinatorEntity[SmartStorageCoordina
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_active_schedule_archetype"
         self._attr_name = "Smart Storage EMS: Aktywny Archetyp Grafiku"

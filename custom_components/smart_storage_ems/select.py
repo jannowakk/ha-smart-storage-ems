@@ -9,6 +9,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, OPERATION_MODES, OPERATION_MODE_AUTO
 from .coordinator import SmartStorageCoordinator
+from .device import build_device_info
 
 
 async def async_setup_entry(
@@ -26,6 +27,7 @@ class SmartStorageModeSelect(CoordinatorEntity[SmartStorageCoordinator], SelectE
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_operation_mode"
         self._attr_name = "Smart Storage EMS: Tryb Pracy"
         self._attr_icon = "mdi:tune-vertical"

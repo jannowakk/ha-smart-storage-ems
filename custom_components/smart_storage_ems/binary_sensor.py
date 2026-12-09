@@ -18,6 +18,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import SmartStorageCoordinator
+from .device import build_device_info
 
 
 async def async_setup_entry(
@@ -42,6 +43,7 @@ class SmartStorageHomeOccupiedBinarySensor(CoordinatorEntity[SmartStorageCoordin
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_home_occupied_today"
         self._attr_name = "Smart Storage EMS: Domownik Obecny w Ciągu Dnia"
@@ -73,6 +75,7 @@ class SmartStorageCheapTariffBinarySensor(CoordinatorEntity[SmartStorageCoordina
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_cheap_tariff_active"
         self._attr_name = "Smart Storage EMS: Tania Strefa Taryfowa"
@@ -100,6 +103,7 @@ class SmartStoragePvSurplusBinarySensor(CoordinatorEntity[SmartStorageCoordinato
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_pv_surplus_available"
         self._attr_name = "Smart Storage EMS: Nadwyżka PV (Dom i Magazyn Zabezpieczone)"
