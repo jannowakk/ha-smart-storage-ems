@@ -63,7 +63,7 @@ Step 2 displays **only Deye-specific entities** (GoodWe registers are excluded):
 
 ## ✅ Pre-Flight & Troubleshooting Checklist
 
-Before switching from **Observer Mode** to active control (or before opening a support issue), verify these 6 items:
+Before switching from **Observer Mode** to active control (or before opening a support issue), verify these 7 items:
 
 1. **Wiring Topology (`System Work Mode`):** whole house on **LOAD** → **`Zero Export to Load`**; house on **GRID** with CT clamps → **`Zero Export to CT`** (`Energy Pattern = Load First`).
 2. **`Time of Use` (ToU) Table on the Inverter:** the **`Time of Use` checkbox must be enabled (`ON`)** (leaving ToU unchecked in `Zero Export` modes often prevents on-grid battery discharge). Set base slot values to `SOC = 20%` (Deye discharges only when `Current SoC > ToU SoC`), `Power > 0 W`, and `Grid Charge` unchecked.
@@ -71,6 +71,7 @@ Before switching from **Observer Mode** to active control (or before opening a s
 4. **EPS-Safe HOLD for LOAD Installations:** always use **`Time of Use SOC`** with `deye_number_tou_soc` mapped (since `v1.5.7`, leaving it empty triggers `Safety Halt` instead of falling back to `0 A`). Also verify that your BMS is not clamping `BMS Discharge Current Limit` to `0 A`.
 5. **Inverted Off-Grid Sensor Logic:** if mapping `binary_sensor.*_ac_grid_relay` / `grid_status` (`ON` = grid present), enable **Invert Off-Grid sensor logic**.
 6. **EMHASS:** verify `set_use_battery: true` and that `sensor.p_batt_forecast` is published.
+7. **TOU Lower SoC Limit (`Low Battery`):** Deye firmware does not allow setting any `Time of Use` (ToU) slot SoC lower than the **`Low Battery`** threshold in **`Battery Settings`**. If Smart Storage EMS targets e.g. `min_soc = 20%` while the inverter has `Low Battery = 40%`, the inverter will reject or clamp the write to `40%` (which can also trigger a readback verification error). Lower **`Low Battery`** in `Battery Settings` at least down to your lowest planned `min_soc`.
 
 > [!TIP]
 > When asking for help on GitHub or the community group, always include: EMS version, connection type (ESPHome vs Solarman), wiring topology (`LOAD` vs `GRID/CT`), screenshots of **System Work Mode + Time of Use**, and the **EMS diagnostic card** + live states of `Work Mode`, `Grid Charge`, `Max Discharge Current`, and `ToU SOC`.

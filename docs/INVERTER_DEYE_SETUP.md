@@ -63,7 +63,7 @@ W drugim kroku konfiguratora wyświetlane są **wyłącznie dedykowane pola dla 
 
 ## ✅ Checklista przed uruchomieniem i szybka diagnostyka
 
-Zanim przełączysz integrację z **Trybu Obserwatora** na aktywne sterowanie (lub przed zgłoszeniem problemu), zweryfikuj poniższe 6 punktów:
+Zanim przełączysz integrację z **Trybu Obserwatora** na aktywne sterowanie (lub przed zgłoszeniem problemu), zweryfikuj poniższe 7 punktów:
 
 1. **Topologia okablowania (`System Work Mode`):** cały dom na **LOAD** → **`Zero Export to Load`**; dom po stronie **GRID** z przekładnikami CT → **`Zero Export to CT`** (`Energy Pattern = Load First`).
 2. **Tabela `Time of Use` (ToU) na falowniku:** checkbox **`Time of Use` musi być zaznaczony (`ON`)** (odznaczony ToU w `Zero Export` często blokuje rozładowanie baterii na dom). W aktywnych slotach ustaw bazowo `SOC = 20%` (Deye rozładowuje tylko gdy `bieżący SoC > ToU SoC`), `Power > 0 W` i odznaczony `Grid Charge`.
@@ -71,6 +71,7 @@ Zanim przełączysz integrację z **Trybu Obserwatora** na aktywne sterowanie (l
 4. **Strategia HOLD dla domów na LOAD:** używaj wyłącznie **`Time of Use SOC`** z podpiętą encją `deye_number_tou_soc` (od `v1.5.7` brak tej encji uruchamia `Safety Halt` zamiast fallbacku na `0 A`). Sprawdź też, czy sam BMS nie ogranicza `BMS Discharge Current Limit` do `0 A`.
 5. **Odwrócona logika Off-Grid:** jeśli podpinasz `binary_sensor.*_ac_grid_relay` / `grid_status` (`ON` = sieć obecna), zaznacz opcję **Odwróć logikę sensora Off-Grid**.
 6. **EMHASS:** potwierdź `set_use_battery: true` i obecność `sensor.p_batt_forecast`.
+7. **Dolny limit SoC w TOU (`Low Battery`):** firmware falowników Deye nie pozwala ustawić w żadnym oknie `Time of Use` (ToU) wartości SoC niższej niż parametr **`Low Battery`** w sekcji **`Battery Settings`**. Jeśli w Smart Storage EMS ustawisz np. `min_soc = 20%`, a w falowniku masz `Low Battery = 40%`, falownik odrzuci lub przytnie zapis do `40%` (co może też wywołać błąd weryfikacji odczytu). Obniż najpierw **`Low Battery`** w `Battery Settings` co najmniej do poziomu najniższego planowanego `min_soc`.
 
 > [!TIP]
 > Szczegółową analizę najczęstszych przypadków wsparcia Deye znajdziesz w [CASE_STUDY_DEYE_SUPPORT_HISTORY.md](CASE_STUDY_DEYE_SUPPORT_HISTORY.md). Zgłaszając problem na GitHubie lub grupie, dołącz: wersję EMS, typ połączenia (ESPHome vs Solarman), topologię (`LOAD` vs `GRID/CT`), screen **System Work Mode + Time of Use** oraz screen **karty diagnostycznej EMS** + stany `Work Mode`, `Grid Charge`, `Max Discharge Current`, `ToU SOC`.
