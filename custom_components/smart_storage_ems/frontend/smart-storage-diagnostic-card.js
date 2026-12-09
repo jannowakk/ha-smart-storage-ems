@@ -347,8 +347,9 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     const dynMinSoc = attrs.dynamiczny_min_soc !== undefined ? attrs.dynamiczny_min_soc + '%' : '--';
     const rawEmhassStatus = attrs.status_emhass;
     const emhassStatus = !rawEmhassStatus
-      ? this._t('unknown')
+      ? (attrs.ostatnie_przeliczenie_mpc && !emhassError ? 'OK' : this._t('unknown'))
       : (rawEmhassStatus === 'Brak danych / Błąd' && lang !== 'pl' ? this._t('no_data_or_error') : rawEmhassStatus);
+    const emhassOk = !emhassError && (emhassStatus === 'OK' || emhassStatus === 'Optymalny' || emhassStatus === 'Optimal');
     const timeLocale = lang === 'pl' ? 'pl-PL' : 'en-GB';
     const lastMpc = attrs.ostatnie_przeliczenie_mpc ? new Date(attrs.ostatnie_przeliczenie_mpc).toLocaleTimeString(timeLocale) : this._t('none');
 
@@ -400,7 +401,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px;">
         <div style="padding: 8px; background: rgba(127,127,127,0.04); border-radius: 6px; text-align: center;">
           <div style="font-size: 0.75em; opacity: 0.7;">${escapeHtml(this._t('kpi_emhass'))}</div>
-          <div style="font-weight: bold; color: ${emhassStatus === 'OK' ? 'var(--success-color, #43a047)' : 'var(--error-color, #e53935)'}; font-size: 0.95em;">${escapeHtml(emhassStatus)} (${escapeHtml(lastMpc)})</div>
+          <div style="font-weight: bold; color: ${emhassOk ? 'var(--success-color, #43a047)' : 'var(--error-color, #e53935)'}; font-size: 0.95em;">${escapeHtml(emhassStatus)} (${escapeHtml(lastMpc)})</div>
         </div>
         <div style="padding: 8px; background: rgba(127,127,127,0.04); border-radius: 6px; text-align: center;">
           <div style="font-size: 0.75em; opacity: 0.7;">${escapeHtml(this._t('kpi_tariff'))}</div>
