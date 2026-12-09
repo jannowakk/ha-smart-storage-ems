@@ -448,9 +448,11 @@ if __name__ == "__main__":
     from tests.test_device_info import (
         test_build_device_info_fields,
         test_all_platforms_attach_device_info_without_has_entity_name,
+        test_migrate_entities_binds_orphans_to_service_device,
     )
     test_build_device_info_fields()
     test_all_platforms_attach_device_info_without_has_entity_name()
+    test_migrate_entities_binds_orphans_to_service_device()
     print("✓ TestDeviceInfo (shared service DeviceInfo across all 5 platforms, entity_ids preserved) passed")
 
     print("\nAll unit tests passed successfully!")

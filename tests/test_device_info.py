@@ -98,3 +98,51 @@ def test_all_platforms_attach_device_info_without_has_entity_name():
             assert getattr(ent, "_attr_name", None), f"{ent.__class__.__name__} missing _attr_name"
 
     assert total_entities >= 15, f"Expected >=15 entities across 5 platforms, got {total_entities}"
+
+
+def test_migrate_entities_binds_orphans_to_service_device():
+    """Entities with device_id=None get bound to the service device; others untouched."""
+    import sys
+    import types
+
+    from custom_components.smart_storage_ems import _async_migrate_entities_to_device
+
+    hass, entry, _ = _make_mock_hass_and_entry()
+    device = types.SimpleNamespace(id="dev_1")
+    created_kwargs = {}
+
+    class FakeDevReg:
+        def async_get_or_create(self, **kwargs):
+            created_kwargs.update(kwargs)
+            return device
+
+    updates = []
+
+    class FakeEntReg:
+        def async_update_entity(self, entity_id, **kwargs):
+            updates.append((entity_id, kwargs))
+
+    ents = [
+        types.SimpleNamespace(entity_id="sensor.a", device_id=None),
+        types.SimpleNamespace(entity_id="sensor.b", device_id="other"),
+        types.SimpleNamespace(entity_id="sensor.c", device_id="dev_1"),
+    ]
+    fake_dr = types.SimpleNamespace(async_get=lambda _h: FakeDevReg())
+    fake_er = types.SimpleNamespace(
+        async_get=lambda _h: FakeEntReg(),
+        async_entries_for_config_entry=lambda _r, _eid: ents,
+    )
+    helpers = sys.modules["homeassistant.helpers"]
+    old = (getattr(helpers, "device_registry", None), getattr(helpers, "entity_registry", None))
+    helpers.device_registry, helpers.entity_registry = fake_dr, fake_er
+    try:
+        asyncio.run(_async_migrate_entities_to_device(hass, entry))
+    finally:
+        helpers.device_registry, helpers.entity_registry = old
+
+    assert created_kwargs["config_entry_id"] == entry.entry_id
+    assert created_kwargs["identifiers"] == {(DOMAIN, entry.entry_id)}
+    assert updates == [
+        ("sensor.a", {"device_id": "dev_1"}),
+        ("sensor.b", {"device_id": "dev_1"}),
+    ]

@@ -68,6 +68,26 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     hass.data[flag_key] = True
 
 
+async def _async_migrate_entities_to_device(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Bind pre-existing registry entities (device_id=None) to the shared service device."""
+    try:
+        from homeassistant.helpers import device_registry as dr
+        from homeassistant.helpers import entity_registry as er
+
+        from .device import build_device_info
+
+        dev_reg = dr.async_get(hass)
+        device = dev_reg.async_get_or_create(
+            config_entry_id=entry.entry_id, **build_device_info(entry)
+        )
+        ent_reg = er.async_get(hass)
+        for ent_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+            if ent_entry.device_id != device.id:
+                ent_reg.async_update_entity(ent_entry.entity_id, device_id=device.id)
+    except Exception as err:  # noqa: BLE001 - never break setup because of migration
+        _LOGGER.warning("Could not migrate entities to service device: %s", err)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Smart Storage EMS from a config entry."""
     hass.data.setdefault(DOMAIN, {})
@@ -82,6 +102,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await _async_migrate_entities_to_device(hass, entry)
 
     # Enforce plan AFTER RestoreEntity platforms (select/switch) restore manual modes & reserves
     await coordinator.async_enforce_plan()
