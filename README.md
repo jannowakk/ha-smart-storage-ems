@@ -412,6 +412,7 @@ Only if you subscribe to an external dynamic tariff broker or run your own speci
 - [x] Persistent Inverter EEPROM/Flash writes counter surviving Home Assistant restarts (`SmartStorageEepromWritesSensor`).
 - [x] Smart Home helper binary sensors: Cheap Tariff Active, PV Surplus Over Battery & Load (Power-to-Heat / DHW diversion / EV hooks).
 - [x] Decision Economics bar on the Control Card & ImportGuard 2.0 (anti-flapping debounce & economic breakeven gate).
+- [x] Unified Home Assistant Service Device (`DeviceInfo` with automatic migration) & single hardware-level Observer Mode write gate across all inverter drivers.
 - [ ] 📋 Grid Phase & Current Guard: dynamic per-phase current limiter preventing main breaker trips during EV charging and heat pump cycles.
 - [ ] 📋 PGE G12e flexible solar tariff support (month-dependent solar off-peak windows).
 - [ ] 📋 Intuitive `-1 / 0 / +1` EMHASS tuning sliders (Charge/Discharge bias, arbitrage vs cell protection, SoC buffer stiffness).

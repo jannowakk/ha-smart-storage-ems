@@ -116,6 +116,7 @@ class SmartStorageCard extends HTMLElement {
       'Eksport PV (Wysokie RCE / Standby)': 'PV Export (High RCE / Standby)',
       'Oczekiwanie na gotowość encji HA...': 'Waiting for HA entities...',
       'Tryb Obserwatora (Tylko Symulacja)': 'Observer Mode (Simulation Only)',
+      'Tryb Obserwatora (Off-Grid)': 'Observer Mode (Off-Grid)',
       'Autokonsumpcja (Auto)': 'Self-Consumption (Auto)',
       'Strażnik Importu (Wymuszono Auto)': 'Import Guard (Forced Auto)'
     };
