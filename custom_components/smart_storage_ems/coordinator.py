@@ -181,6 +181,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         emhass_token = config.get(CONF_EMHASS_TOKEN)
         self.emhass = EmhassClient(emhass_url, session, emhass_token)
         self.inverter = get_inverter_driver(hass, config)
+        self._sync_inverter_observer_gate()
 
         raw_ig_thresh = config.get(CONF_IMPORT_GUARD_THRESHOLD)
         raw_ig_dur = config.get(CONF_IMPORT_GUARD_DURATION)
@@ -317,19 +318,19 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_hold_battery(self) -> None:
         """Hold battery unless an off-grid emergency is in progress."""
-        if self._is_offgrid_emergency:
+        if self._is_offgrid_emergency or getattr(self, "observer_only_mode", False):
             return
         await self.inverter.async_hold_battery()
 
     async def async_charge_battery(self, power_w: int) -> None:
         """Force charge unless an off-grid emergency is in progress."""
-        if self._is_offgrid_emergency:
+        if self._is_offgrid_emergency or getattr(self, "observer_only_mode", False):
             return
         await self.inverter.async_charge_battery(power_w)
 
     async def async_export_to_grid(self, power_w: int) -> None:
         """Force export unless an off-grid emergency is in progress."""
-        if self._is_offgrid_emergency:
+        if self._is_offgrid_emergency or getattr(self, "observer_only_mode", False):
             return
         await self.inverter.async_export_to_grid(power_w)
 
@@ -369,9 +370,22 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Coordinator: Error updating schedule archetypes: %s", err)
             return False
 
+    def _sync_inverter_observer_gate(self) -> None:
+        """Propagate observer_only_mode to the inverter driver's hardware-level write gate."""
+        inv = getattr(self, "inverter", None)
+        if inv is not None:
+            try:
+                inv.observer_only_mode = bool(getattr(self, "observer_only_mode", False))
+            except Exception:  # noqa: BLE001
+                pass
+
     def set_observer_only_mode(self, enabled: bool) -> None:
         """Dynamically toggle observer-only mode without full reload."""
         self.observer_only_mode = enabled
+        self._sync_inverter_observer_gate()
+        if enabled and hasattr(self, "import_guard"):
+            # Disarm any pending breach/override so no ImportGuard write can fire in observer mode
+            self.import_guard.clear_override()
         self.config[CONF_OBSERVER_ONLY_MODE] = enabled
         _LOGGER.info("Smart Storage EMS: Tryb Obserwatora przełączony na: %s", "WŁĄCZONY" if enabled else "WYŁĄCZONY")
         self._notify_coordinator_update()
@@ -542,6 +556,14 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         _LOGGER.info("Executing scheduled clock-aligned MPC optimization cycle")
         await self.async_run_mpc()
 
+    def _simulate_offgrid_pause(self, offgrid_sensor: str | None = None) -> None:
+        """Observer mode: record a simulated off-grid pause with ZERO inverter writes."""
+        _LOGGER.info("Observer mode: off-grid detected (sensor=%s). Skipping inverter safety hook (simulation only).", offgrid_sensor)
+        self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
+        self._last_ems_action = "Tryb Obserwatora (Off-Grid)"
+        self._record_decision("Off-Grid", "Pauza (Obserwator)", "Wykryto brak sieci / pracę wyspową. Tryb obserwatora: zapisy do falownika zablokowane (symulacja).")
+        self._notify_coordinator_update()
+
     async def _async_on_offgrid_change(self, event: Any) -> None:
         """Instantly react to grid loss / restoration with highest safety priority."""
         offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
@@ -555,10 +577,17 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
         is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
 
-        if is_offgrid:
+        if is_offgrid and self.observer_only_mode:
+            self._simulate_offgrid_pause(offgrid_sensor)
+        elif is_offgrid:
             _LOGGER.warning("REACTIVE FAILSAFE: Grid loss detected on %s! Instantly releasing inverter to EPS/Off-Grid mode.", offgrid_sensor)
             self._is_offgrid_emergency = True
             async with self._inverter_lock:
+                if self.observer_only_mode:
+                    # Observer mode was enabled while waiting for the lock: ZERO writes
+                    self._is_offgrid_emergency = False
+                    self._simulate_offgrid_pause(offgrid_sensor)
+                    return
                 await self.inverter.async_on_offgrid()
             self._set_recommended_action(ACTION_SELF_CONSUMPTION, "offgrid_halt", 0.0)
             self._last_ems_action = "Zabezpieczenie Off-Grid (Pauza)"
@@ -566,7 +595,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._notify_coordinator_update()
         else:
             self._is_offgrid_emergency = False
-            _LOGGER.info("REACTIVE FAILSAFE: Grid restoration detected on %s. Rescheduling MPC enforcement.", offgrid_sensor)
+            if self.observer_only_mode:
+                _LOGGER.info("Observer mode: grid restoration detected on %s. Re-evaluating plan (no inverter writes).", offgrid_sensor)
+            else:
+                _LOGGER.info("REACTIVE FAILSAFE: Grid restoration detected on %s. Rescheduling MPC enforcement.", offgrid_sensor)
             await self.async_enforce_plan()
 
     def _get_float_state(self, entity_id: str | None, default: float = 0.0) -> float:
@@ -1178,6 +1210,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
                 is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
                 if is_offgrid:
+                    if self.observer_only_mode:
+                        # Observer mode: ZERO inverter writes, simulate only
+                        self._simulate_offgrid_pause(offgrid_sensor)
+                        return
                     _LOGGER.info("Off-Grid detected! Running inverter safety hook and suspending EMS writes (sensor=%s, invert=%s).", offgrid_sensor, invert_offgrid)
                     # Lock is already held by async_enforce_plan (asyncio.Lock is not re-entrant)
                     await self.inverter.async_on_offgrid()
@@ -1732,7 +1768,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _evaluate_import_guard(self, import_w: float, now_ts: float | None = None) -> bool:
         """Evaluate ImportGuard with separated standby flags, manual-mode suppression, and C2 economic gate."""
-        if self.operation_mode != OPERATION_MODE_AUTO:
+        if self.operation_mode != OPERATION_MODE_AUTO or getattr(self, "observer_only_mode", False):
             self.import_guard._breach_since = None
             return False
 
@@ -1882,7 +1918,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.5.8",
+            "version": "1.7.0",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

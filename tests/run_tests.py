@@ -455,6 +455,25 @@ if __name__ == "__main__":
     test_migrate_entities_binds_orphans_to_service_device()
     print("✓ TestDeviceInfo (shared service DeviceInfo across all 5 platforms, entity_ids preserved) passed")
 
+    from tests.test_observer_offgrid import (
+        test_inverter_hardware_gate_blocks_all_driver_writes_in_observer_mode,
+        test_observer_mode_import_guard_makes_no_inverter_writes,
+        test_observer_mode_offgrid_enforce_plan_makes_no_inverter_writes,
+        test_normal_mode_offgrid_enforce_plan_calls_failsafe,
+        test_observer_mode_offgrid_listener_makes_no_inverter_writes,
+        test_normal_mode_offgrid_listener_calls_failsafe,
+        test_observer_mode_blocks_direct_executor_wrappers,
+    )
+    test_observer_mode_offgrid_enforce_plan_makes_no_inverter_writes()
+    test_normal_mode_offgrid_enforce_plan_calls_failsafe()
+    test_observer_mode_offgrid_listener_makes_no_inverter_writes()
+    test_normal_mode_offgrid_listener_calls_failsafe()
+    test_observer_mode_blocks_direct_executor_wrappers()
+    test_observer_mode_import_guard_makes_no_inverter_writes()
+    test_inverter_hardware_gate_blocks_all_driver_writes_in_observer_mode()
+    print("✓ TestObserverOffgridNoWrites (observer mode: zero inverter writes on off-grid) passed")
+
+
     print("\nAll unit tests passed successfully!")
 
 

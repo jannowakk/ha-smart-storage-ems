@@ -170,12 +170,13 @@ class DeyeInverter(BaseInverter):
         # Send command with readback verification and retry (essential for lossy Wi-Fi dongles / Solarman)
         for attempt in range(1, 3):
             _LOGGER.info("Deye: Setting %s -> %s (attempt %d/2)", entity_id, target_option, attempt)
-            await self.hass.services.async_call(
+            if not await self._call_inverter_service(
                 "select",
                 "select_option",
                 {"entity_id": entity_id, "option": target_option},
                 blocking=True,
-            )
+            ):
+                return False
             self._record_write(entity_id, target_option)
 
             # Wait and verify readback from inverter
@@ -210,7 +211,8 @@ class DeyeInverter(BaseInverter):
         service = "turn_on" if turn_on else "turn_off"
         for attempt in range(1, 3):
             _LOGGER.info("Deye: Calling switch.%s for %s (attempt %d/2)", service, entity_id, attempt)
-            await self.hass.services.async_call("switch", service, {"entity_id": entity_id}, blocking=True)
+            if not await self._call_inverter_service("switch", service, {"entity_id": entity_id}, blocking=True):
+                return False
             self._record_write(entity_id, target_state)
 
             await asyncio.sleep(2.0)
@@ -255,12 +257,13 @@ class DeyeInverter(BaseInverter):
 
         for attempt in range(1, 3):
             _LOGGER.info("Deye: Setting %s -> %.1f A (attempt %d/2)", entity_id, value, attempt)
-            await self.hass.services.async_call(
+            if not await self._call_inverter_service(
                 "number",
                 "set_value",
                 {"entity_id": entity_id, "value": value},
                 blocking=True,
-            )
+            ):
+                return False
             self._record_write(entity_id, value)
 
             await asyncio.sleep(2.0)

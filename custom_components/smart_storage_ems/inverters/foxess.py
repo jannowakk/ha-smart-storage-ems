@@ -68,12 +68,13 @@ class FoxessInverter(BaseInverter):
             return
 
         _LOGGER.info("Setting FoxESS %s option to %s", entity_id, target_opt)
-        await self.hass.services.async_call(
+        if not await self._call_inverter_service(
             "select",
             "select_option",
             {"entity_id": entity_id, "option": target_opt},
             blocking=True,
-        )
+        ):
+            return
         self._record_write(entity_id, target_opt)
 
     async def _safe_set_number(self, entity_id: str | None, value: float, deadband: float = 50.0) -> None:
@@ -90,12 +91,13 @@ class FoxessInverter(BaseInverter):
                 pass
 
         _LOGGER.info("Setting FoxESS %s value to %.0f", entity_id, value)
-        await self.hass.services.async_call(
+        if not await self._call_inverter_service(
             "number",
             "set_value",
             {"entity_id": entity_id, "value": value},
             blocking=True,
-        )
+        ):
+            return
         self._record_write(entity_id, value)
 
     async def async_hold_battery(self) -> None:

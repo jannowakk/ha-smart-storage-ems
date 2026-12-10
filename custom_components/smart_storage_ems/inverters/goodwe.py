@@ -40,12 +40,13 @@ class GoodWeInverter(BaseInverter):
             return False
 
         _LOGGER.info("GoodWe: Setting %s -> %s", entity_id, option)
-        await self.hass.services.async_call(
+        if not await self._call_inverter_service(
             "select",
             "select_option",
             {"entity_id": entity_id, "option": option},
             blocking=True,
-        )
+        ):
+            return False
         self._record_write(entity_id, option)
         return True
 
@@ -72,12 +73,13 @@ class GoodWeInverter(BaseInverter):
                 pass
 
         _LOGGER.info("GoodWe: Setting %s -> %s", entity_id, value)
-        await self.hass.services.async_call(
+        if not await self._call_inverter_service(
             "number",
             "set_value",
             {"entity_id": entity_id, "value": value},
             blocking=True,
-        )
+        ):
+            return False
         self._record_write(entity_id, value)
         return True
 

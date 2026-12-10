@@ -1,12 +1,67 @@
 """Base Hardware Abstraction Layer (HAL) for Hybrid Inverters."""
 
+import functools
+import inspect
 from abc import ABC, abstractmethod
 from typing import Any
 from homeassistant.core import HomeAssistant
 
+# Driver coroutine methods that may touch inverter registers/entities. In observer-only mode
+# every one of them is a hard no-op (single choke point enforced for ALL drivers).
+_WRITE_METHOD_PREFIXES = ("async_", "_async_set", "_safe_set", "_safe_select", "_safe_call")
+
+
+def _observer_gate(func: Any) -> Any:
+    """Wrap a driver coroutine so it does nothing (no service call, no write counter) in observer mode."""
+    returns_bool = "bool" in str(inspect.signature(func).return_annotation)
+
+    @functools.wraps(func)
+    async def wrapper(self: "BaseInverter", *args: Any, **kwargs: Any) -> Any:
+        if getattr(self, "observer_only_mode", False):
+            return False if returns_bool else None
+        return await func(self, *args, **kwargs)
+
+    wrapper._observer_gated = True  # type: ignore[attr-defined]
+    return wrapper
+
 
 class BaseInverter(ABC):
     """Abstract base class for hybrid inverter hardware drivers."""
+
+    # Hard hardware gate: when True, no driver write method performs any service call.
+    observer_only_mode: bool = False
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name, attr in list(cls.__dict__.items()):
+            if (
+                name.startswith(_WRITE_METHOD_PREFIXES)
+                and inspect.iscoroutinefunction(attr)
+                and not getattr(attr, "_observer_gated", False)
+            ):
+                setattr(cls, name, _observer_gate(attr))
+
+    def set_observer_only_mode(self, enabled: bool) -> None:
+        """Enable/disable the hardware-level observer gate (no writes while enabled)."""
+        self.observer_only_mode = bool(enabled)
+
+    async def _call_inverter_service(
+        self,
+        domain: str,
+        service: str,
+        service_data: dict[str, Any],
+        blocking: bool = True,
+    ) -> bool:
+        """Single choke point for all HA service calls touching inverter entities.
+
+        Returns True if the service call was executed, False if blocked by observer mode.
+        """
+        if getattr(self, "observer_only_mode", False):
+            return False
+        await self.hass.services.async_call(
+            domain, service, service_data, blocking=blocking
+        )
+        return True
 
     def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
         """Initialize the inverter driver."""
