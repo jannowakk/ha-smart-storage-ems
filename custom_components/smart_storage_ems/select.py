@@ -29,7 +29,8 @@ class SmartStorageModeSelect(CoordinatorEntity[SmartStorageCoordinator], SelectE
         super().__init__(coordinator)
         self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_operation_mode"
-        self._attr_name = "Smart Storage EMS: Tryb Pracy"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "operation_mode"
         self._attr_icon = "mdi:tune-vertical"
         self._attr_options = OPERATION_MODES
 

@@ -38,7 +38,8 @@ class SmartStorageImportGuardSwitch(CoordinatorEntity[SmartStorageCoordinator], 
         self._attr_device_info = build_device_info(entry)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_import_guard"
-        self._attr_name = "Smart Storage EMS: Strażnik Importu"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "import_guard"
         self._attr_icon = "mdi:shield-check"
 
     async def async_added_to_hass(self) -> None:
@@ -80,7 +81,8 @@ class SmartStorageStormReserveSwitch(CoordinatorEntity[SmartStorageCoordinator],
         super().__init__(coordinator)
         self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_storm_reserve"
-        self._attr_name = "Smart Storage EMS: Rezerwa Burzowa"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "storm_reserve"
         self._attr_icon = "mdi:weather-lightning"
 
     async def async_added_to_hass(self) -> None:
@@ -117,7 +119,8 @@ class SmartStorageObserverOnlySwitch(CoordinatorEntity[SmartStorageCoordinator],
         self._attr_device_info = build_device_info(entry)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_observer_only_mode"
-        self._attr_name = "Smart Storage EMS: Tryb Obserwatora (Tylko Symulacja)"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "observer_only_mode"
         self._attr_icon = "mdi:eye-outline"
 
     async def async_added_to_hass(self) -> None:
@@ -158,7 +161,8 @@ class SmartStorageHomeOfficeSwitch(CoordinatorEntity[SmartStorageCoordinator], S
         super().__init__(coordinator)
         self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_home_office_mode"
-        self._attr_name = "Smart Storage EMS: Praca Zdalna (Home Office)"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "home_office_mode"
         self._attr_icon = "mdi:laptop-account"
 
     async def async_added_to_hass(self) -> None:

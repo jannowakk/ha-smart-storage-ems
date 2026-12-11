@@ -62,7 +62,14 @@ def test_build_device_info_fields():
 
 
 def test_all_platforms_attach_device_info_without_has_entity_name():
-    """Verify every entity across all 5 platforms gets DeviceInfo and preserves entity_ids."""
+    """Verify every entity across all 5 platforms gets DeviceInfo and valid en/pl translations."""
+    import json
+    from pathlib import Path
+
+    trans_dir = Path(__file__).resolve().parent.parent / "custom_components" / "smart_storage_ems" / "translations"
+    en_entities = json.loads((trans_dir / "en.json").read_text(encoding="utf-8")).get("entity", {})
+    pl_entities = json.loads((trans_dir / "pl.json").read_text(encoding="utf-8")).get("entity", {})
+
     hass, entry, _ = _make_mock_hass_and_entry()
     platforms = [
         ("sensor", sensor),
@@ -85,19 +92,26 @@ def test_all_platforms_attach_device_info_without_has_entity_name():
             assert dev_info["identifiers"] == {(DOMAIN, entry.entry_id)}, (
                 f"{ent.__class__.__name__} has wrong identifiers: {dev_info}"
             )
-            assert not getattr(ent, "_attr_has_entity_name", False), (
-                f"{ent.__class__.__name__} must NOT set has_entity_name=True"
+            assert getattr(ent, "_attr_has_entity_name", False) is True, (
+                f"{ent.__class__.__name__} must set _attr_has_entity_name=True for HA translations"
             )
-            assert not getattr(ent, "has_entity_name", False), (
-                f"{ent.__class__.__name__} must NOT enable has_entity_name"
+            assert getattr(ent, "_attr_name", None) is None, (
+                f"{ent.__class__.__name__} must NOT hardcode _attr_name (use translation_key)"
+            )
+            tkey = getattr(ent, "_attr_translation_key", None)
+            assert tkey, f"{ent.__class__.__name__} missing _attr_translation_key"
+            assert en_entities.get(pname, {}).get(tkey, {}).get("name"), (
+                f"Missing English translation for {pname}.{tkey}"
+            )
+            assert pl_entities.get(pname, {}).get(tkey, {}).get("name"), (
+                f"Missing Polish translation for {pname}.{tkey}"
             )
             uid = getattr(ent, "_attr_unique_id", None)
             assert uid, f"{ent.__class__.__name__} missing _attr_unique_id"
             assert uid not in seen_unique_ids, f"Duplicate unique_id: {uid}"
             seen_unique_ids.add(uid)
-            assert getattr(ent, "_attr_name", None), f"{ent.__class__.__name__} missing _attr_name"
 
-    assert total_entities >= 15, f"Expected >=15 entities across 5 platforms, got {total_entities}"
+    assert total_entities >= 19, f"Expected >=19 entities across 5 platforms, got {total_entities}"
 
 
 def test_migrate_entities_binds_orphans_to_service_device():

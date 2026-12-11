@@ -28,7 +28,8 @@ class SmartStorageOptimizeNowButton(CoordinatorEntity[SmartStorageCoordinator], 
         super().__init__(coordinator)
         self._attr_device_info = build_device_info(entry)
         self._attr_unique_id = f"{entry.entry_id}_optimize_now"
-        self._attr_name = "Smart Storage EMS: Przelicz MPC Teraz"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "optimize_now"
         self._attr_icon = "mdi:calculator-variant"
 
     async def async_press(self) -> None:

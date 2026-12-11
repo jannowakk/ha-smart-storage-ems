@@ -329,5 +329,83 @@
         "pse_rce": "Polska: Wbudowane PSE S.A. (RCE – Rynkowa Cena Energii)"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "recommended_action": {
+        "name": "Zalecana Akcja"
+      },
+      "target_power": {
+        "name": "Moc Zadana"
+      },
+      "dynamic_min_soc": {
+        "name": "Dynamiczny Min SoC"
+      },
+      "seasonal_mode": {
+        "name": "Tryb Sezonowy"
+      },
+      "pv_forecast_48h": {
+        "name": "Prognoza PV (48h)"
+      },
+      "load_forecast_48h": {
+        "name": "Prognoza Zużycia Domu (48h)"
+      },
+      "diagnostics": {
+        "name": "Diagnostyka"
+      },
+      "inverter_writes": {
+        "name": "Licznik Zapisów Falownika"
+      },
+      "load_observer_p85": {
+        "name": "Obserwator Zużycia P85"
+      },
+      "active_schedule_archetype": {
+        "name": "Aktywny Archetyp Grafiku"
+      }
+    },
+    "switch": {
+      "import_guard": {
+        "name": "Strażnik Importu"
+      },
+      "storm_reserve": {
+        "name": "Rezerwa Burzowa"
+      },
+      "observer_only_mode": {
+        "name": "Tryb Obserwatora (Tylko Symulacja)"
+      },
+      "home_office_mode": {
+        "name": "Praca Zdalna (Home Office)"
+      }
+    },
+    "button": {
+      "optimize_now": {
+        "name": "Przelicz MPC Teraz"
+      }
+    },
+    "select": {
+      "operation_mode": {
+        "name": "Tryb Pracy",
+        "state": {
+          "auto_mpc": "Auto MPC",
+          "hold_standby": "Czuwanie (Standby)",
+          "force_charge": "Wymuszone Ładowanie",
+          "self_use": "Autokonsumpcja"
+        }
+      }
+    },
+    "binary_sensor": {
+      "home_occupied_today": {
+        "name": "Domownik Obecny w Ciągu Dnia"
+      },
+      "cheap_tariff_active": {
+        "name": "Tania Strefa Taryfowa"
+      },
+      "pv_surplus_available": {
+        "name": "Nadwyżka PV (Dom i Magazyn Zabezpieczone)"
+      }
+    }
   }
 }

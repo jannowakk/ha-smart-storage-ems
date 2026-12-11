@@ -46,7 +46,8 @@ class SmartStorageHomeOccupiedBinarySensor(CoordinatorEntity[SmartStorageCoordin
         self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_home_occupied_today"
-        self._attr_name = "Smart Storage EMS: Domownik Obecny w Ciągu Dnia"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "home_occupied_today"
         self._attr_icon = "mdi:home-account"
         self._attr_device_class = BinarySensorDeviceClass.OCCUPANCY
 
@@ -78,7 +79,8 @@ class SmartStorageCheapTariffBinarySensor(CoordinatorEntity[SmartStorageCoordina
         self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_cheap_tariff_active"
-        self._attr_name = "Smart Storage EMS: Tania Strefa Taryfowa"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "cheap_tariff_active"
         self._attr_icon = "mdi:cash-check"
 
     @property
@@ -106,7 +108,8 @@ class SmartStoragePvSurplusBinarySensor(CoordinatorEntity[SmartStorageCoordinato
         self._attr_device_info = build_device_info(entry)
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_pv_surplus_available"
-        self._attr_name = "Smart Storage EMS: Nadwyżka PV (Dom i Magazyn Zabezpieczone)"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "pv_surplus_available"
         self._attr_icon = "mdi:solar-power-variant"
 
     def _compute_metrics(self) -> tuple[float, float, float, float, float, float]:

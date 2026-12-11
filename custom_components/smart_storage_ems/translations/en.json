@@ -329,5 +329,83 @@
         "pse_rce": "Poland: Built-in PSE S.A. (RCE Market Price)"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "recommended_action": {
+        "name": "Recommended Action"
+      },
+      "target_power": {
+        "name": "Target Power"
+      },
+      "dynamic_min_soc": {
+        "name": "Dynamic Min SoC"
+      },
+      "seasonal_mode": {
+        "name": "Season Mode"
+      },
+      "pv_forecast_48h": {
+        "name": "PV Forecast (48h)"
+      },
+      "load_forecast_48h": {
+        "name": "House Load Forecast (48h)"
+      },
+      "diagnostics": {
+        "name": "Diagnostics"
+      },
+      "inverter_writes": {
+        "name": "Inverter Write Counter"
+      },
+      "load_observer_p85": {
+        "name": "Load Observer P85"
+      },
+      "active_schedule_archetype": {
+        "name": "Active Schedule Archetype"
+      }
+    },
+    "switch": {
+      "import_guard": {
+        "name": "Import Guard"
+      },
+      "storm_reserve": {
+        "name": "Storm Reserve"
+      },
+      "observer_only_mode": {
+        "name": "Observer Mode (Simulation Only)"
+      },
+      "home_office_mode": {
+        "name": "Home Office"
+      }
+    },
+    "button": {
+      "optimize_now": {
+        "name": "Run MPC Now"
+      }
+    },
+    "select": {
+      "operation_mode": {
+        "name": "Operation Mode",
+        "state": {
+          "auto_mpc": "Auto MPC",
+          "hold_standby": "Standby (Hold Battery)",
+          "force_charge": "Force Charge",
+          "self_use": "Self-Consumption"
+        }
+      }
+    },
+    "binary_sensor": {
+      "home_occupied_today": {
+        "name": "Someone Home (Daytime)"
+      },
+      "cheap_tariff_active": {
+        "name": "Cheap Tariff Zone"
+      },
+      "pv_surplus_available": {
+        "name": "PV Surplus (Home & Battery Secured)"
+      }
+    }
   }
 }
