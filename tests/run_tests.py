@@ -373,12 +373,32 @@ if __name__ == "__main__":
         test_sofar_self_consumption,
         test_sofar_force_charge,
         test_sofar_force_export,
+        test_sofar_optional_power_entities_no_safety_halt,
+        test_sofar_driver_without_power_entities,
     )
     test_sofar_hold_battery()
     test_sofar_self_consumption()
     test_sofar_force_charge()
     test_sofar_force_export()
-    print("✓ TestSofarDriver (hold, self-use, force charge, force export in Watts) passed")
+    test_sofar_optional_power_entities_no_safety_halt()
+    test_sofar_driver_without_power_entities()
+    print("✓ TestSofarDriver (hold, self-use, force charge, force export, optional power entities) passed")
+
+    from tests.test_dynamic_parser import (
+        test_nordpool_raw_today_tomorrow,
+        test_entsoe_prices_today,
+        test_tibber_today_tomorrow,
+        test_octopus_30min_rates,
+        test_nordpool_flat_today_24h,
+        test_scalar_fallback,
+    )
+    test_nordpool_raw_today_tomorrow()
+    test_entsoe_prices_today()
+    test_tibber_today_tomorrow()
+    test_octopus_30min_rates()
+    test_nordpool_flat_today_24h()
+    test_scalar_fallback()
+    print("✓ TestDynamicPriceParser (Nord Pool, ENTSO-E, Tibber, Octopus, flat today/tomorrow, scalar) passed")
     from tests.test_foxess_driver import (
         test_foxess_hold_battery,
         test_foxess_self_consumption,

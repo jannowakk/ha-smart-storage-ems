@@ -143,10 +143,12 @@ class SmartStorageChartCard extends HTMLElement {
       this._card.style.color = '#f1f5f9';
       this._card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
       this._card.style.overflow = 'hidden';
+      this._card.style.overflowAnchor = 'none';
       this._card.style.setProperty('--ha-card-header-color', '#f8fafc');
       this.content = document.createElement('div');
       this.content.style.padding = '0 16px 16px 16px';
       this.content.style.position = 'relative';
+      this.content.style.overflowAnchor = 'none';
       this._card.appendChild(this.content);
       this.appendChild(this._card);
       this._lastRenderedLang = this._lang();

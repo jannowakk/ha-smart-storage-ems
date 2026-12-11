@@ -111,6 +111,8 @@ from .const import (
     SELL_PRICE_MODE_PSE_RCE,
     SELL_PRICE_MODE_SENSOR,
     SELL_PRICE_MODE_STATIC,
+    TARIFF_MODE_DYNAMIC,
+    TARIFF_MODE_FLAT,
     TARIFF_MODE_G11,
     TARIFF_MODE_G12,
     TARIFF_MODE_G12N,
@@ -118,12 +120,15 @@ from .const import (
     TARIFF_MODE_G12W,
     TARIFF_MODE_G13,
     TARIFF_MODE_G13S,
+    TARIFF_MODE_TOU_2ZONE,
+    TARIFF_MODE_TOU_WEEKEND,
 )
 from .contracts import get_critical_configuration_errors, validate_all_entities
 from .emhass_client import EmhassClient
 from .guards.import_guard import ImportGuard
 from .inverters import get_inverter_driver
 from .season_manager import SeasonManager, normalize_soc_fraction
+from .tariffs.dynamic_parser import parse_dynamic_price_sensor
 from .tariffs import (
     PseRceClient,
     generate_g11_chain,
@@ -777,11 +782,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             t2 = float(self.config.get(CONF_G13_PRICE_T2, 1.49))
             t3 = float(self.config.get(CONF_G13_PRICE_T3, 0.62))
             buy_prices = generate_g13_chain(now_dt, horizon_steps=horizon, p_t1=t1, p_t2=t2, p_t3=t3)
-        elif tariff_mode == TARIFF_MODE_G12W:
+        elif tariff_mode in (TARIFF_MODE_G12W, TARIFF_MODE_TOU_WEEKEND):
             p_peak = float(self.config.get(CONF_G12_PRICE_PEAK, 1.15))
             p_offpeak = float(self.config.get(CONF_G12_PRICE_OFFPEAK, 0.65))
             buy_prices = generate_g12w_chain(now_dt, horizon_steps=horizon, p_peak=p_peak, p_offpeak=p_offpeak)
-        elif tariff_mode == TARIFF_MODE_G12:
+        elif tariff_mode in (TARIFF_MODE_G12, TARIFF_MODE_TOU_2ZONE):
             p_peak = float(self.config.get(CONF_G12_PRICE_PEAK, 1.15))
             p_offpeak = float(self.config.get(CONF_G12_PRICE_OFFPEAK, 0.65))
             buy_prices = generate_g12_chain(now_dt, horizon_steps=horizon, p_peak=p_peak, p_offpeak=p_offpeak)
@@ -793,17 +798,32 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             p_peak = float(self.config.get(CONF_G12_PRICE_PEAK, 1.15))
             p_offpeak = float(self.config.get(CONF_G12_PRICE_OFFPEAK, 0.65))
             buy_prices = generate_g12n_chain(now_dt, horizon_steps=horizon, p_peak=p_peak, p_offpeak=p_offpeak)
-        elif tariff_mode == TARIFF_MODE_G11:
+        elif tariff_mode in (TARIFF_MODE_G11, TARIFF_MODE_FLAT):
             p_flat = float(self.config.get(CONF_G11_PRICE, 0.95))
             buy_prices = generate_g11_chain(now_dt, horizon_steps=horizon, p_flat=p_flat)
         else:
-            buy_prices = self._get_list_data(
-                self.config.get(CONF_BUY_PRICE_ENTITY),
-                self.config.get(CONF_BUY_PRICE_ATTR, "list"),
-                self.config.get(CONF_BUY_PRICE_STATIC),
-                0.65,
-                horizon,
+            buy_entity = self.config.get(CONF_BUY_PRICE_ENTITY)
+            buy_attr = self.config.get(CONF_BUY_PRICE_ATTR, "")
+            parsed_buy = (
+                parse_dynamic_price_sensor(
+                    self.hass.states.get(buy_entity),
+                    now_dt=now_dt,
+                    horizon=horizon,
+                    explicit_attr=buy_attr,
+                )
+                if buy_entity
+                else []
             )
+            if parsed_buy:
+                buy_prices = parsed_buy
+            else:
+                buy_prices = self._get_list_data(
+                    buy_entity,
+                    buy_attr or "list",
+                    self.config.get(CONF_BUY_PRICE_STATIC),
+                    0.65,
+                    horizon,
+                )
 
         # Normalize length to horizon so chart and EMHASS always get exact step count
         normalized = [round(float(p), 4) for p in buy_prices[:horizon]]
@@ -854,12 +874,12 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return False  # T2 peak
             return True  # T3 valley
 
-        if tariff_mode == TARIFF_MODE_G12W:
+        if tariff_mode in (TARIFF_MODE_G12W, TARIFF_MODE_TOU_WEEKEND):
             if is_free_day(d):
                 return True
             return (13 <= hour < 15) or (hour >= 22 or hour < 6)
 
-        if tariff_mode == TARIFF_MODE_G12:
+        if tariff_mode in (TARIFF_MODE_G12, TARIFF_MODE_TOU_2ZONE):
             return (13 <= hour < 15) or (hour >= 22 or hour < 6)
 
         if tariff_mode == TARIFF_MODE_G12R:
@@ -870,7 +890,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return True
             return (13 <= hour < 15) or (hour >= 22 or hour < 6)
 
-        if tariff_mode == TARIFF_MODE_G11:
+        if tariff_mode in (TARIFF_MODE_G11, TARIFF_MODE_FLAT):
             return False
 
         # Custom / dynamic buy price sensor:
@@ -907,13 +927,28 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 allow_negative=True,
             )
         elif sell_mode == SELL_PRICE_MODE_SENSOR:
-            sell_prices = self._get_list_data(
-                self.config.get(CONF_SELL_PRICE_ENTITY),
-                self.config.get(CONF_SELL_PRICE_ATTR, "list"),
-                self.config.get(CONF_SELL_PRICE_STATIC),
-                0.40,
-                horizon,
+            sell_entity = self.config.get(CONF_SELL_PRICE_ENTITY)
+            sell_attr = self.config.get(CONF_SELL_PRICE_ATTR, "")
+            parsed_sell = (
+                parse_dynamic_price_sensor(
+                    self.hass.states.get(sell_entity),
+                    now_dt=now_dt,
+                    horizon=horizon,
+                    explicit_attr=sell_attr,
+                )
+                if sell_entity
+                else []
             )
+            if parsed_sell:
+                sell_prices = parsed_sell
+            else:
+                sell_prices = self._get_list_data(
+                    sell_entity,
+                    sell_attr or "list",
+                    self.config.get(CONF_SELL_PRICE_STATIC),
+                    0.40,
+                    horizon,
+                )
         else:  # static
             raw_static = self.config.get(CONF_SELL_PRICE_STATIC)
             static_val = float(raw_static) if raw_static not in (None, "") else 0.40
@@ -1918,7 +1953,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.7.0",
+            "version": "1.7.1",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

@@ -236,9 +236,11 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       card.style.color = '#f1f5f9';
       card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
       card.style.overflow = 'hidden';
+      card.style.overflowAnchor = 'none';
       card.style.setProperty('--ha-card-header-color', '#f8fafc');
       this.content = document.createElement('div');
       this.content.style.padding = '0 16px 16px 16px';
+      this.content.style.overflowAnchor = 'none';
       card.appendChild(this.content);
       this.appendChild(card);
     } else if (this._card && !this.config?.title) {
@@ -307,7 +309,12 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       this._renderCard();
     } catch (err) {
       console.error('SmartStorageDiagnosticCard error in updateCard:', err);
-      this.content.innerHTML = `
+      // Lock container height during innerHTML swap to prevent browser scroll clamping
+    const prevHeight = this.content.offsetHeight;
+    if (prevHeight > 0) {
+      this.content.style.minHeight = `${prevHeight}px`;
+    }
+    this.content.innerHTML = `
         <div style="padding: 16px; color: var(--error-color, #e53935);">
           <b>Smart Storage Diagnostic Card Error:</b> ${escapeHtml(err.message || String(err))}
         </div>
@@ -328,6 +335,19 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       'sensor.smart_storage_ems_diagnostics'
     ]);
     const diagState = this._hass.states[diagEntityId];
+
+    // Skip DOM rebuild when diagnostic entity and UI tab/sort/language haven't changed (prevents dashboard scroll jumping)
+    const renderKey = [
+      lang,
+      this._activeTab || 'health',
+      this._logOrderDesc ? 'desc' : 'asc',
+      diagEntityId || '',
+      diagState ? `${diagState.state}|${diagState.last_updated}` : 'missing',
+    ].join('||');
+    if (this._lastRenderKey === renderKey) {
+      return;
+    }
+    this._lastRenderKey = renderKey;
 
     if (!diagState) {
       this.content.innerHTML = `
@@ -353,7 +373,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     const emhassStatus = !rawEmhassStatus
       ? (attrs.ostatnie_przeliczenie_mpc && !emhassError ? 'OK' : this._t('unknown'))
       : (rawEmhassStatus === 'Brak danych / Błąd' && lang !== 'pl' ? this._t('no_data_or_error') : rawEmhassStatus);
-    const emhassOk = !emhassError && (emhassStatus === 'OK' || emhassStatus === 'Optymalny' || emhassStatus === 'Optimal');
+    const emhassOk = !emhassError && ['ok', 'optymalny', 'optimal'].includes(String(emhassStatus || '').toLowerCase());
     const timeLocale = lang === 'pl' ? 'pl-PL' : 'en-GB';
     const lastMpc = attrs.ostatnie_przeliczenie_mpc ? new Date(attrs.ostatnie_przeliczenie_mpc).toLocaleTimeString(timeLocale) : this._t('none');
 
@@ -657,6 +677,11 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       : '';
 
     // Render full HTML
+    // Lock container height during innerHTML swap to prevent browser scroll clamping
+    const prevHeight = this.content.offsetHeight;
+    if (prevHeight > 0) {
+      this.content.style.minHeight = `${prevHeight}px`;
+    }
     this.content.innerHTML = `
       ${overviewHtml}
       ${tabsHtml}
@@ -716,6 +741,12 @@ class SmartStorageDiagnosticCard extends HTMLElement {
         };
         this._downloadJson(fullReport, `ems_diagnostics_${new Date().toISOString().slice(0,10)}.json`);
       };
+    }
+
+    if (prevHeight > 0) {
+      requestAnimationFrame(() => {
+        if (this.content) this.content.style.minHeight = '';
+      });
     }
   }
 }

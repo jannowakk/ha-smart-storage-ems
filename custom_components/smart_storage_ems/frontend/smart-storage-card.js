@@ -75,8 +75,10 @@ class SmartStorageCard extends HTMLElement {
       card.style.color = '#f1f5f9';
       card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
       card.style.overflow = 'hidden';
+      card.style.overflowAnchor = 'none';
       this.content = document.createElement('div');
       this.content.style.padding = '16px';
+      this.content.style.overflowAnchor = 'none';
       card.appendChild(this.content);
       this.appendChild(card);
     }
@@ -206,6 +208,19 @@ class SmartStorageCard extends HTMLElement {
       'sensor.battery_power'
     ].filter(Boolean));
 
+    // Skip DOM rebuild when none of this card's tracked entities or language changed (prevents dashboard scroll jumping)
+    const renderKey = [
+      this._lang(),
+      ...[statusId, minSocId, modeId, guardId, stormId, optBtnId, socId, pvId, loadId, battPowerId].map((id) => {
+        const st = id ? this._hass?.states?.[id] : null;
+        return st ? `${st.state}|${st.last_updated}` : '';
+      })
+    ].join('||');
+    if (this._lastRenderKey === renderKey) {
+      return;
+    }
+    this._lastRenderKey = renderKey;
+
     // Build compact Variant A Decision Economics Box
     let economicsHtml = '';
     const econ = statusState?.attributes?.decision_economics;
@@ -326,6 +341,11 @@ class SmartStorageCard extends HTMLElement {
       `;
     }
 
+    // Lock container height during innerHTML swap to prevent browser scroll clamping
+    const prevHeight = this.content.offsetHeight;
+    if (prevHeight > 0) {
+      this.content.style.minHeight = `${prevHeight}px`;
+    }
     this.content.innerHTML = `
       <style>
         .ems-container {
@@ -761,6 +781,12 @@ class SmartStorageCard extends HTMLElement {
         });
         setTimeout(() => { optBtn.textContent = t.optimizeNow; }, 2000);
       };
+    }
+
+    if (prevHeight > 0) {
+      requestAnimationFrame(() => {
+        if (this.content) this.content.style.minHeight = '';
+      });
     }
   }
 }

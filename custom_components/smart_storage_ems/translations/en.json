@@ -83,12 +83,12 @@
           "load_forecast_attr": "Load Forecast List Attribute (default: list)",
           "load_profile_static": "Baseline House Load (W, empty = built-in auto profile 400W)",
           "buy_price_entity": "Custom Grid Buy Price Forecast Entity (custom tariff mode only – 48h 'from now' vector)",
-          "buy_price_attr": "Buy Price List Attribute",
+          "buy_price_attr": "Buy Price List Attribute (Optional – leave empty for Auto: Nord Pool, ENTSO-E, Tibber, Octopus)",
           "buy_price_static": "Default Static Buy Price",
           "sell_price_mode": "Energy Export (Sell) Pricing Model",
           "pse_rce_multiplier": "PSE RCE Price Multiplier (e.g. 1.23 for Net-Billing with VAT)",
           "sell_price_entity": "Custom Grid Sell Price Forecast Entity (sensor mode only – 48h 'from now' vector)",
-          "sell_price_attr": "Sell Price List Attribute",
+          "sell_price_attr": "Sell Price List Attribute (Optional – leave empty for Auto: Nord Pool, ENTSO-E, Tibber, Octopus)",
           "sell_price_static": "Default Static Sell Price",
           "enable_import_guard": "Enable Zero Import Guard",
           "enable_price_guard": "Block Grid Charging in Peak Price Zones (uncheck for full solver autonomy in mid-zones)",
@@ -251,10 +251,10 @@
           "g12_price_offpeak": "G12/G12w/G12r/G12n: Off-peak Price (PLN/kWh)",
           "g11_price": "G11: Flat 24/7 Price (PLN/kWh)",
           "buy_price_entity": "Grid Buy Price Entity",
-          "buy_price_attr": "Buy Price List Attribute",
+          "buy_price_attr": "Buy Price List Attribute (Optional – leave empty for Auto: Nord Pool, ENTSO-E, Tibber, Octopus)",
           "pse_rce_multiplier": "PSE RCE Price Multiplier (e.g. 1.23 for Net-Billing with VAT)",
           "sell_price_entity": "Grid Sell Price Entity (RCE)",
-          "sell_price_attr": "Sell Price List Attribute",
+          "sell_price_attr": "Sell Price List Attribute (Optional – leave empty for Auto: Nord Pool, ENTSO-E, Tibber, Octopus)",
           "sell_price_static": "Default Static Sell Price"
         }
       },
@@ -303,6 +303,31 @@
     },
     "error": {
       "deye_tou_soc_required": "Time of Use SOC strategy requires assigning the Deye Target SOC entity (to prevent falling back to 0 A discharge current)."
+    }
+  },
+  "selector": {
+    "tariff_mode": {
+      "options": {
+        "dynamic_spot": "[Beta] Dynamic / Spot Market (Nord Pool, ENTSO-E, Tibber, Octopus, Amber)",
+        "flat_rate": "[Beta] Flat Rate (Single Fixed Price 24/7)",
+        "tou_2zone": "[Beta] Time-of-Use: Day / Night (2-Zone, 22:00-06:00 & 13:00-15:00)",
+        "tou_weekend": "[Beta] Time-of-Use: Night & Weekends (2-Zone)",
+        "g13s": "Poland: G13s (Tauron Seasonal RES / Storage)",
+        "g13": "Poland: G13 (Tauron / Enea 3-Zone)",
+        "g12w": "Poland: G12w (Weekends & Nights)",
+        "g12": "Poland: G12 (Standard Day / Night)",
+        "g12r": "Poland: G12r (Energa Economic Valley)",
+        "g12n": "Poland: G12n (PGE Cheap Sunday)",
+        "g11": "Poland: G11 (Single Flat Rate)",
+        "custom": "Custom Price Sensor (Home Assistant Entity)"
+      }
+    },
+    "sell_price_mode": {
+      "options": {
+        "static": "Fixed Export / Feed-in Price",
+        "sensor": "[Beta] Custom Export Price Sensor (Nord Pool, ENTSO-E, Tibber, Octopus)",
+        "pse_rce": "Poland: Built-in PSE S.A. (RCE Market Price)"
+      }
     }
   }
 }

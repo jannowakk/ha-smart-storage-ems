@@ -116,6 +116,12 @@ DEFAULT_SOLAX_MAX_CURRENT = 30.0  # Amperes (standard Gen4 limit)
 
 # Configuration Keys - Forecasts & Tariffs
 CONF_TARIFF_MODE = "tariff_mode"
+# International / Universal Tariff Modes
+TARIFF_MODE_DYNAMIC = "dynamic_spot"
+TARIFF_MODE_FLAT = "flat_rate"
+TARIFF_MODE_TOU_2ZONE = "tou_2zone"
+TARIFF_MODE_TOU_WEEKEND = "tou_weekend"
+# Polish OSD Tariff Presets
 TARIFF_MODE_G11 = "g11"
 TARIFF_MODE_G12 = "g12"
 TARIFF_MODE_G12W = "g12w"
@@ -125,6 +131,10 @@ TARIFF_MODE_G13 = "g13"
 TARIFF_MODE_G13S = "g13s"
 TARIFF_MODE_CUSTOM = "custom"
 TARIFF_MODES = [
+    TARIFF_MODE_DYNAMIC,
+    TARIFF_MODE_FLAT,
+    TARIFF_MODE_TOU_2ZONE,
+    TARIFF_MODE_TOU_WEEKEND,
     TARIFF_MODE_G13S,
     TARIFF_MODE_G13,
     TARIFF_MODE_G12W,

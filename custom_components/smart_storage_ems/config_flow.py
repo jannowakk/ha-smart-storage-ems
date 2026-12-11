@@ -142,6 +142,8 @@ from .const import (
     SELL_PRICE_MODE_SENSOR,
     SELL_PRICE_MODE_STATIC,
     TARIFF_MODE_CUSTOM,
+    TARIFF_MODE_DYNAMIC,
+    TARIFF_MODE_FLAT,
     TARIFF_MODE_G11,
     TARIFF_MODE_G12,
     TARIFF_MODE_G12N,
@@ -149,6 +151,8 @@ from .const import (
     TARIFF_MODE_G12W,
     TARIFF_MODE_G13,
     TARIFF_MODE_G13S,
+    TARIFF_MODE_TOU_2ZONE,
+    TARIFF_MODE_TOU_WEEKEND,
     TARIFF_MODES,
 )
 
@@ -521,19 +525,11 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 # --- Grupa 1: Ceny Zakupu Energii (Import / Taryfy) ---
-                vol.Required(CONF_TARIFF_MODE, default=TARIFF_MODE_G13S): selector.SelectSelector(
+                vol.Required(CONF_TARIFF_MODE, default=TARIFF_MODE_DYNAMIC): selector.SelectSelector(
                     selector.SelectSelectorConfig(
-                        options=[
-                            {"value": TARIFF_MODE_G13S, "label": "Taryfa G13s (Tauron Sezonowa OZE / Magazyny - wbudowana)"},
-                            {"value": TARIFF_MODE_G13, "label": "Taryfa G13 (Tauron / Enea - 3 strefy zima/lato)"},
-                            {"value": TARIFF_MODE_G12W, "label": "Taryfa G12w (Weekendowa - wbudowana)"},
-                            {"value": TARIFF_MODE_G12, "label": "Taryfa G12 (Standardowa dzień/noc)"},
-                            {"value": TARIFF_MODE_G12R, "label": "Taryfa G12r (Energa - Ekonomiczna Dolina)"},
-                            {"value": TARIFF_MODE_G12N, "label": "Taryfa G12n (PGE - Tania niedziela)"},
-                            {"value": TARIFF_MODE_G11, "label": "Taryfa G11 (Jednostrefowa - stała)"},
-                            {"value": TARIFF_MODE_CUSTOM, "label": "Własna encja / Ceny z sensora"},
-                        ],
+                        options=TARIFF_MODES,
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                        translation_key="tariff_mode",
                     )
                 ),
                 vol.Optional(CONF_G13S_PRICE_PEAK, default=1.25): float,
@@ -548,20 +544,21 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_BUY_PRICE_ENTITY): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
-                vol.Optional(CONF_BUY_PRICE_ATTR, default="list"): str,
+                vol.Optional(CONF_BUY_PRICE_ATTR, default=""): str,
 
                 # --- Grupa 2: Ceny Sprzedaży Energii / Arbitraż (Eksport) ---
                 vol.Required(
                     CONF_SELL_PRICE_MODE,
-                    default=SELL_PRICE_MODE_PSE_RCE,
+                    default=SELL_PRICE_MODE_STATIC,
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            {"value": SELL_PRICE_MODE_PSE_RCE, "label": "Wbudowane PSE S.A. (RCE - Rynkowa Cena Energii)"},
-                            {"value": SELL_PRICE_MODE_SENSOR, "label": "Niestandardowy sensor z Home Assistant"},
-                            {"value": SELL_PRICE_MODE_STATIC, "label": "Stała cena sprzedaży (PLN/kWh)"},
+                            SELL_PRICE_MODE_STATIC,
+                            SELL_PRICE_MODE_SENSOR,
+                            SELL_PRICE_MODE_PSE_RCE,
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                        translation_key="sell_price_mode",
                     )
                 ),
                 vol.Optional(
@@ -572,7 +569,7 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_SELL_PRICE_ENTITY): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
-                vol.Optional(CONF_SELL_PRICE_ATTR, default="list"): str,
+                vol.Optional(CONF_SELL_PRICE_ATTR, default=""): str,
 
                 # --- Grupa 3: Prognoza Fotowoltaiki (Solcast + Open-Meteo Fallback) ---
                 vol.Optional(CONF_SOLCAST_TODAY): selector.EntitySelector(
@@ -960,34 +957,27 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                 # --- Ceny Zakupu Energii (Import / Taryfy) ---
                 vol.Required(
                     CONF_TARIFF_MODE,
-                    default=data.get(CONF_TARIFF_MODE, TARIFF_MODE_G13S),
+                    default=data.get(CONF_TARIFF_MODE, TARIFF_MODE_DYNAMIC),
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
-                        options=[
-                            {"value": TARIFF_MODE_G13S, "label": "Taryfa G13s (Tauron Sezonowa OZE / Magazyny - wbudowana)"},
-                            {"value": TARIFF_MODE_G13, "label": "Taryfa G13 (Tauron / Enea - 3 strefy zima/lato)"},
-                            {"value": TARIFF_MODE_G12W, "label": "Taryfa G12w (Weekendowa - wbudowana)"},
-                            {"value": TARIFF_MODE_G12, "label": "Taryfa G12 (Standardowa dzień/noc)"},
-                            {"value": TARIFF_MODE_G12R, "label": "Taryfa G12r (Energa - Ekonomiczna Dolina)"},
-                            {"value": TARIFF_MODE_G12N, "label": "Taryfa G12n (PGE - Tania niedziela)"},
-                            {"value": TARIFF_MODE_G11, "label": "Taryfa G11 (Jednostrefowa - stała)"},
-                            {"value": TARIFF_MODE_CUSTOM, "label": "Własna encja / Ceny z sensora"},
-                        ],
+                        options=TARIFF_MODES,
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                        translation_key="tariff_mode",
                     )
                 ),
                 # --- Ceny Sprzedaży Energii / Arbitraż (Eksport) ---
                 vol.Required(
                     CONF_SELL_PRICE_MODE,
-                    default=data.get(CONF_SELL_PRICE_MODE, SELL_PRICE_MODE_PSE_RCE),
+                    default=data.get(CONF_SELL_PRICE_MODE, SELL_PRICE_MODE_STATIC),
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            {"value": SELL_PRICE_MODE_PSE_RCE, "label": "Wbudowane PSE S.A. (RCE - Rynkowa Cena Energii)"},
-                            {"value": SELL_PRICE_MODE_SENSOR, "label": "Niestandardowy sensor z Home Assistant"},
-                            {"value": SELL_PRICE_MODE_STATIC, "label": "Stała cena sprzedaży (PLN/kWh)"},
+                            SELL_PRICE_MODE_STATIC,
+                            SELL_PRICE_MODE_SENSOR,
+                            SELL_PRICE_MODE_PSE_RCE,
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                        translation_key="sell_price_mode",
                     )
                 ),
             }
@@ -1023,20 +1013,27 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     vol.Optional(CONF_G13_PRICE_T3, default=_safe_float(data, CONF_G13_PRICE_T3, 0.62)): float,
                 }
             )
-        elif tariff_mode in (TARIFF_MODE_G12W, TARIFF_MODE_G12, TARIFF_MODE_G12R, TARIFF_MODE_G12N):
+        elif tariff_mode in (
+            TARIFF_MODE_TOU_2ZONE,
+            TARIFF_MODE_TOU_WEEKEND,
+            TARIFF_MODE_G12W,
+            TARIFF_MODE_G12,
+            TARIFF_MODE_G12R,
+            TARIFF_MODE_G12N,
+        ):
             schema_dict.update(
                 {
                     vol.Optional(CONF_G12_PRICE_PEAK, default=_safe_float(data, CONF_G12_PRICE_PEAK, 1.15)): float,
                     vol.Optional(CONF_G12_PRICE_OFFPEAK, default=_safe_float(data, CONF_G12_PRICE_OFFPEAK, 0.65)): float,
                 }
             )
-        elif tariff_mode == TARIFF_MODE_G11:
+        elif tariff_mode in (TARIFF_MODE_FLAT, TARIFF_MODE_G11):
             schema_dict.update(
                 {
                     vol.Optional(CONF_G11_PRICE, default=_safe_float(data, CONF_G11_PRICE, 0.95)): float,
                 }
             )
-        elif tariff_mode == TARIFF_MODE_CUSTOM:
+        elif tariff_mode in (TARIFF_MODE_DYNAMIC, TARIFF_MODE_CUSTOM):
             schema_dict.update(
                 {
                     vol.Optional(
@@ -1045,7 +1042,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
                     vol.Optional(
                         CONF_BUY_PRICE_ATTR,
-                        default=data.get(CONF_BUY_PRICE_ATTR, "list"),
+                        default=data.get(CONF_BUY_PRICE_ATTR, ""),
                     ): str,
                 }
             )
@@ -1078,7 +1075,7 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
                     vol.Optional(
                         CONF_SELL_PRICE_ATTR,
-                        default=data.get(CONF_SELL_PRICE_ATTR, "list"),
+                        default=data.get(CONF_SELL_PRICE_ATTR, ""),
                     ): str,
                 }
             )

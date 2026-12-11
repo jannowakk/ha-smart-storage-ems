@@ -83,12 +83,12 @@
           "load_forecast_attr": "Atrybut listy prognozy zużycia (domyślnie: list)",
           "load_profile_static": "Moc bazowa domu lub profil statyczny (W, puste = wbudowany autoprofil 400W)",
           "buy_price_entity": "Własny sensor cen zakupu energii (tylko tryb custom – wektor 48h 'od teraz')",
-          "buy_price_attr": "Atrybut listy cen zakupu",
+          "buy_price_attr": "Atrybut listy cen zakupu (opcjonalny – zostaw puste dla Auto: Pstryk, Nord Pool, ENTSO-E, Tibber)",
           "buy_price_static": "Domyślna cena zakupu (zł/kWh)",
           "sell_price_mode": "Model cen sprzedaży / eksportu energii",
           "pse_rce_multiplier": "Mnożnik cen PSE RCE (np. 1.23 dla Net-Billingu z VAT)",
           "sell_price_entity": "Własny sensor cen sprzedaży energii (tylko tryb sensor – wektor 48h 'od teraz')",
-          "sell_price_attr": "Atrybut listy cen sprzedaży",
+          "sell_price_attr": "Atrybut listy cen sprzedaży (opcjonalny – zostaw puste dla Auto: Pstryk, Nord Pool, ENTSO-E, Tibber)",
           "sell_price_static": "Domyślna cena sprzedaży (zł/kWh)",
           "enable_import_guard": "Aktywuj Strażnika Importu (Zero Import Guard)",
           "enable_price_guard": "Blokada ładowania w szczycie cenowym (odznacz dla pełnej autonomii solvera w średnich strefach)",
@@ -251,10 +251,10 @@
           "g12_price_offpeak": "G12/G12w/G12r/G12n: Cena pozaszczytowa (zł/kWh)",
           "g11_price": "G11: Cena stała całodobowa (zł/kWh)",
           "buy_price_entity": "Sensor cen zakupu",
-          "buy_price_attr": "Atrybut listy cen zakupu",
+          "buy_price_attr": "Atrybut listy cen zakupu (opcjonalny – zostaw puste dla Auto: Pstryk, Nord Pool, ENTSO-E, Tibber)",
           "pse_rce_multiplier": "Mnożnik cen PSE RCE (np. 1.23 dla Net-Billingu z VAT)",
           "sell_price_entity": "Sensor cen sprzedaży",
-          "sell_price_attr": "Atrybut listy cen sprzedaży",
+          "sell_price_attr": "Atrybut listy cen sprzedaży (opcjonalny – zostaw puste dla Auto: Pstryk, Nord Pool, ENTSO-E, Tibber)",
           "sell_price_static": "Domyślna stała cena sprzedaży (zł/kWh)"
         }
       },
@@ -303,6 +303,31 @@
     },
     "error": {
       "deye_tou_soc_required": "Strategia Time of Use SOC wymaga przypisania encji docelowego SOC (zapobiega przejściu na prąd rozładowania 0 A)."
+    }
+  },
+  "selector": {
+    "tariff_mode": {
+      "options": {
+        "dynamic_spot": "[Beta] Ceny dynamiczne / giełdowe (Pstryk, Nord Pool, ENTSO-E, Tibber, Octopus)",
+        "flat_rate": "[Beta] Jednostrefowa – stała cena 24/7 (Flat Rate)",
+        "tou_2zone": "[Beta] Dwustrefowa: Dzień / Noc (22:00-06:00 i 13:00-15:00)",
+        "tou_weekend": "[Beta] Dwustrefowa: Noc i Weekendy",
+        "g13s": "Polska: G13s (Tauron Sezonowa OZE / Magazyny)",
+        "g13": "Polska: G13 (Tauron / Enea – 3 strefy zima/lato)",
+        "g12w": "Polska: G12w (Weekendowa)",
+        "g12": "Polska: G12 (Standardowa dzień/noc)",
+        "g12r": "Polska: G12r (Energa – Ekonomiczna Dolina)",
+        "g12n": "Polska: G12n (PGE – Tania niedziela)",
+        "g11": "Polska: G11 (Jednostrefowa – stała)",
+        "custom": "Własna encja / Ceny z sensora Home Assistant"
+      }
+    },
+    "sell_price_mode": {
+      "options": {
+        "static": "Stała cena sprzedaży / eksportu",
+        "sensor": "[Beta] Własny sensor ceny sprzedaży (Nord Pool, ENTSO-E, Pstryk)",
+        "pse_rce": "Polska: Wbudowane PSE S.A. (RCE – Rynkowa Cena Energii)"
+      }
     }
   }
 }
