@@ -1,7 +1,7 @@
 """Constants for Smart Storage EMS."""
 
 DOMAIN = "smart_storage_ems"
-VERSION = "1.6.0"
+VERSION = "1.7.2"
 
 # Configuration Keys - EMHASS
 CONF_EMHASS_URL = "emhass_url"

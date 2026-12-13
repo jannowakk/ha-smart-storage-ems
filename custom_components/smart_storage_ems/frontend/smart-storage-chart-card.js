@@ -811,7 +811,7 @@ class SmartStorageChartCard extends HTMLElement {
       for (let k = 0; k < numTicks; k++) {
         const idx = Math.round((k * (count - 1)) / (numTicks - 1));
         if (k === 0) {
-          ticksHtml += `<span style="color: #22c55e; font-weight: 700;">${isEn ? 'NOW' : 'TERAZ'}</span>`;
+          ticksHtml += `<span style="color: #22c55e; font-weight: 700;">${t.nowMarker}</span>`;
         } else {
           ticksHtml += `<span>${fmtTime(points[idx].time)}</span>`;
         }
