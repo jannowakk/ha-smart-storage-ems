@@ -336,7 +336,14 @@
         "name": "Status"
       },
       "recommended_action": {
-        "name": "Zalecana Akcja"
+        "name": "Zalecana Akcja",
+        "state": {
+          "self_consumption": "Autokonsumpcja",
+          "hold_standby": "Standby (Zamrożenie)",
+          "force_charge": "Wymuszone ładowanie",
+          "export_pv": "Eksport PV",
+          "force_discharge": "Wymuszone rozładowanie"
+        }
       },
       "target_power": {
         "name": "Moc Zadana"
@@ -345,7 +352,12 @@
         "name": "Dynamiczny Min SoC"
       },
       "seasonal_mode": {
-        "name": "Tryb Sezonowy"
+        "name": "Tryb Sezonowy",
+        "state": {
+          "lato": "Lato",
+          "zima": "Zima",
+          "przejsciowy": "Przejściowy"
+        }
       },
       "pv_forecast_48h": {
         "name": "Prognoza PV (48h)"
@@ -363,7 +375,13 @@
         "name": "Obserwator Zużycia P85"
       },
       "active_schedule_archetype": {
-        "name": "Aktywny Archetyp Grafiku"
+        "name": "Aktywny Archetyp Grafiku",
+        "state": {
+          "biuro": "Biuro",
+          "home_office": "Praca zdalna",
+          "weekend_wolne": "Weekend / Wolne",
+          "nocka": "Zmiana nocna"
+        }
       }
     },
     "switch": {

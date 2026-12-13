@@ -68,8 +68,36 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     hass.data[flag_key] = True
 
 
+_LEGACY_POLISH_ENTITY_NAMES: frozenset[str] = frozenset(
+    {
+        "Status",
+        "Moc Zadana",
+        "Dynamiczny Min SoC",
+        "Tryb Sezonowy",
+        "Zalecana Akcja",
+        "SolarSonar 48h (Prognoza PV)",
+        "Prognoza PV (48h)",
+        "Prognoza Zużycia Domu (48h)",
+        "Diagnostyka",
+        "Licznik Zapisów Falownika",
+        "Obserwator Zużycia P85",
+        "Aktywny Archetyp Grafiku",
+        "Strażnik Importu",
+        "Rezerwa Burzowa",
+        "Tryb Obserwatora (Tylko Symulacja)",
+        "Praca Zdalna (Home Office)",
+        "Przelicz MPC Teraz",
+        "Tryb Pracy",
+        "Domownik Obecny w Ciągu Dnia",
+        "Tania Strefa Taryfowa",
+        "Nadwyżka PV (Dom i Magazyn Zabezpieczone)",
+    }
+)
+
+
 async def _async_migrate_entities_to_device(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Bind pre-existing registry entities (device_id=None) to the shared service device."""
+    """Bind pre-existing registry entities (device_id=None) to the shared service device
+    and clear legacy hardcoded Polish names so HA translation_key takes effect."""
     try:
         from homeassistant.helpers import device_registry as dr
         from homeassistant.helpers import entity_registry as er
@@ -82,8 +110,13 @@ async def _async_migrate_entities_to_device(hass: HomeAssistant, entry: ConfigEn
         )
         ent_reg = er.async_get(hass)
         for ent_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+            update_kwargs: dict[str, Any] = {}
             if ent_entry.device_id != device.id:
-                ent_reg.async_update_entity(ent_entry.entity_id, device_id=device.id)
+                update_kwargs["device_id"] = device.id
+            if getattr(ent_entry, "name", None) in _LEGACY_POLISH_ENTITY_NAMES:
+                update_kwargs["name"] = None
+            if update_kwargs:
+                ent_reg.async_update_entity(ent_entry.entity_id, **update_kwargs)
     except Exception as err:  # noqa: BLE001 - never break setup because of migration
         _LOGGER.warning("Could not migrate entities to service device: %s", err)
 

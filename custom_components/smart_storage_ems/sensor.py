@@ -1,5 +1,6 @@
 """Sensors for Smart Storage EMS."""
 
+import re
 from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
@@ -63,6 +64,42 @@ async def async_setup_entry(
     async_add_entities(sensors)
 
 
+_STATUS_PL_TO_EN: dict[str, str] = {
+    "Inicjalizacja": "Initializing",
+    "Inicjalizacja / Oczekiwanie na MPC": "Initializing / Waiting for MPC",
+    "Błąd połączenia / optymalizacji EMHASS": "EMHASS connection / optimization error",
+    "Zabezpieczenie Off-Grid (Pauza)": "Off-Grid Protection (Paused)",
+    "Ręczny Standby (Hold)": "Manual Standby (Hold)",
+    "Ręczne Wymuszone Ładowanie": "Manual Forced Charge",
+    "Czysta Autokonsumpcja": "Pure Self-Consumption",
+    "Oszczędzanie Baterii (Standby)": "Battery Preservation (Standby)",
+    "Oczekiwanie na gotowość encji HA...": "Waiting for HA entities...",
+    "Tryb Obserwatora (Tylko Symulacja)": "Observer Mode (Simulation Only)",
+    "Tryb Obserwatora (Off-Grid)": "Observer Mode (Off-Grid)",
+    "Autokonsumpcja (Auto)": "Self-Consumption (Auto)",
+    "Strażnik Importu (Wymuszono Auto)": "Import Guard (Forced Auto)",
+}
+
+_STATUS_REGEX_PL_TO_EN: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^Ładowanie z sieci \((\d+W)\)$"), r"Grid Charging (\1)"),
+    (re.compile(r"^Blokada Szczytu Cenowego \(Auto (\d+W)\)$"), r"Price Peak Blocked (Auto \1)"),
+    (re.compile(r"^Ładowanie z PV \(Auto (\d+W)\)$"), r"PV Charging (Auto \1)"),
+    (re.compile(r"^Eksport na sieć \((\d+W)\)$"), r"Grid Export (\1)"),
+)
+
+
+def _localize_status(raw: str, lang: str | None) -> str:
+    """Return Polish status on Polish HA installations and English otherwise."""
+    if not raw or (lang and lang.lower().startswith("pl")):
+        return raw
+    if raw in _STATUS_PL_TO_EN:
+        return _STATUS_PL_TO_EN[raw]
+    for pattern, repl in _STATUS_REGEX_PL_TO_EN:
+        if pattern.match(raw):
+            return pattern.sub(repl, raw)
+    return raw
+
+
 class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], SensorEntity):
     """Sensor reporting active EMS operation state."""
 
@@ -77,7 +114,8 @@ class SmartStorageStatusSensor(CoordinatorEntity[SmartStorageCoordinator], Senso
     @property
     def native_value(self) -> str:
         """Return the current EMS state."""
-        return self.coordinator._last_ems_action
+        lang = getattr(getattr(self.hass, "config", None), "language", None) if self.hass else None
+        return _localize_status(self.coordinator._last_ems_action, lang)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -181,6 +219,9 @@ class SmartStorageDynamicMinSocSensor(CoordinatorEntity[SmartStorageCoordinator]
 class SmartStorageSeasonModeSensor(CoordinatorEntity[SmartStorageCoordinator], SensorEntity):
     """Sensor reporting thermodynamic seasonal mode (lato / zima)."""
 
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["lato", "zima", "przejsciowy"]
+
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_device_info = build_device_info(entry)
@@ -281,9 +322,13 @@ class SmartStorageDiagnosticSensor(CoordinatorEntity[SmartStorageCoordinator], S
     @property
     def native_value(self) -> str:
         """Return status summary."""
-        if getattr(self.coordinator, "_last_mpc_success", None) is None:
-            return "Inicjalizacja / Oczekiwanie na MPC"
-        return self.coordinator._last_ems_action
+        lang = getattr(getattr(self.hass, "config", None), "language", None) if self.hass else None
+        raw = (
+            "Inicjalizacja / Oczekiwanie na MPC"
+            if getattr(self.coordinator, "_last_mpc_success", None) is None
+            else self.coordinator._last_ems_action
+        )
+        return _localize_status(raw, lang)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -330,8 +375,13 @@ class SmartStorageEepromWritesSensor(CoordinatorEntity[SmartStorageCoordinator],
         self._attr_icon = "mdi:chip"
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
         self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        self._attr_native_unit_of_measurement = "zapisów"
         self._restored_initial_count: int = 0
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        """Return localized unit for inverter write count."""
+        lang = getattr(getattr(self.hass, "config", None), "language", None) if self.hass else None
+        return "zapisów" if (lang and lang.lower().startswith("pl")) else "writes"
 
     async def async_added_to_hass(self) -> None:
         """Restore previous total writes count across HA restarts and seed the inverter driver."""
@@ -423,6 +473,9 @@ class SmartStorageLoadObserverP85Sensor(CoordinatorEntity[SmartStorageCoordinato
 
 class SmartStorageScheduleArchetypeSensor(CoordinatorEntity[SmartStorageCoordinator], SensorEntity):
     """Exposes the active schedule / shift work archetype for Home Assistant automations."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["biuro", "home_office", "weekend_wolne", "nocka"]
 
     def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
