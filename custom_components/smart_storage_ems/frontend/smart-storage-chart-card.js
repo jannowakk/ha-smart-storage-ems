@@ -24,6 +24,12 @@ const CHART_I18N = {
     horizonPrefix24: 'Horyzont: 24h (Krok 30m)',
     zoomToday: '🔍 24h',
     zoom48: '🌐 48h',
+    zoomTitle: 'Przełącz widok 24h / 48h',
+    timelineSchedule: 'Harmonogram',
+    timelineNoData: 'Brak danych harmonogramu',
+    tlSlotCharge: 'Ładowanie',
+    tlSlotExport: 'Eksport',
+    tlSlotHome: 'Zasilanie Domu',
     sellNow: 'RCE Teraz',
     legCharging: 'Ładowanie Baterii (W)',
     legSelfUse: 'Autokonsumpcja (W)',
@@ -74,6 +80,12 @@ const CHART_I18N = {
     horizonPrefix24: 'Horizon: 24h (30m step)',
     zoomToday: '🔍 24h',
     zoom48: '🌐 48h',
+    zoomTitle: 'Toggle 24h / 48h view',
+    timelineSchedule: 'Schedule',
+    timelineNoData: 'No schedule data',
+    tlSlotCharge: 'Charging',
+    tlSlotExport: 'Export',
+    tlSlotHome: 'Home Load',
     sellNow: 'Sell Price Now',
     legCharging: 'Battery Charging (W)',
     legSelfUse: 'Self-Consumption (W)',
@@ -538,7 +550,7 @@ class SmartStorageChartCard extends HTMLElement {
             <button class="tab-btn" data-tab="all">${t.tabAll}</button>
           </div>
           <div class="right-controls">
-            <button class="zoom-btn" id="zoomToggleBtn" title="Przełącz widok 24h / 48h">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
+            <button class="zoom-btn" id="zoomToggleBtn" title="${t.zoomTitle}">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
             <div class="sub-info" id="chartHeaderSubtitle">
               ${t.horizonPrefix}
             </div>
@@ -747,16 +759,14 @@ class SmartStorageChartCard extends HTMLElement {
     const rangeEl = this.content.querySelector('#timelineNow');
     if (!bar) return;
 
-    const isEn = this._lang() === 'en';
+    const t = this._t();
     const horizonH = this._zoomToday ? 24 : 48;
     if (titleEl) {
-      titleEl.textContent = isEn
-        ? `⏱️ Schedule (${horizonH}h)`
-        : `⏱️ Harmonogram (${horizonH}h)`;
+      titleEl.textContent = `⏱️ ${t.timelineSchedule} (${horizonH}h)`;
     }
 
     if (!points || points.length === 0) {
-      bar.innerHTML = `<div style="width: 100%; text-align: center; font-size: 0.70rem; color: #888; line-height: 22px;">${isEn ? 'No schedule data' : 'Brak danych harmonogramu'}</div>`;
+      bar.innerHTML = `<div style="width: 100%; text-align: center; font-size: 0.70rem; color: #888; line-height: 22px;">${t.timelineNoData}</div>`;
       if (ticksEl) ticksEl.innerHTML = '';
       if (rangeEl) rangeEl.textContent = '';
       return;
@@ -772,13 +782,13 @@ class SmartStorageChartCard extends HTMLElement {
 
       if (p.p_batt < -50) {
         color = '#22c55e'; // Charging
-        title = `${isEn ? 'Charging' : 'Ładowanie'}: ${Math.round(Math.abs(p.p_batt))}W`;
+        title = `${t.tlSlotCharge}: ${Math.round(Math.abs(p.p_batt))}W`;
       } else if (p.grid < -50 && p.p_batt > 50) {
         color = '#ff9800'; // Export
-        title = `${isEn ? 'Export' : 'Eksport'}: ${Math.round(Math.abs(p.grid))}W`;
+        title = `${t.tlSlotExport}: ${Math.round(Math.abs(p.grid))}W`;
       } else if (p.p_batt > 50) {
         color = '#38bdf8'; // Self-use / powering home
-        title = `${isEn ? 'Home Load' : 'Zasilanie Domu'}: ${Math.round(p.p_batt)}W`;
+        title = `${t.tlSlotHome}: ${Math.round(p.p_batt)}W`;
       }
 
       const hours = p.time.getHours().toString().padStart(2, '0');

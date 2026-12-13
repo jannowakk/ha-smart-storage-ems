@@ -11,6 +11,7 @@ const DIAG_I18N = {
     no_data: 'Brak danych',
     unknown: 'Nieznany',
     none: 'Brak',
+    optimal: 'Optymalny',
     no_data_or_error: 'Brak danych / Błąd',
     system_healthy: 'System w 100% sprawny',
     tab_health: 'Sensory i Falownik',
@@ -62,6 +63,7 @@ const DIAG_I18N = {
     no_data: 'No data',
     unknown: 'Unknown',
     none: 'None',
+    optimal: 'Optimal',
     no_data_or_error: 'No data / Error',
     system_healthy: 'System 100% healthy',
     tab_health: 'Sensors & Inverter',
@@ -370,10 +372,13 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     const tariffMode = attrs.taryfa || this._t('no_data');
     const dynMinSoc = attrs.dynamiczny_min_soc !== undefined ? attrs.dynamiczny_min_soc + '%' : '--';
     const rawEmhassStatus = attrs.status_emhass;
+    const rawEmhassNorm = String(rawEmhassStatus || '').toLowerCase();
     const emhassStatus = !rawEmhassStatus
       ? (attrs.ostatnie_przeliczenie_mpc && !emhassError ? 'OK' : this._t('unknown'))
-      : (rawEmhassStatus === 'Brak danych / Błąd' && lang !== 'pl' ? this._t('no_data_or_error') : rawEmhassStatus);
-    const emhassOk = !emhassError && ['ok', 'optymalny', 'optimal'].includes(String(emhassStatus || '').toLowerCase());
+      : (rawEmhassNorm === 'optymalny' || rawEmhassNorm === 'optimal'
+        ? this._t('optimal')
+        : (rawEmhassStatus === 'Brak danych / Błąd' && lang !== 'pl' ? this._t('no_data_or_error') : rawEmhassStatus));
+    const emhassOk = !emhassError && ['ok', 'optymalny', 'optimal'].includes(rawEmhassNorm || String(emhassStatus || '').toLowerCase());
     const timeLocale = lang === 'pl' ? 'pl-PL' : 'en-GB';
     const lastMpc = attrs.ostatnie_przeliczenie_mpc ? new Date(attrs.ostatnie_przeliczenie_mpc).toLocaleTimeString(timeLocale) : this._t('none');
 

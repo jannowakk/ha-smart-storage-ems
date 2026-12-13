@@ -27,6 +27,8 @@ const CARD_I18N = {
     econValley: 'Dolina',
     econPeak: 'Szczyt',
     currency: 'zł',
+    configErrorTitle: 'BLOKADA BEZPIECZEŃSTWA: BŁĄD KONFIGURACJI',
+    configErrorSub: 'Sterowanie falownikiem wstrzymane dla ochrony magazynu. Popraw encję w opcjach integracji.',
   },
   en: {
     activeFallback: 'Active',
@@ -51,6 +53,8 @@ const CARD_I18N = {
     econValley: 'Valley',
     econPeak: 'Peak',
     currency: 'PLN',
+    configErrorTitle: 'SAFETY HALT: CONFIGURATION ERROR',
+    configErrorSub: 'Inverter control halted to protect battery and hardware. Fix entity in integration options.',
   },
 };
 
@@ -319,10 +323,8 @@ class SmartStorageCard extends HTMLElement {
 
     let configErrorHtml = '';
     if (hasConfigError) {
-      const errTitle = this._lang === 'pl' ? 'BLOKADA BEZPIECZEŃSTWA: BŁĄD KONFIGURACJI' : 'SAFETY HALT: CONFIGURATION ERROR';
-      const errSub = this._lang === 'pl'
-        ? 'Sterowanie falownikiem wstrzymane dla ochrony magazynu. Popraw encję w opcjach integracji.'
-        : 'Inverter control halted to protect battery and hardware. Fix entity in integration options.';
+      const errTitle = t.configErrorTitle;
+      const errSub = t.configErrorSub;
       const issueText = configDetails?.issue || statusVal;
       const entityText = configDetails?.entity_id ? `<code>${escapeHtml(configDetails.entity_id)}</code>` : '';
       const labelText = configDetails?.label ? `<strong>${escapeHtml(configDetails.label)}:</strong> ` : '';
