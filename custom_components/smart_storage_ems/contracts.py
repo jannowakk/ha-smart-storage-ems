@@ -52,6 +52,7 @@ from .const import (
     CONF_SENSOR_LOAD_POWER,
     CONF_SENSOR_PV_POWER,
     CONF_SENSOR_SOC,
+    CONF_SOFAR_BUTTON_COMMIT,
     CONF_SOFAR_NUMBER_CHARGE_POWER,
     CONF_SOFAR_NUMBER_DISCHARGE_POWER,
     CONF_SOFAR_SELECT_WORK_MODE,
@@ -144,8 +145,9 @@ class EntityContract:
 
         last_updated_str = st.last_updated.isoformat() if getattr(st, "last_updated", None) else None
 
-        # 1. Availability check
-        if val in ("unavailable", "unknown"):
+        # 1. Availability check (button.* entities legitimately stay "unknown" until first pressed)
+        is_button_domain = ent_id.startswith("button.") or "button" in self.expected_ha_domains
+        if val == "unavailable" or (val == "unknown" and not is_button_domain):
             return ent_id, ValidationResult(
                 status="WARNING",
                 issue=f"Encja w stanie niedostępnym ({val})",
@@ -634,6 +636,14 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_critical=False,
         applicable_inverters=[INVERTER_TYPE_SOFAR],
         expected_ha_domains=["number"],
+    ),
+    EntityContract(
+        conf_key=CONF_SOFAR_BUTTON_COMMIT,
+        label="Zatwierdzenie Passive Mode (Sofar)",
+        domain_type=DomainType.ACTUATOR_SELECT,
+        is_critical=False,
+        applicable_inverters=[INVERTER_TYPE_SOFAR],
+        expected_ha_domains=["button"],
     ),
     EntityContract(
         conf_key=CONF_FOXESS_SELECT_WORK_MODE,

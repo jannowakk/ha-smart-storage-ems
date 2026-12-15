@@ -40,7 +40,8 @@
           "hoymiles_rated_power": "Hoymiles: Inverter Rated Power (W, default: 10000)",
           "sofar_select_work_mode": "Sofar: Work Mode Select Entity",
           "sofar_number_charge_power": "Sofar: Battery Charge Power Command (W, number)",
-          "sofar_number_discharge_power": "Sofar: Battery Discharge Power Command (W, number)"
+          "sofar_number_discharge_power": "Sofar: Battery Discharge Power Command (W, number)",
+          "sofar_button_commit": "Sofar: Passive Mode Commit Button (optional, solax_modbus)"
         }
       },
       "emhass": {
@@ -131,6 +132,7 @@
           "sofar_select_work_mode": "Sofar: Work Mode Select Entity",
           "sofar_number_charge_power": "Sofar: Battery Charge Power Command (W, number)",
           "sofar_number_discharge_power": "Sofar: Battery Discharge Power Command (W, number)",
+          "sofar_button_commit": "Sofar: Passive Mode Commit Button (optional, solax_modbus)",
           "foxess_select_work_mode": "FoxESS: Work Mode Select Entity (Self Use, Feed-in First, Back-up)",
           "foxess_number_force_charge_power": "FoxESS: Force Charge Power Command (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC on Grid (%, number, optional)",
@@ -208,6 +210,7 @@
           "sofar_select_work_mode": "Sofar: Work Mode Select Entity",
           "sofar_number_charge_power": "Sofar: Battery Charge Power Command (W, number)",
           "sofar_number_discharge_power": "Sofar: Battery Discharge Power Command (W, number)",
+          "sofar_button_commit": "Sofar: Passive Mode Commit Button (optional, solax_modbus)",
           "foxess_select_work_mode": "FoxESS: Work Mode Select Entity (Self Use, Feed-in First, Back-up)",
           "foxess_number_force_charge_power": "FoxESS: Force Charge Power Command (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC on Grid (%, number, optional)",

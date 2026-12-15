@@ -21,8 +21,8 @@ SOFAR_MODE_PASSIVE = "Passive Mode"
 SOFAR_MODE_TIME_OF_USE = "Time-of-use"
 SOFAR_MODE_TIMING = "Timing Mode"
 
-SELF_USE_OPTIONS = {"self-use", "self_use", "self use", "autoconsumption", "autokonsumpcja"}
-PASSIVE_OPTIONS = {"passive mode", "passive_mode", "passive", "tryb pasywny"}
+SELF_USE_OPTIONS = ("Self Use", "Self-use", "self_use", "autoconsumption", "autokonsumpcja")
+PASSIVE_OPTIONS = ("Passive Mode", "Passive", "passive_mode", "tryb pasywny")
 
 
 class SofarInverter(BaseInverter):
@@ -58,7 +58,7 @@ class SofarInverter(BaseInverter):
         """Select an option matching one of the candidate strings. Returns True if written."""
         state = self.hass.states.get(entity_id)
         current = state.state.lower() if state else ""
-        if current in candidates:
+        if current in {c.lower() for c in candidates}:
             return False
 
         target_opt = self._find_matching_option(entity_id, candidates)
@@ -252,5 +252,5 @@ class SofarInverter(BaseInverter):
         if not self._button_commit or not self._select_work_mode:
             return
         state = self.hass.states.get(self._select_work_mode)
-        if state and state.state.lower() in PASSIVE_OPTIONS:
+        if state and state.state.lower() in {c.lower() for c in PASSIVE_OPTIONS}:
             await self._safe_press_commit()

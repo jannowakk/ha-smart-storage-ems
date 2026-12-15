@@ -40,7 +40,8 @@
           "hoymiles_rated_power": "Hoymiles: Moc znamionowa falownika (W, domyślnie: 10000)",
           "sofar_select_work_mode": "Sofar: Tryb pracy falownika (Work Mode, select)",
           "sofar_number_charge_power": "Sofar: Moc ładowania baterii (W, number)",
-          "sofar_number_discharge_power": "Sofar: Moc rozładowania baterii (W, number)"
+          "sofar_number_discharge_power": "Sofar: Moc rozładowania baterii (W, number)",
+          "sofar_button_commit": "Sofar: Przycisk zatwierdzania Passive Mode (opcjonalny, solax_modbus)"
         }
       },
       "emhass": {
@@ -131,6 +132,7 @@
           "sofar_select_work_mode": "Sofar: Tryb pracy falownika (Work Mode, select)",
           "sofar_number_charge_power": "Sofar: Moc ładowania baterii (W, number)",
           "sofar_number_discharge_power": "Sofar: Moc rozładowania baterii (W, number)",
+          "sofar_button_commit": "Sofar: Przycisk zatwierdzania Passive Mode (opcjonalny, solax_modbus)",
           "foxess_select_work_mode": "FoxESS: Tryb pracy falownika (Work Mode, select)",
           "foxess_number_force_charge_power": "FoxESS: Moc ładowania wymuszonego (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC w sieci (Min SoC on Grid, %, opcjonalnie)",
@@ -208,6 +210,7 @@
           "sofar_select_work_mode": "Sofar: Tryb pracy falownika (Work Mode, select)",
           "sofar_number_charge_power": "Sofar: Moc ładowania baterii (W, number)",
           "sofar_number_discharge_power": "Sofar: Moc rozładowania baterii (W, number)",
+          "sofar_button_commit": "Sofar: Przycisk zatwierdzania Passive Mode (opcjonalny, solax_modbus)",
           "foxess_select_work_mode": "FoxESS: Tryb pracy falownika (Work Mode, select)",
           "foxess_number_force_charge_power": "FoxESS: Moc ładowania wymuszonego (W, number)",
           "foxess_number_min_soc_on_grid": "FoxESS: Min SoC w sieci (Min SoC on Grid, %, opcjonalnie)",

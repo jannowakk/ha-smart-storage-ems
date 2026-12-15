@@ -442,3 +442,55 @@ def test_sofar_g3_bidirectional_window_charge_export_hold():
     calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
     assert ("number", "set_value", {"entity_id": "number.sofar_passive_maximum_battery_power", "value": 20000.0}) in calls
     assert ("number", "set_value", {"entity_id": "number.sofar_passive_minimum_battery_power", "value": 20000.0}) in calls
+
+
+def test_sofar_standby_prevention_and_button_contract():
+    """Verify Passive Mode keepalive button press + observer gate + button 'unknown' state contract OK."""
+    from custom_components.smart_storage_ems.const import CONF_SOFAR_BUTTON_COMMIT
+    from custom_components.smart_storage_ems.contracts import validate_all_entities
+
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+
+    mode_state = {"val": "Passive Mode"}
+
+    def mock_get(entity_id):
+        if entity_id == "select.sofar_energy_storage_mode":
+            return MagicMock(state=mode_state["val"], attributes={"options": ["Self Use", "Passive Mode"]})
+        if entity_id == "button.sofar_passive_update":
+            return MagicMock(state="unknown", attributes={})
+        return None
+
+    hass.states.get = mock_get
+    config = {
+        "inverter_type": INVERTER_TYPE_SOFAR,
+        CONF_SOFAR_SELECT_WORK_MODE: "select.sofar_energy_storage_mode",
+        CONF_SOFAR_BUTTON_COMMIT: "button.sofar_passive_update",
+    }
+    driver = SofarInverter(hass, config)
+
+    # 1) Passive Mode -> keepalive presses commit button
+    asyncio.run(driver.async_apply_standby_prevention())
+    assert hass.services.async_call.call_count == 1
+    assert hass.services.async_call.call_args[0][:3] == (
+        "button",
+        "press",
+        {"entity_id": "button.sofar_passive_update"},
+    )
+
+    # 2) Self Use -> keepalive does nothing
+    hass.services.async_call.reset_mock()
+    mode_state["val"] = "Self Use"
+    asyncio.run(driver.async_apply_standby_prevention())
+    assert hass.services.async_call.call_count == 0
+
+    # 3) Observer mode -> blocked even in Passive Mode
+    mode_state["val"] = "Passive Mode"
+    driver.set_observer_only_mode(True)
+    asyncio.run(driver.async_apply_standby_prevention())
+    assert hass.services.async_call.call_count == 0
+
+    # 4) Contract validation: button in state "unknown" must be OK (not WARNING)
+    health = validate_all_entities(hass, config)
+    btn_res = health.get("button.sofar_passive_update")
+    assert btn_res is not None and btn_res["status"] == "OK", f"Expected OK for unknown button, got: {btn_res}"

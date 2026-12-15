@@ -79,6 +79,10 @@ from .const import (
     CONF_PSE_RCE_MULTIPLIER,
     CONF_SELECT_EMS_MODE,
     CONF_SELECT_INVERTER_MODE,
+    CONF_SOFAR_BUTTON_COMMIT,
+    CONF_SOFAR_NUMBER_CHARGE_POWER,
+    CONF_SOFAR_NUMBER_DISCHARGE_POWER,
+    CONF_SOFAR_SELECT_WORK_MODE,
     CONF_SELL_PRICE_ATTR,
     CONF_SELL_PRICE_ENTITY,
     CONF_SELL_PRICE_MODE,
@@ -1225,6 +1229,21 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
                 await self.async_enforce_plan()
 
+        # Passive mode watchdog keepalive (no-op on drivers that do not need it; keeps Sofar G3 Passive Mode alive)
+        inverter = getattr(self, "inverter", None)
+        inverter_lock = getattr(self, "_inverter_lock", None)
+        if (
+            inverter is not None
+            and inverter_lock is not None
+            and self._config_error is None
+            and not getattr(self, "observer_only_mode", False)
+            and not getattr(self, "_is_offgrid_emergency", False)
+        ):
+            async with inverter_lock:
+                res = inverter.async_apply_standby_prevention()
+                if asyncio.iscoroutine(res):
+                    await res
+
     def _set_recommended_action(self, action: str, reason: str, power_w: float = 0.0) -> None:
         """Update machine-readable recommended action state for custom YAML automations."""
         self._recommended_action = action
@@ -1897,6 +1916,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             (CONF_SELECT_INVERTER_MODE, "Tryb Inwertera"),
             (CONF_NUMBER_EMS_POWER_LIMIT, "Limit Mocy EMS"),
             (CONF_NUMBER_EXPORT_LIMIT, "Limit Eksportu"),
+            (CONF_SOFAR_SELECT_WORK_MODE, "Tryb Pracy (Sofar)"),
+            (CONF_SOFAR_NUMBER_CHARGE_POWER, "Moc Ładowania (Sofar)"),
+            (CONF_SOFAR_NUMBER_DISCHARGE_POWER, "Moc Rozładowania (Sofar)"),
+            (CONF_SOFAR_BUTTON_COMMIT, "Zatwierdzenie Passive Mode (Sofar)"),
         ]
         inverter_readback: dict[str, Any] = {}
         for conf_key, label in inverter_ctrl_keys:
@@ -1966,7 +1989,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.7.3-beta.2",
+            "version": "1.7.3-beta.1",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

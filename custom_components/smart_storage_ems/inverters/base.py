@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 
 # Driver coroutine methods that may touch inverter registers/entities. In observer-only mode
 # every one of them is a hard no-op (single choke point enforced for ALL drivers).
-_WRITE_METHOD_PREFIXES = ("async_", "_async_set", "_safe_set", "_safe_select", "_safe_call")
+_WRITE_METHOD_PREFIXES = ("async_", "_async_set", "_safe_set", "_safe_select", "_safe_call", "_safe_press")
 
 
 def _observer_gate(func: Any) -> Any:
