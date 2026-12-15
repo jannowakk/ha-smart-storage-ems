@@ -30,6 +30,120 @@ Controlling a hybrid inverter from EMHASS forecasts via ad-hoc automations usual
 3. Add **Smart Storage EMS** in `Settings → Devices & Services`, pick your inverter brand, and map your sensors.
 4. Need help matching entities? Use the [AI Setup Assistant](AI_SETUP_ASSISTANT.md).
 
+## Sofar Solar HYD (G3 / `solax_modbus`) Entity Mapping & Optional Solarman V5 Proxy
+
+### Recommended Entity Mapping (`wills106/homeassistant-solax-modbus`)
+
+| Smart Storage EMS Field | Typical `solax_modbus` Entity | Notes |
+|---|---|---|
+| **Grid Import Sensor** | `sensor.*_active_power_pcc_total` | Sofar reports grid import as negative — enable **Invert Grid Import sensor sign** (`invert_grid_import`) |
+| **Work Mode (`select`)** | `select.*_energy_storage_mode` | Driver switches between `Self Use` and `Passive Mode` |
+| **Charge Power (`number`)** | `number.*_passive_maximum_battery_power` | Upper bound of Passive Mode `[min, max]` window |
+| **Discharge Power (`number`)** | `number.*_passive_minimum_battery_power` | Lower bound of Passive Mode `[min, max]` window (auto-detected negative/bidirectional range) |
+| **Commit Button (`button`)** | `button.*_passive_update_battery_charge_discharge` | Optional; sends Passive Mode frame on change and keeps watchdog alive |
+
+### Optional: Using `solax_modbus` Over Factory Solarman Stick (LSW-3) Without RS485
+
+A physical **RS485-to-ETH/USB** adapter is still the most reliable connection. However, if you want to run `solax_modbus` over the factory Solarman Wi-Fi stick **without switching the logger to transparent mode** (keeping the Solarman cloud working), you can run a local Modbus TCP → Solarman V5 bridge via **Pyscript** (`/config/pyscript/solarman_proxy.py` + `pysolarmanv5` in `/config/pyscript/requirements.txt`) and point `solax_modbus` to `127.0.0.1:1502`:
+
+```python
+import asyncio
+from pysolarmanv5 import PySolarmanV5Async
+
+# Replace with your local logger IP and serial number
+LOGGER_IP = "192.168.1.50"
+LOGGER_SERIAL = 1234567890
+LOGGER_PORT = 8899
+LOCAL_PORT = 1502
+SLAVE_ID = 1
+
+solarman = None
+server = None
+lock = asyncio.Lock()
+
+
+async def _ensure_connected():
+    global solarman
+    if solarman is None:
+        solarman = PySolarmanV5Async(
+            LOGGER_IP,
+            LOGGER_SERIAL,
+            port=LOGGER_PORT,
+            mb_slave_id=SLAVE_ID,
+            auto_reconnect=True,
+            socket_timeout=10,
+            v5_error_correction=True,
+        )
+        await solarman.connect()
+        log.info("Solarman V5 Proxy: connected to logger.")
+
+
+async def _reset_logger():
+    global solarman
+    if solarman is not None:
+        try:
+            await solarman.disconnect()
+        except Exception:
+            pass
+        solarman = None
+
+
+async def handle_client(reader, writer):
+    try:
+        while True:
+            # Read 6-byte Modbus TCP MBAP header, then exact PDU length
+            header = await reader.readexactly(6)
+            pdu_len = int.from_bytes(header[4:6], "big")
+            if pdu_len <= 0 or pdu_len > 260:
+                break
+            frame = header + await reader.readexactly(pdu_len)
+            async with lock:
+                try:
+                    await _ensure_connected()
+                    response = await solarman.send_raw_modbus_frame(frame)
+                except Exception as exc:
+                    log.warning(f"Solarman Proxy reconnect [{type(exc).__name__}]")
+                    await _reset_logger()
+                    break
+            if response:
+                writer.write(response)
+                await writer.drain()
+    except asyncio.IncompleteReadError:
+        pass
+    finally:
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
+@time_trigger("startup")
+async def start_proxy():
+    global server
+    try:
+        server = await asyncio.start_server(handle_client, "127.0.0.1", LOCAL_PORT)
+        log.info(f"Solarman V5 Proxy listening on 127.0.0.1:{LOCAL_PORT}")
+        async with lock:
+            await _ensure_connected()
+    except Exception as exc:
+        log.error(f"Solarman Proxy startup error [{type(exc).__name__}]: {exc!r}")
+
+
+@time_trigger("shutdown")
+async def stop_proxy():
+    global server
+    if server is not None:
+        server.close()
+        try:
+            await server.wait_closed()
+        except Exception:
+            pass
+        server = None
+    async with lock:
+        await _reset_logger()
+```
+
 ## Related Documentation
 
 - [Comparison of Home Assistant EMS Solutions](COMPARISON_EMS_SOLUTIONS_EN.md)

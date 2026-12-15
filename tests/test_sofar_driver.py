@@ -368,3 +368,77 @@ def test_invert_grid_import_sign():
     coord.config = {CONF_INVERT_GRID_IMPORT: False}
     assert coord._apply_grid_import_sign(-4760.0) == -4760.0
     assert coord._apply_grid_import_sign(1200.0) == 1200.0
+
+
+def test_sofar_g3_bidirectional_window_charge_export_hold():
+    """Sofar G3 solax_modbus [-P, +P] window sets [P, P] for charge, [-P, -P] for export, [0, 0] for hold in safe min<=max order."""
+    from custom_components.smart_storage_ems.const import CONF_SOFAR_BUTTON_COMMIT
+
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+
+    state = {"mode": "Self Use", "max_p": "0.0", "min_p": "0.0"}
+
+    def mock_get(entity_id):
+        if entity_id == "select.sofar_energy_storage_mode":
+            return MagicMock(state=state["mode"], attributes={"options": ["Self Use", "Time of Use", "Passive Mode"]})
+        if entity_id == "number.sofar_passive_maximum_battery_power":
+            return MagicMock(state=state["max_p"], attributes={"min": -20000, "max": 20000})
+        if entity_id == "number.sofar_passive_minimum_battery_power":
+            return MagicMock(state=state["min_p"], attributes={"min": -20000, "max": 20000})
+        return None
+
+    hass.states.get = mock_get
+
+    config = {
+        "inverter_type": INVERTER_TYPE_SOFAR,
+        CONF_SOFAR_SELECT_WORK_MODE: "select.sofar_energy_storage_mode",
+        CONF_SOFAR_NUMBER_CHARGE_POWER: "number.sofar_passive_maximum_battery_power",
+        CONF_SOFAR_NUMBER_DISCHARGE_POWER: "number.sofar_passive_minimum_battery_power",
+        CONF_SOFAR_BUTTON_COMMIT: "button.sofar_passive_update_battery_charge_discharge",
+    }
+    driver = SofarInverter(hass, config)
+
+    # 1) Force charge 2500 W -> must raise max first, then min = +2500 W, then commit
+    asyncio.run(driver.async_charge_battery(2500))
+    calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
+    assert calls == [
+        ("select", "select_option", {"entity_id": "select.sofar_energy_storage_mode", "option": "Passive Mode"}),
+        ("number", "set_value", {"entity_id": "number.sofar_passive_maximum_battery_power", "value": 2500.0}),
+        ("number", "set_value", {"entity_id": "number.sofar_passive_minimum_battery_power", "value": 2500.0}),
+        ("button", "press", {"entity_id": "button.sofar_passive_update_battery_charge_discharge"}),
+    ], f"Unexpected charge calls: {calls}"
+
+    # 2) Hold from (+2500, +2500) -> must lower min to 0 first, then max to 0, then commit
+    hass.services.async_call.reset_mock()
+    state["mode"] = "Passive Mode"
+    state["max_p"] = "2500.0"
+    state["min_p"] = "2500.0"
+    asyncio.run(driver.async_hold_battery())
+    calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
+    assert calls == [
+        ("number", "set_value", {"entity_id": "number.sofar_passive_minimum_battery_power", "value": 0.0}),
+        ("number", "set_value", {"entity_id": "number.sofar_passive_maximum_battery_power", "value": 0.0}),
+        ("button", "press", {"entity_id": "button.sofar_passive_update_battery_charge_discharge"}),
+    ], f"Unexpected hold calls: {calls}"
+
+    # 3) Force export 3000 W -> must lower min to -3000 first, then max to -3000, then commit
+    hass.services.async_call.reset_mock()
+    state["max_p"] = "0.0"
+    state["min_p"] = "0.0"
+    asyncio.run(driver.async_export_to_grid(3000))
+    calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
+    assert calls == [
+        ("number", "set_value", {"entity_id": "number.sofar_passive_minimum_battery_power", "value": -3000.0}),
+        ("number", "set_value", {"entity_id": "number.sofar_passive_maximum_battery_power", "value": -3000.0}),
+        ("button", "press", {"entity_id": "button.sofar_passive_update_battery_charge_discharge"}),
+    ], f"Unexpected export calls: {calls}"
+
+    # 4) Clamping to entity bounds (25000 W clamped to max 20000 W)
+    hass.services.async_call.reset_mock()
+    state["max_p"] = "0.0"
+    state["min_p"] = "0.0"
+    asyncio.run(driver.async_charge_battery(25000))
+    calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
+    assert ("number", "set_value", {"entity_id": "number.sofar_passive_maximum_battery_power", "value": 20000.0}) in calls
+    assert ("number", "set_value", {"entity_id": "number.sofar_passive_minimum_battery_power", "value": 20000.0}) in calls
