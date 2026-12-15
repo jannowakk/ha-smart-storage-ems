@@ -48,6 +48,8 @@ CONF_SENSOR_BATTERY_POWER = "sensor_battery_power"
 CONF_SENSOR_PV_POWER = "sensor_pv_power"
 CONF_SENSOR_LOAD_POWER = "sensor_load_power"
 CONF_SENSOR_GRID_IMPORT = "sensor_grid_import"
+CONF_INVERT_GRID_IMPORT = "invert_grid_import"
+DEFAULT_INVERT_GRID_IMPORT = False
 CONF_BINARY_SENSOR_OFFGRID = "binary_sensor_offgrid"
 CONF_INVERT_OFFGRID_SENSOR = "invert_offgrid_sensor"
 DEFAULT_INVERT_OFFGRID_SENSOR = False
@@ -95,6 +97,7 @@ DEFAULT_HOYMILES_RATED_POWER = 10000  # Watts (standard HIT-10L-G3)
 CONF_SOFAR_SELECT_WORK_MODE = "sofar_select_work_mode"
 CONF_SOFAR_NUMBER_CHARGE_POWER = "sofar_number_charge_power"
 CONF_SOFAR_NUMBER_DISCHARGE_POWER = "sofar_number_discharge_power"
+CONF_SOFAR_BUTTON_COMMIT = "sofar_button_commit"
 DEFAULT_SOFAR_MAX_POWER = 3680  # Watts (standard HYD 3600-ES / 3K-6K-EP)
 
 # Configuration Keys - FoxESS Inverter HAL (H1, H3, AIO, KH)

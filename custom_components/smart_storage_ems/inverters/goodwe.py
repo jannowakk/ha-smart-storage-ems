@@ -169,7 +169,8 @@ class GoodWeInverter(BaseInverter):
                         current_val,
                         min_limit,
                     )
-                    await self._async_set_number(self._number_export_limit, min_limit, deadband=10.0)
+                    if not await self._async_set_number(self._number_export_limit, min_limit, deadband=10.0):
+                        return
                 self._export_limit_verified = True
             except (ValueError, TypeError):
                 pass

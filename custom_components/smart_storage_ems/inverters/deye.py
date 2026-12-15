@@ -336,7 +336,7 @@ class DeyeInverter(BaseInverter):
                 except (ValueError, TypeError):
                     pass
 
-        await self._async_set_number(self._number_discharge_current, 0.0, deadband=0.5, force=True)
+        await self._async_set_number(self._number_discharge_current, 0.0, deadband=0.5, force=False)
         # Disable forced grid charging switch if active
         await self._async_set_switch(self._switch_grid_charge, False)
 
@@ -448,14 +448,19 @@ class DeyeInverter(BaseInverter):
         target_amperes = self._power_to_amperes(power_w, entity_id=self._number_discharge_current)
         _LOGGER.info("Deye: Executing EXPORT TO GRID (%d W -> %.1f A)", power_w, target_amperes)
 
-        # 1. Allow Export mode in work mode (Export First for Deye/Solarman)
+        # 1. Disable grid charge & unfreeze ToU SOC if active
+        await self._async_set_switch(self._switch_grid_charge, False)
+        if self._use_tou_soc_hold():
+            restore_soc = max(10.0, min(90.0, float(self.dynamic_min_soc_pct)))
+            await self._async_set_number(self._number_tou_soc, restore_soc, deadband=1.0, force=False)
+        # 2. Allow Export mode in work mode (Selling First / Export First for Deye/SunSynk/Solarman)
         await self._async_set_select(
             self._select_work_mode,
-            ["Export First", "Selling", "Solar Sell", "Allow Export"],
+            ["Selling First", "Export First", "Selling", "Solar Sell", "Allow Export"],
         )
-        # 2. Ensure Sell Solar switch is enabled if present
+        # 3. Ensure Sell Solar switch is enabled if present
         await self._async_set_switch(self._switch_sell_solar, True)
-        # 3. Set discharge current limit to match target export power
+        # 4. Set discharge current limit to match target export power
         await self._async_set_number(self._number_discharge_current, target_amperes, deadband=2.0)
 
     async def async_ensure_export_limit(self, min_limit: int = 10000) -> None:

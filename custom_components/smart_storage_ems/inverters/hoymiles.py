@@ -130,11 +130,14 @@ class HoymilesInverter(BaseInverter):
             await self._safe_select_option(self._select_ems_mode, SELF_USE_OPTIONS)
 
     async def async_self_consumption(self) -> None:
-        """Restore standard self-consumption mode with full power limits."""
+        """Restore standard self-consumption mode with preserved discharge cap."""
         if self._number_max_charge_power:
             await self._safe_set_number(self._number_max_charge_power, 100.0)
         if self._number_max_discharge_power:
-            await self._safe_set_number(self._number_max_discharge_power, 100.0)
+            await self._safe_set_number(
+                self._number_max_discharge_power,
+                self._last_discharge_power_pct or 100.0,
+            )
         if self._select_ems_mode:
             await self._safe_select_option(self._select_ems_mode, SELF_USE_OPTIONS)
 
@@ -164,9 +167,10 @@ class HoymilesInverter(BaseInverter):
     async def async_export_to_grid(self, power_w: int) -> None:
         """Force discharge battery to grid at specified power limit."""
         pct = self._power_to_percent(power_w)
-        # Ensure target discharge cut-off is low (e.g. 10%) so discharge can proceed
+        # Ensure target discharge cut-off respects dynamic min SoC
         if self._number_force_discharge_soc:
-            await self._safe_set_number(self._number_force_discharge_soc, 10.0)
+            cutoff_soc = max(10.0, min(90.0, float(self.dynamic_min_soc_pct)))
+            await self._safe_set_number(self._number_force_discharge_soc, cutoff_soc)
         if self._number_max_discharge_power:
             await self._safe_set_number(self._number_max_discharge_power, pct)
         if self._select_ems_mode:

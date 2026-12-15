@@ -133,9 +133,12 @@ class FoxessInverter(BaseInverter):
         if self._number_force_charge_power:
             await self._safe_set_number(self._number_force_charge_power, float(power_w), deadband=50.0)
 
-        # 2. In Back-up or Self-Use mode with force charge power > 0, FoxESS charges battery
+        # 2. Engage Force Charge if available, otherwise fallback to Back-up mode
         if self._select_work_mode:
-            await self._safe_select_option(self._select_work_mode, BACK_UP_OPTIONS)
+            await self._safe_select_option(
+                self._select_work_mode,
+                ("force charge", "force_charge", "back-up", "back_up", "backup"),
+            )
 
     async def async_export_to_grid(self, power_w: int) -> None:
         """Force discharge the battery to grid at the specified power limit in Watts (RCE Arbitrage)."""
@@ -144,9 +147,12 @@ class FoxessInverter(BaseInverter):
         if self._number_force_charge_power:
             await self._safe_set_number(self._number_force_charge_power, 0.0, deadband=25.0)
 
-        # 2. Engage Feed-in First mode to export excess/battery power
+        # 2. Engage Force Discharge if available, otherwise fallback to Feed-in First
         if self._select_work_mode:
-            await self._safe_select_option(self._select_work_mode, FEED_IN_OPTIONS)
+            await self._safe_select_option(
+                self._select_work_mode,
+                ("force discharge", "force_discharge", "feed-in first", "feed_in_first", "feedin first", "feedin_first"),
+            )
 
     async def async_ensure_export_limit(self, min_limit: int = 10000) -> None:
         """Ensure grid export is permitted."""

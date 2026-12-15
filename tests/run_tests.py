@@ -375,6 +375,9 @@ if __name__ == "__main__":
         test_sofar_force_export,
         test_sofar_optional_power_entities_no_safety_halt,
         test_sofar_driver_without_power_entities,
+        test_sofar_commit_button_pressed_only_on_change,
+        test_sofar_force_export_negative_min_attribute,
+        test_invert_grid_import_sign,
     )
     test_sofar_hold_battery()
     test_sofar_self_consumption()
@@ -382,6 +385,9 @@ if __name__ == "__main__":
     test_sofar_force_export()
     test_sofar_optional_power_entities_no_safety_halt()
     test_sofar_driver_without_power_entities()
+    test_sofar_commit_button_pressed_only_on_change()
+    test_sofar_force_export_negative_min_attribute()
+    test_invert_grid_import_sign()
     print("✓ TestSofarDriver (hold, self-use, force charge, force export, optional power entities) passed")
 
     from tests.test_dynamic_parser import (

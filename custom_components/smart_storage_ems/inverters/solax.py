@@ -171,10 +171,18 @@ class SolaxInverter(BaseInverter):
     async def async_export_to_grid(self, power_w: int) -> None:
         """Force discharge the battery to grid at the specified power limit (RCE Arbitrage)."""
         _LOGGER.debug("SolaX: Executing EXPORT TO GRID / ARBITRAGE (%d W)", power_w)
-        if self._select_manual_mode:
-            await self._safe_select_option(self._select_manual_mode, STOP_OPTIONS)
+        target_a = self._power_to_amperes(power_w)
+        if self._number_discharge_current:
+            await self._safe_set_number(self._number_discharge_current, target_a, deadband=0.5)
 
-        if self._select_charger_use_mode:
+        if self._select_manual_mode:
+            if self._select_charger_use_mode:
+                await self._safe_select_option(self._select_charger_use_mode, MANUAL_OPTIONS)
+            await self._safe_select_option(
+                self._select_manual_mode,
+                ("force discharge", "force_discharge", "forced discharge", "forced_discharge"),
+            )
+        elif self._select_charger_use_mode:
             await self._safe_select_option(self._select_charger_use_mode, FEED_IN_OPTIONS)
 
     async def async_ensure_export_limit(self, min_limit: int = 10000) -> None:

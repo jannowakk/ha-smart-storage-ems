@@ -262,3 +262,109 @@ def test_sofar_driver_without_power_entities():
     assert not any(d == "number" for d, _, _ in calls), f"Unexpected number service call: {calls}"
     select_opts = [data.get("option") for d, s, data in calls if d == "select" and s == "select_option"]
     assert select_opts == ["Passive Mode", "Self-use", "Passive Mode", "Passive Mode"], f"Got: {select_opts}"
+
+
+def test_sofar_commit_button_pressed_only_on_change():
+    """Sofar commit button (solax_modbus) is pressed after passive writes and skipped when steady."""
+    from custom_components.smart_storage_ems.const import CONF_SOFAR_BUTTON_COMMIT
+
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+
+    state = {"mode": "Self-use", "chg": "0.0", "dis": "0.0"}
+
+    def mock_get(entity_id):
+        if entity_id == "select.sofar_energy_storage_mode":
+            return MagicMock(state=state["mode"], attributes={"options": ["Self-use", "Passive Mode"]})
+        if entity_id == "number.sofar_passive_maximum_battery_power":
+            return MagicMock(state=state["chg"])
+        if entity_id == "number.sofar_passive_minimum_battery_power":
+            return MagicMock(state=state["dis"])
+        return None
+
+    hass.states.get = mock_get
+
+    config = {
+        "inverter_type": INVERTER_TYPE_SOFAR,
+        CONF_SOFAR_SELECT_WORK_MODE: "select.sofar_energy_storage_mode",
+        CONF_SOFAR_NUMBER_CHARGE_POWER: "number.sofar_passive_maximum_battery_power",
+        CONF_SOFAR_NUMBER_DISCHARGE_POWER: "number.sofar_passive_minimum_battery_power",
+        CONF_SOFAR_BUTTON_COMMIT: "button.sofar_passive_update_battery_charge_discharge",
+    }
+    driver = SofarInverter(hass, config)
+
+    # First charge call: mode + charge power change -> commit button must be pressed once
+    asyncio.run(driver.async_charge_battery(3000))
+    calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
+    assert calls[-1] == (
+        "button",
+        "press",
+        {"entity_id": "button.sofar_passive_update_battery_charge_discharge"},
+    ), f"Expected commit button press as final call, got: {calls}"
+
+    # Steady state within deadband -> no commit button press
+    hass.services.async_call.reset_mock()
+    state["mode"] = "Passive Mode"
+    state["chg"] = "3000.0"
+    state["dis"] = "0.0"
+    asyncio.run(driver.async_charge_battery(3010))
+    assert hass.services.async_call.call_count == 0, "Should not press commit button when nothing changed"
+
+
+def test_sofar_force_export_negative_min_attribute():
+    """Sofar G3 passive_minimum_battery_power (min < 0) receives negative Watts on export."""
+    hass = MagicMock()
+    hass.services.async_call = AsyncMock()
+
+    work_mode_state = MagicMock(state="Self-use", attributes={"options": ["Self-use", "Passive Mode"]})
+    charge_pow_state = MagicMock(state="2500.0", attributes={"min": 0, "max": 20000})
+    disch_pow_state = MagicMock(state="0.0", attributes={"min": -20000, "max": 0})
+
+    def mock_get(entity_id):
+        if entity_id == "select.sofar_energy_storage_mode":
+            return work_mode_state
+        if entity_id == "number.sofar_passive_maximum_battery_power":
+            return charge_pow_state
+        if entity_id == "number.sofar_passive_minimum_battery_power":
+            return disch_pow_state
+        return None
+
+    hass.states.get = mock_get
+
+    config = {
+        "inverter_type": INVERTER_TYPE_SOFAR,
+        CONF_SOFAR_SELECT_WORK_MODE: "select.sofar_energy_storage_mode",
+        CONF_SOFAR_NUMBER_CHARGE_POWER: "number.sofar_passive_maximum_battery_power",
+        CONF_SOFAR_NUMBER_DISCHARGE_POWER: "number.sofar_passive_minimum_battery_power",
+    }
+    driver = SofarInverter(hass, config)
+    asyncio.run(driver.async_export_to_grid(2500))
+
+    calls = [(c[0][0], c[0][1], c[0][2]) for c in hass.services.async_call.call_args_list]
+    assert (
+        "number",
+        "set_value",
+        {"entity_id": "number.sofar_passive_maximum_battery_power", "value": 0.0},
+    ) in calls
+    assert (
+        "number",
+        "set_value",
+        {"entity_id": "number.sofar_passive_minimum_battery_power", "value": -2500.0},
+    ) in calls, f"Expected negative discharge value -2500.0, got: {calls}"
+
+
+def test_invert_grid_import_sign():
+    """Coordinator _apply_grid_import_sign normalizes negative-import sensors (e.g. Sofar PCC)."""
+    from custom_components.smart_storage_ems.const import CONF_INVERT_GRID_IMPORT
+    from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+
+    coord = SmartStorageCoordinator.__new__(SmartStorageCoordinator)
+    coord.config = {CONF_INVERT_GRID_IMPORT: True}
+    assert coord._apply_grid_import_sign(-4760.0) == 4760.0
+    assert coord._apply_grid_import_sign(1200.0) == -1200.0
+    assert coord._apply_grid_import_sign(0.0) == 0.0
+    assert coord._apply_grid_import_sign(None) is None
+
+    coord.config = {CONF_INVERT_GRID_IMPORT: False}
+    assert coord._apply_grid_import_sign(-4760.0) == -4760.0
+    assert coord._apply_grid_import_sign(1200.0) == 1200.0

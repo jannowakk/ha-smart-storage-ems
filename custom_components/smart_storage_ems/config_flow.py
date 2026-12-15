@@ -9,6 +9,8 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_BASE_MIN_SOC,
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_GRID_IMPORT,
+    DEFAULT_INVERT_GRID_IMPORT,
     CONF_INVERT_OFFGRID_SENSOR,
     DEFAULT_INVERT_OFFGRID_SENSOR,
     CONF_BUY_PRICE_ATTR,
@@ -37,6 +39,7 @@ from .const import (
     CONF_HOYMILES_RATED_POWER,
     CONF_HOYMILES_SELECT_EMS_MODE,
     DEFAULT_HOYMILES_RATED_POWER,
+    CONF_SOFAR_BUTTON_COMMIT,
     CONF_SOFAR_NUMBER_CHARGE_POWER,
     CONF_SOFAR_NUMBER_DISCHARGE_POWER,
     CONF_SOFAR_SELECT_WORK_MODE,
@@ -338,6 +341,10 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                     CONF_SOFAR_NUMBER_DISCHARGE_POWER,
                     description={"suggested_value": data.get(CONF_SOFAR_NUMBER_DISCHARGE_POWER) or None},
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_SOFAR_BUTTON_COMMIT,
+                    description={"suggested_value": data.get(CONF_SOFAR_BUTTON_COMMIT) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="button")),
             }
         )
     elif inv_type == INVERTER_TYPE_FOXESS:
@@ -424,11 +431,11 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     selector.SelectSelectorConfig(
                         options=[
                             {"value": INVERTER_TYPE_GOODWE, "label": "GoodWe (ET / ES / EH / Lynx)"},
-                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark"},
-                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3"},
-                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH)"},
-                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH)"},
-                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4)"},
+                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark (sunsynk / ha-solarman)"},
+                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Gen3 & Gen4 — Beta, solax_modbus)"},
+                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD — Experimental, solax_modbus only)"},
+                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1/H3/AIO/KH — Experimental, foxess_modbus)"},
+                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3 (Experimental, custom Modbus)"},
                             {"value": INVERTER_TYPE_GENERIC, "label": "Generic / Custom YAML (Sensors Only — Huawei, Fronius, SMA, Victron...)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
@@ -449,6 +456,10 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_SENSOR_GRID_IMPORT): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
+                vol.Optional(
+                    CONF_INVERT_GRID_IMPORT,
+                    default=DEFAULT_INVERT_GRID_IMPORT,
+                ): selector.BooleanSelector(),
                 vol.Optional(CONF_BINARY_SENSOR_OFFGRID): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="binary_sensor")
                 ),
@@ -673,6 +684,7 @@ INVERTER_STEP_FIELDS = [
     CONF_SENSOR_PV_POWER,
     CONF_SENSOR_LOAD_POWER,
     CONF_SENSOR_GRID_IMPORT,
+    CONF_INVERT_GRID_IMPORT,
     CONF_SELECT_EMS_MODE,
     CONF_SELECT_INVERTER_MODE,
     CONF_NUMBER_EMS_POWER_LIMIT,
@@ -702,6 +714,7 @@ INVERTER_STEP_FIELDS = [
     CONF_SOFAR_SELECT_WORK_MODE,
     CONF_SOFAR_NUMBER_CHARGE_POWER,
     CONF_SOFAR_NUMBER_DISCHARGE_POWER,
+    CONF_SOFAR_BUTTON_COMMIT,
     CONF_FOXESS_SELECT_WORK_MODE,
     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
     CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
@@ -833,11 +846,11 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     selector.SelectSelectorConfig(
                         options=[
                             {"value": INVERTER_TYPE_GOODWE, "label": "GoodWe (ET / ES / EH / Lynx)"},
-                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark"},
-                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3"},
-                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD 3K-6K-ES / EP, HYD-3PH)"},
-                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1 / H3 / AIO / KH)"},
-                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Hybrid Gen3 & Gen4)"},
+                            {"value": INVERTER_TYPE_DEYE, "label": "Deye / SunSynk / Sol-Ark (sunsynk / ha-solarman)"},
+                            {"value": INVERTER_TYPE_SOLAX, "label": "SolaX Power (X1/X3 Gen3 & Gen4 — Beta, solax_modbus)"},
+                            {"value": INVERTER_TYPE_SOFAR, "label": "Sofar Solar (HYD — Experimental, solax_modbus only)"},
+                            {"value": INVERTER_TYPE_FOXESS, "label": "FoxESS (H1/H3/AIO/KH — Experimental, foxess_modbus)"},
+                            {"value": INVERTER_TYPE_HOYMILES, "label": "Hoymiles HIT-(5–20)L-G3 (Experimental, custom Modbus)"},
                             {"value": INVERTER_TYPE_GENERIC, "label": "Generic / Custom YAML (Sensors Only — Huawei, Fronius, SMA, Victron...)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
@@ -863,6 +876,10 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     CONF_SENSOR_GRID_IMPORT,
                     description={"suggested_value": data.get(CONF_SENSOR_GRID_IMPORT) or None},
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+                vol.Optional(
+                    CONF_INVERT_GRID_IMPORT,
+                    default=data.get(CONF_INVERT_GRID_IMPORT, DEFAULT_INVERT_GRID_IMPORT),
+                ): selector.BooleanSelector(),
                 vol.Optional(
                     CONF_BINARY_SENSOR_OFFGRID,
                     description={"suggested_value": data.get(CONF_BINARY_SENSOR_OFFGRID) or None},

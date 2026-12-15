@@ -84,6 +84,8 @@ from .const import (
     CONF_SELL_PRICE_MODE,
     CONF_SELL_PRICE_STATIC,
     CONF_SENSOR_BATTERY_POWER,
+    CONF_INVERT_GRID_IMPORT,
+    DEFAULT_INVERT_GRID_IMPORT,
     CONF_SENSOR_GRID_IMPORT,
     CONF_SENSOR_LOAD_POWER,
     CONF_SENSOR_PV_POWER,
@@ -1208,7 +1210,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.import_guard.has_pending_breach and self._config_error is None and not self.observer_only_mode:
             import_ent = self.config.get(CONF_SENSOR_GRID_IMPORT)
             if import_ent:
-                import_w = self._get_float_state(import_ent, 0.0)
+                import_w = self._apply_grid_import_sign(self._get_float_state(import_ent, 0.0))
                 self._evaluate_import_guard(import_w)
 
         # Controlled restore to PV Export Standby (C2) after ImportGuard cooldown + stable PV surplus
@@ -1843,6 +1845,14 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._notify_coordinator_update()
         return triggered
 
+    def _apply_grid_import_sign(self, value: float | None) -> float | None:
+        """Normalize grid import power sign so positive values always mean import from grid."""
+        if value is None:
+            return None
+        if self.config.get(CONF_INVERT_GRID_IMPORT, DEFAULT_INVERT_GRID_IMPORT):
+            return -value if value != 0.0 else 0.0
+        return value
+
     @callback
     def _async_on_import_change(self, event: Any) -> None:
         """Rapid event callback for Strażnik Importu."""
@@ -1853,18 +1863,21 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not new_state:
             return
         try:
-            import_w = float(new_state.state)
+            import_w = self._apply_grid_import_sign(float(new_state.state))
         except (ValueError, TypeError):
             return
 
-        self._evaluate_import_guard(import_w)
+        if import_w is not None:
+            self._evaluate_import_guard(import_w)
 
     def get_diagnostics_data(self) -> dict[str, Any]:
         """Compile a comprehensive diagnostic report for troubleshooting without disk/DB overhead."""
         soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), None)
         pv_now = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), None)
         load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), None)
-        grid_import_now = self._get_float_state(self.config.get(CONF_SENSOR_GRID_IMPORT), None)
+        grid_import_now = self._apply_grid_import_sign(
+            self._get_float_state(self.config.get(CONF_SENSOR_GRID_IMPORT), None)
+        )
         outside_temp = self._get_float_state(self.config.get(CONF_OUTSIDE_TEMP_ENTITY), None)
 
         # Redacted config (mask tokens/passwords)
@@ -1953,7 +1966,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.7.2",
+            "version": "1.7.3-beta.1",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,
