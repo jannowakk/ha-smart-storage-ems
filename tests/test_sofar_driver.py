@@ -469,28 +469,25 @@ def test_sofar_standby_prevention_and_button_contract():
     }
     driver = SofarInverter(hass, config)
 
-    # 1) Passive Mode -> keepalive presses commit button
+    # 1) Standby prevention must NOT spam button.press in a periodic loop (EEPROM protection)
     asyncio.run(driver.async_apply_standby_prevention())
-    assert hass.services.async_call.call_count == 1
-    assert hass.services.async_call.call_args[0][:3] == (
-        "button",
-        "press",
-        {"entity_id": "button.sofar_passive_update"},
-    )
+    assert hass.services.async_call.call_count == 0
+    assert driver.write_count == 0
 
-    # 2) Self Use -> keepalive does nothing
-    hass.services.async_call.reset_mock()
+    # 2) Guard against misconfigured *timeout* button (e.g. passive_update_timeout writes EEPROM)
+    timeout_cfg = {
+        "inverter_type": INVERTER_TYPE_SOFAR,
+        CONF_SOFAR_SELECT_WORK_MODE: "select.sofar_energy_storage_mode",
+        CONF_SOFAR_BUTTON_COMMIT: "button.sofar_passive_update_timeout",
+    }
+    timeout_driver = SofarInverter(hass, timeout_cfg)
     mode_state["val"] = "Self Use"
-    asyncio.run(driver.async_apply_standby_prevention())
-    assert hass.services.async_call.call_count == 0
+    asyncio.run(timeout_driver.async_hold_battery())
+    assert not any(
+        c[0][0] == "button" for c in hass.services.async_call.call_args_list
+    ), "Sofar driver must refuse to press *timeout* config button"
 
-    # 3) Observer mode -> blocked even in Passive Mode
-    mode_state["val"] = "Passive Mode"
-    driver.set_observer_only_mode(True)
-    asyncio.run(driver.async_apply_standby_prevention())
-    assert hass.services.async_call.call_count == 0
-
-    # 4) Contract validation: button in state "unknown" must be OK (not WARNING)
+    # 3) Contract validation: button in state "unknown" must be OK (not WARNING)
     health = validate_all_entities(hass, config)
     btn_res = health.get("button.sofar_passive_update")
     assert btn_res is not None and btn_res["status"] == "OK", f"Expected OK for unknown button, got: {btn_res}"

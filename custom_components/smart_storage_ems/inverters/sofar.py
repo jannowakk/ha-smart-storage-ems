@@ -38,6 +38,7 @@ class SofarInverter(BaseInverter):
         self._number_charge_power = config.get(CONF_SOFAR_NUMBER_CHARGE_POWER)
         self._number_discharge_power = config.get(CONF_SOFAR_NUMBER_DISCHARGE_POWER)
         self._button_commit = config.get(CONF_SOFAR_BUTTON_COMMIT)
+        self._timeout_button_warned: bool = False
 
     def _find_matching_option(self, entity_id: str, candidates: tuple[str, ...] | list[str] | set[str]) -> str | None:
         """Find the matching option string from entity's available options attribute."""
@@ -149,8 +150,23 @@ class SofarInverter(BaseInverter):
         return True
 
     async def _safe_press_commit(self) -> None:
-        """Press optional commit button (required by solax_modbus Sofar passive mode)."""
+        """Press optional commit button (required by solax_modbus Sofar passive mode).
+
+        Refuses to press ``*timeout*`` configuration buttons (e.g. ``passive_update_timeout``),
+        which write persistent timeout settings to EEPROM rather than committing power setpoints.
+        Every physical press is always recorded in the EEPROM/write counter.
+        """
         if not self._button_commit:
+            return
+        if "timeout" in self._button_commit.lower():
+            if not self._timeout_button_warned:
+                _LOGGER.error(
+                    "Sofar EEPROM guard: refusing to press '%s' because '*timeout*' buttons "
+                    "write persistent timeout config to EEPROM. Configure "
+                    "'button.*_passive_update_battery_charge_discharge' instead.",
+                    self._button_commit,
+                )
+                self._timeout_button_warned = True
             return
         _LOGGER.info("Pressing Sofar commit button %s", self._button_commit)
         if not await self._call_inverter_service(
@@ -248,9 +264,5 @@ class SofarInverter(BaseInverter):
         pass
 
     async def async_apply_standby_prevention(self) -> None:
-        """Heartbeat / Passive mode watchdog keepalive for solax_modbus."""
-        if not self._button_commit or not self._select_work_mode:
-            return
-        state = self.hass.states.get(self._select_work_mode)
-        if state and state.state.lower() in {c.lower() for c in PASSIVE_OPTIONS}:
-            await self._safe_press_commit()
+        """No-op: never press Sofar commit buttons in a periodic loop (protects EEPROM)."""
+        pass
