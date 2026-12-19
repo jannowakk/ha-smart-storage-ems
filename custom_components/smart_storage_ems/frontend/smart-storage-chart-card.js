@@ -74,12 +74,15 @@ const CHART_I18N = {
     reasonChargePv: 'Zostawia miejsce na słońce (PV)',
     reasonChargeExact: 'Wystarczy dokładnie do',
     reasonChargeForPeak: 'Doładowanie na szczyt',
+    reasonChargeFullForPeak: 'Pełne ładowanie przed szczytem',
     reasonChargeFromPv: 'Ładowanie z nadwyżki PV',
     reasonChargePowerLimit: 'Ograniczone mocą ładowania',
     reasonChargeStandard: 'Ładowanie w tanim oknie',
     reasonHoldPeak: 'Trzyma baterię na droższy szczyt',
+    reasonHoldPeakLowLoad: 'Pobór z sieci przy małej mocy — zachowuje baterię na większe obciążenie',
     reasonHoldReserve: 'Oszczędza zapas baterii',
     reasonDischargeAvoid: 'Unika drogiego zakupu z sieci',
+    reasonDischargeForPv: 'Robi miejsce na nadwyżkę PV',
     reasonDischargeSelfUse: 'Autokonsumpcja (tania strefa)',
     reasonExportProfit: 'Sprzedaż z zyskiem (RCE > koszt)',
     reasonDeficit: 'Brak zapasu — dobiera w szczycie',
@@ -166,12 +169,15 @@ const CHART_I18N = {
     reasonChargePv: 'Leaves room for solar (PV)',
     reasonChargeExact: 'Exact fit until',
     reasonChargeForPeak: 'Pre-charge for peak',
+    reasonChargeFullForPeak: 'Full charge before peak',
     reasonChargeFromPv: 'Charging from PV surplus',
     reasonChargePowerLimit: 'Limited by charge power',
     reasonChargeStandard: 'Charging in cheap window',
     reasonHoldPeak: 'Holding battery for peak price',
+    reasonHoldPeakLowLoad: 'Grid import at low load — saves battery for higher load',
     reasonHoldReserve: 'Preserving battery reserve',
     reasonDischargeAvoid: 'Avoiding peak grid import',
+    reasonDischargeForPv: 'Making room for solar PV surplus',
     reasonDischargeSelfUse: 'Self-consumption (cheap zone)',
     reasonExportProfit: 'Profitable export (sell > cost)',
     reasonDeficit: 'Battery empty — peak grid import',
@@ -332,6 +338,8 @@ const SmartStoragePlanAnalyzer = {
     let sellCnt = 0;
     let powerSum = 0;
     let peakPowerW = 0;
+    let gridImportWsum = 0;
+    let peakSlots = 0;
     let chargeFromGridSlots = 0;
     let chargeFromPvSlots = 0;
 
@@ -341,6 +349,8 @@ const SmartStoragePlanAnalyzer = {
       const absBatt = Math.abs(p.p_batt || 0);
       energyKwh += (absBatt * dt) / 1000.0;
       gridImportKwh += ((p.grid_import || 0) * dt) / 1000.0;
+      gridImportWsum += (p.grid_import || 0);
+      if (p.priceZone === 'peak') peakSlots++;
       pvKwh += ((p.pv || 0) * dt) / 1000.0;
       powerSum += absBatt;
       if (absBatt > peakPowerW) peakPowerW = absBatt;
@@ -381,6 +391,8 @@ const SmartStoragePlanAnalyzer = {
       pvKwh,
       avgPowerW: powerSum / slotCount,
       peakPowerW,
+      avgGridImportW: gridImportWsum / slotCount,
+      isPeakZone: peakSlots >= slotCount / 2,
       avgBuyPrice: priceCnt > 0 ? priceSum / priceCnt : null,
       avgSellPrice: sellCnt > 0 ? sellSum / sellCnt : null,
       chargeSource,
@@ -521,9 +533,9 @@ const SmartStoragePlanAnalyzer = {
         if (!isGridCharge && ph.chargeSource === 'pv') {
           ph.reasonCode = 'CHARGE_FROM_PV';
           ph.reasonMeta = { socEnd: ph.socEnd };
-        } else if (isGridCharge && ph.socEnd < 95.0) {
-          // Check 1: Power limit reached?
-          const powerLimited = maxChargeW !== null && ph.avgPowerW >= 0.88 * maxChargeW;
+        } else if (isGridCharge) {
+          // Check 1: Power limit reached (only relevant when stopping below 95%)
+          const powerLimited = ph.socEnd < 95.0 && maxChargeW !== null && ph.avgPowerW >= 0.88 * maxChargeW;
 
           // Look ahead in fullPoints across the current cheap window through the next non-cheap/peak zone
           let maxFuturePvSoc = ph.socEnd;
@@ -532,6 +544,7 @@ const SmartStoragePlanAnalyzer = {
           let nextCheapStart = null;
           let hitNextCheap = false;
           let seenNonCheap = false;
+          let seenNextGridCharge = false;
           let nextPeakStart = null;
           let nextPeakPrice = null;
 
@@ -545,23 +558,42 @@ const SmartStoragePlanAnalyzer = {
                 nextPeakPrice = fp.buy_price;
               }
             } else if (seenNonCheap) {
-              if (!hitNextCheap) {
+              if (!seenNextGridCharge && !hitNextCheap) {
                 hitNextCheap = true;
                 nextCheapStart = fp.time;
               }
               break;
             }
-            if (ft === 'CHARGE' && fp.grid_import > 80) break;
-            if ((fp.pv || 0) > 100 && fp.soc_end > maxFuturePvSoc) {
-              maxFuturePvSoc = fp.soc_end;
+            if (ft === 'CHARGE' && fp.grid_import > 80) {
+              seenNextGridCharge = true;
+              if (seenNonCheap) break;
+              continue;
             }
-            if (fp.soc_end < minFutureSocBeforeCheap) {
-              minFutureSocBeforeCheap = fp.soc_end;
+            if (!seenNextGridCharge) {
+              if ((fp.pv || 0) > 100 && fp.soc_end > maxFuturePvSoc) {
+                maxFuturePvSoc = fp.soc_end;
+              }
+              if (fp.soc_end < minFutureSocBeforeCheap) {
+                minFutureSocBeforeCheap = fp.soc_end;
+              }
+              if (ft === 'DEFICIT') futureDeficit = true;
             }
-            if (ft === 'DEFICIT') futureDeficit = true;
           }
 
-          if (powerLimited) {
+          if (ph.socEnd >= 95.0) {
+            if (nextPeakStart) {
+              ph.reasonCode = 'CHARGE_FULL_FOR_PEAK';
+              ph.reasonMeta = {
+                socEnd: ph.socEnd,
+                peakTime: this.fmtHHMM(nextPeakStart),
+                peakDate: nextPeakStart,
+                peakPrice: nextPeakPrice,
+              };
+            } else {
+              ph.reasonCode = 'CHARGE_STANDARD';
+              ph.reasonMeta = { socEnd: ph.socEnd };
+            }
+          } else if (powerLimited) {
             ph.reasonCode = 'CHARGE_POWER_LIMIT';
             ph.reasonMeta = { maxChargeW, socEnd: ph.socEnd };
           } else if (maxFuturePvSoc >= 95.0 && maxFuturePvSoc - ph.socEnd >= 8.0) {
@@ -596,13 +628,30 @@ const SmartStoragePlanAnalyzer = {
           ph.reasonMeta = { socEnd: ph.socEnd };
         }
       } else if (ph.type === 'HOLD') {
-        // Look ahead in fullPoints until next grid charge for a higher price slot
+        // Look ahead in fullPoints for a higher price peak (scanning past intermediate cheap-zone charges)
+        // and check for higher-load discharge within the same peak
         let bestFuturePrice = -1;
         let bestFutureTime = null;
+        let inSamePeak = ph.isPeakZone;
+        let maxFuturePeakDischargeW = 0;
+
         for (let j = ph.endIdx + 1; j < fullPoints.length; j++) {
           const fp = fullPoints[j];
           const ft = fullTypes[j];
-          if (ft === 'CHARGE' && fp.grid_import > 80) break;
+          if (inSamePeak) {
+            if (fp.priceZone !== 'peak' || (ft === 'CHARGE' && fp.grid_import > 80)) {
+              inSamePeak = false;
+            } else if (ft === 'DISCHARGE') {
+              const disW = Math.max(0, Number(fp.p_batt) || 0);
+              if (disW > maxFuturePeakDischargeW) maxFuturePeakDischargeW = disW;
+            }
+          }
+          if (ft === 'CHARGE' && fp.grid_import > 80) {
+            if (fp.priceZone !== 'cheap' || (ph.avgBuyPrice !== null && bestFuturePrice > ph.avgBuyPrice / rte)) {
+              break;
+            }
+            continue;
+          }
           if (fp.buy_price !== null && fp.buy_price !== undefined && !isNaN(fp.buy_price)) {
             if (fp.buy_price > bestFuturePrice) {
               bestFuturePrice = fp.buy_price;
@@ -619,6 +668,17 @@ const SmartStoragePlanAnalyzer = {
             peakDate: bestFutureTime,
             deltaPrice: bestFuturePrice - ph.avgBuyPrice,
           };
+        } else if (
+          ph.isPeakZone
+          && ph.socEnd > ph.minSoc + 3.5
+          && maxFuturePeakDischargeW > Math.max(ph.avgGridImportW * 1.15, ph.avgGridImportW + 150)
+        ) {
+          ph.reasonCode = 'HOLD_PEAK_LOW_LOAD';
+          ph.reasonMeta = {
+            avgImportW: Math.round(ph.avgGridImportW),
+            peakDischargeW: Math.round(maxFuturePeakDischargeW),
+            soc: ph.socEnd,
+          };
         } else {
           ph.reasonCode = 'HOLD_RESERVE';
           ph.reasonMeta = { soc: ph.socEnd };
@@ -634,11 +694,31 @@ const SmartStoragePlanAnalyzer = {
             estSaved,
           };
         } else {
-          ph.reasonCode = 'DISCHARGE_SELF_USE';
-          ph.reasonMeta = {
-            buyPrice: ph.avgBuyPrice,
-            energyKwh: ph.energyKwh,
-          };
+          // Check if discharging in a cheap/flat zone to make room for upcoming PV surplus
+          let maxFuturePvSoc = ph.socEnd;
+          const maxLookahead = Math.min(fullPoints.length, ph.endIdx + 25);
+          for (let j = ph.endIdx + 1; j < maxLookahead; j++) {
+            const fp = fullPoints[j];
+            const ft = fullTypes[j];
+            if (ft === 'CHARGE' && fp.grid_import > 80) break;
+            if ((fp.pv || 0) > 100 && fp.soc_end > maxFuturePvSoc) {
+              maxFuturePvSoc = fp.soc_end;
+            }
+          }
+          if (maxFuturePvSoc >= 95.0 && maxFuturePvSoc > ph.socEnd + 5.0) {
+            ph.reasonCode = 'DISCHARGE_FOR_PV';
+            ph.reasonMeta = {
+              buyPrice: ph.avgBuyPrice,
+              energyKwh: ph.energyKwh,
+              pvTargetSoc: maxFuturePvSoc,
+            };
+          } else {
+            ph.reasonCode = 'DISCHARGE_SELF_USE';
+            ph.reasonMeta = {
+              buyPrice: ph.avgBuyPrice,
+              energyKwh: ph.energyKwh,
+            };
+          }
         }
       } else if (ph.type === 'EXPORT') {
         ph.reasonCode = 'EXPORT_PROFIT';
@@ -1669,6 +1749,13 @@ class SmartStorageChartCard extends _BaseHTMLElement {
           : '';
         return { text: `${t.reasonChargeForPeak} ${pkLabel} (${ph.energyKwh.toFixed(1)} kWh${pricePart})`, tone: 'good' };
       }
+      case 'CHARGE_FULL_FOR_PEAK': {
+        const pkLabel = fmtRel(m.peakDate, m.peakTime);
+        const pricePart = (m.peakPrice !== null && m.peakPrice !== undefined)
+          ? `, ${Number(m.peakPrice).toFixed(2)} ${curr}`
+          : '';
+        return { text: `${t.reasonChargeFullForPeak} ${pkLabel} (${ph.energyKwh.toFixed(1)} kWh${pricePart})`, tone: 'good' };
+      }
       case 'CHARGE_FROM_PV':
         return { text: `${t.reasonChargeFromPv} (${ph.energyKwh.toFixed(1)} kWh)`, tone: 'good' };
       case 'CHARGE_POWER_LIMIT':
@@ -1677,6 +1764,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         return { text: `${t.reasonChargeStandard} (${ph.energyKwh.toFixed(1)} kWh)`, tone: 'good' };
       case 'HOLD_FOR_PEAK':
         return { text: `${t.reasonHoldPeak} (${fmtRel(m.peakDate, m.peakTime)}, ${(m.peakPrice || 0).toFixed(2)} ${curr})`, tone: 'amber' };
+      case 'HOLD_PEAK_LOW_LOAD':
+        return { text: t.reasonHoldPeakLowLoad, tone: 'amber' };
       case 'HOLD_RESERVE':
         return { text: `${t.reasonHoldReserve} (${ph.socEnd.toFixed(0)}%)`, tone: 'info' };
       case 'DISCHARGE_AVOID_COST':
@@ -1686,6 +1775,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
             : t.reasonDischargeAvoid,
           tone: 'info',
         };
+      case 'DISCHARGE_FOR_PV':
+        return { text: `${t.reasonDischargeForPv} (${ph.energyKwh.toFixed(1)} kWh)`, tone: 'amber' };
       case 'DISCHARGE_SELF_USE':
         return {
           text: m.buyPrice !== null && m.buyPrice !== undefined
@@ -1766,7 +1857,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     } else if (this._hoveredPhaseIdx !== null && this._hoveredPhaseIdx !== undefined && phases[this._hoveredPhaseIdx]) {
       ph = phases[this._hoveredPhaseIdx];
     } else {
-      const priority = ['DEFICIT_GRID', 'HOLD_FOR_PEAK', 'CHARGE_FOR_PV', 'CHARGE_EXACT_FIT', 'CHARGE_FOR_PEAK', 'EXPORT_PROFIT', 'CHARGE_POWER_LIMIT', 'DISCHARGE_AVOID_COST', 'CHARGE_FROM_PV', 'CHARGE_STANDARD'];
+      const priority = ['DEFICIT_GRID', 'HOLD_FOR_PEAK', 'HOLD_PEAK_LOW_LOAD', 'CHARGE_FOR_PV', 'CHARGE_EXACT_FIT', 'CHARGE_FULL_FOR_PEAK', 'CHARGE_FOR_PEAK', 'EXPORT_PROFIT', 'CHARGE_POWER_LIMIT', 'DISCHARGE_AVOID_COST', 'DISCHARGE_FOR_PV', 'CHARGE_FROM_PV', 'CHARGE_STANDARD'];
       for (const code of priority) {
         const found = phases.find(p => p.reasonCode === code);
         if (found) {
