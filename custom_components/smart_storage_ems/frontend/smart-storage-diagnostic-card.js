@@ -11,7 +11,6 @@ const DIAG_I18N = {
     no_data: 'Brak danych',
     unknown: 'Nieznany',
     none: 'Brak',
-    optimal: 'Optymalny',
     no_data_or_error: 'Brak danych / Błąd',
     system_healthy: 'System w 100% sprawny',
     tab_health: 'Sensory i Falownik',
@@ -38,11 +37,11 @@ const DIAG_I18N = {
     stat_min: 'MIN',
     stat_avg: 'ŚREDNIA',
     stat_max: 'MAX',
-    emhass_err_title: '⚠️ Ostatni Błąd Komunikacji z EMHASS:',
+    emhass_err_title: 'Ostatni Błąd Komunikacji z EMHASS:',
     conn_err: 'Błąd połączenia',
     err_status: 'Status:',
     err_time: 'Czas:',
-    emhass_ok: '✓ Komunikacja z EMHASS bez zakłóceń. Brak zarejestrowanych błędów HTTP.',
+    emhass_ok: 'Komunikacja z EMHASS bez zakłóceń. Brak zarejestrowanych błędów HTTP.',
     vectors_heading: 'Krzywe Wejściowe Wysłane do Solvera (Horyzont 48h):',
     vec_load: 'Prognoza Zużycia Domu',
     vec_buy: 'Ceny Zakupu Energii (Taryfa)',
@@ -63,7 +62,6 @@ const DIAG_I18N = {
     no_data: 'No data',
     unknown: 'Unknown',
     none: 'None',
-    optimal: 'Optimal',
     no_data_or_error: 'No data / Error',
     system_healthy: 'System 100% healthy',
     tab_health: 'Sensors & Inverter',
@@ -90,11 +88,11 @@ const DIAG_I18N = {
     stat_min: 'MIN',
     stat_avg: 'AVG',
     stat_max: 'MAX',
-    emhass_err_title: '⚠️ Last EMHASS Communication Error:',
+    emhass_err_title: 'Last EMHASS Communication Error:',
     conn_err: 'Connection error',
     err_status: 'Status:',
     err_time: 'Time:',
-    emhass_ok: '✓ EMHASS communication healthy. No HTTP errors recorded.',
+    emhass_ok: 'EMHASS communication healthy. No HTTP errors recorded.',
     vectors_heading: 'Input Curves Sent to Solver (48h Horizon):',
     vec_load: 'Home Load Forecast',
     vec_buy: 'Grid Buy Prices (Tariff)',
@@ -184,8 +182,6 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       'Trwa optymalizacja MPC (EMHASS)...': 'MPC optimization in progress (EMHASS)...',
       'Błąd połączenia / optymalizacji EMHASS': 'EMHASS connection / optimization error',
       'Zabezpieczenie Off-Grid (Pauza)': 'Off-Grid Protection (Paused)',
-      'Tryb Obserwatora (Tylko Symulacja)': 'Observer Mode (Simulation Only)',
-      'Tryb Obserwatora (Off-Grid)': 'Observer Mode (Off-Grid)',
       'Ręczny Standby (Hold)': 'Manual Standby (Hold)',
       'Ręczne Wymuszone Ładowanie': 'Manual Forced Charge',
       'Czysta Autokonsumpcja': 'Pure Self-Consumption',
@@ -200,12 +196,10 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       'Autokonsumpcja': 'Self-Consumption',
       'Strażnik Importu': 'Import Guard',
       'Pauza': 'Paused',
-      'Pauza (Obserwator)': 'Paused (Observer)',
       'Wymuszone Ładowanie (3000W)': 'Forced Charge (3000W)',
       'Standby (Zamrożenie)': 'Standby (Hold)',
       'Wymuszono Auto': 'Forced Auto',
       'Wykryto pracę wyspową / off-grid': 'Island / off-grid mode detected',
-      'Wykryto brak sieci / pracę wyspową. Tryb obserwatora: zapisy do falownika zablokowane (symulacja).': 'Grid outage / island mode detected. Observer mode: inverter writes blocked (simulation).',
       'Użytkownik wybrał tryb hold_standby': 'User selected hold_standby mode',
       'Użytkownik wybrał tryb force_charge': 'User selected force_charge mode',
       'Użytkownik wybrał tryb self_use (Bypass EMS)': 'User selected self_use mode (EMS Bypass)',
@@ -226,36 +220,48 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       .replace(/^Import z sieci \(([^)]+)\) przekroczył próg \(([^)]+)\) przy baterii ([^%]+%)\. Wymuszenie autokonsumpcji\.$/, 'Grid import ($1) exceeded threshold ($2) at $3 battery. Enforcing self-consumption.');
   }
 
+  _isDark() {
+    if (this._hass?.themes && typeof this._hass.themes.darkMode === 'boolean') {
+      return this._hass.themes.darkMode;
+    }
+    return true;
+  }
+
+  _fireMoreInfo(entityId) {
+    if (!entityId) return;
+    this.dispatchEvent(
+      new CustomEvent('hass-more-info', {
+        bubbles: true,
+        composed: true,
+        detail: { entityId },
+      })
+    );
+  }
+
   set hass(hass) {
     this._hass = hass;
     if (!this.content) {
+      this.style.display = 'block';
+      this.style.width = '100%';
       const card = document.createElement('ha-card');
       this._card = card;
-      card.header = this.config?.title || this._t('card_title');
-      card.style.background = 'linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%)';
-      card.style.border = '1px solid rgba(56, 189, 248, 0.24)';
-      card.style.borderRadius = '18px';
-      card.style.color = '#f1f5f9';
-      card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
+      card.style.display = 'block';
+      card.style.width = '100%';
+      card.style.background = 'transparent';
+      card.style.border = 'none';
+      card.style.boxShadow = 'none';
       card.style.overflow = 'hidden';
-      card.style.overflowAnchor = 'none';
-      card.style.setProperty('--ha-card-header-color', '#f8fafc');
       this.content = document.createElement('div');
-      this.content.style.padding = '0 16px 16px 16px';
-      this.content.style.overflowAnchor = 'none';
+      this.content.style.width = '100%';
       card.appendChild(this.content);
       this.appendChild(card);
-    } else if (this._card && !this.config?.title) {
-      this._card.header = this._t('card_title');
     }
     this.updateCard();
   }
 
   setConfig(config) {
     this.config = config || {};
-    if (this._card) {
-      this._card.header = this.config?.title || this._t('card_title');
-    }
+    this._lastRenderKey = null;
   }
 
   getCardSize() {
@@ -311,12 +317,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       this._renderCard();
     } catch (err) {
       console.error('SmartStorageDiagnosticCard error in updateCard:', err);
-      // Lock container height during innerHTML swap to prevent browser scroll clamping
-    const prevHeight = this.content.offsetHeight;
-    if (prevHeight > 0) {
-      this.content.style.minHeight = `${prevHeight}px`;
-    }
-    this.content.innerHTML = `
+      this.content.innerHTML = `
         <div style="padding: 16px; color: var(--error-color, #e53935);">
           <b>Smart Storage Diagnostic Card Error:</b> ${escapeHtml(err.message || String(err))}
         </div>
@@ -325,27 +326,39 @@ class SmartStorageDiagnosticCard extends HTMLElement {
   }
 
   _renderCard() {
-
     const logConsole = this.content.querySelector('#log-console');
     const prevScrollTop = logConsole ? logConsole.scrollTop : (this._savedLogScrollTop || 0);
 
     const lang = this._lang();
+    const dark = this._isDark();
     const currency = this._currency();
 
     const diagEntityId = this._resolveEntity('diagnostic_sensor', [
       'sensor.smart_storage_ems_diagnostyka',
-      'sensor.smart_storage_ems_diagnostics'
+      'sensor.smart_storage_ems_diagnostics',
     ]);
     const diagState = this._hass.states[diagEntityId];
 
-    // Skip DOM rebuild when diagnostic entity and UI tab/sort/language haven't changed (prevents dashboard scroll jumping)
+    const statusEntityId = this._resolveEntity('status', [
+      'sensor.smart_storage_ems_status',
+    ]);
+    const minSocEntityId = this._resolveEntity('dynamic_min_soc', [
+      'sensor.smart_storage_ems_dynamiczny_min_soc',
+      'sensor.smart_storage_ems_dynamic_min_soc',
+    ]);
+    const writesSensor =
+      this._hass.states['sensor.smart_storage_ems_licznik_zapisow_falownika'];
+
     const renderKey = [
       lang,
-      this._activeTab || 'health',
-      this._logOrderDesc ? 'desc' : 'asc',
-      diagEntityId || '',
+      dark ? 'd' : 'l',
+      this._activeTab,
+      this._logSortNewest !== false ? 'new' : 'old',
+      this.config?.title || '',
       diagState ? `${diagState.state}|${diagState.last_updated}` : 'missing',
+      writesSensor ? `${writesSensor.state}|${writesSensor.last_updated}` : 'none',
     ].join('||');
+
     if (this._lastRenderKey === renderKey) {
       return;
     }
@@ -370,234 +383,210 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     const emhassSummary = attrs.emhass_summary || {};
     const emhassError = attrs.blad_emhass;
     const tariffMode = attrs.taryfa || this._t('no_data');
-    const dynMinSoc = attrs.dynamiczny_min_soc !== undefined ? attrs.dynamiczny_min_soc + '%' : '--';
+    const dynMinSoc = attrs.dynamiczny_min_soc !== undefined ? `${attrs.dynamiczny_min_soc}%` : '--';
     const rawEmhassStatus = attrs.status_emhass;
-    const rawEmhassNorm = String(rawEmhassStatus || '').toLowerCase();
     const emhassStatus = !rawEmhassStatus
       ? (attrs.ostatnie_przeliczenie_mpc && !emhassError ? 'OK' : this._t('unknown'))
-      : (rawEmhassNorm === 'optymalny' || rawEmhassNorm === 'optimal'
-        ? this._t('optimal')
-        : (rawEmhassStatus === 'Brak danych / Błąd' && lang !== 'pl' ? this._t('no_data_or_error') : rawEmhassStatus));
-    const emhassOk = !emhassError && ['ok', 'optymalny', 'optimal'].includes(rawEmhassNorm || String(emhassStatus || '').toLowerCase());
+      : (rawEmhassStatus === 'Brak danych / Błąd' && lang !== 'pl' ? this._t('no_data_or_error') : rawEmhassStatus);
+    const emhassOk = !emhassError && (emhassStatus === 'OK' || emhassStatus === 'Optymalny' || emhassStatus === 'Optimal');
     const timeLocale = lang === 'pl' ? 'pl-PL' : 'en-GB';
     const lastMpc = attrs.ostatnie_przeliczenie_mpc ? new Date(attrs.ostatnie_przeliczenie_mpc).toLocaleTimeString(timeLocale) : this._t('none');
 
-    // Count issues
     let errorCount = 0;
-    Object.values(entitiesHealth).forEach(e => {
+    Object.values(entitiesHealth).forEach((e) => {
       if (e.issue) errorCount++;
     });
     if (emhassError) errorCount++;
 
-    const statusBadgeColor = errorCount > 0 ? 'var(--error-color, #e53935)' : 'var(--success-color, #43a047)';
+    const statusBadgeColor = errorCount > 0 ? 'var(--dg-err)' : 'var(--dg-pos)';
     const statusBadgeText = errorCount > 0 ? this._t('issues_detected', errorCount) : this._t('system_healthy');
 
-    // Tabs HTML
+    const emsVersion =
+      attrs.version ||
+      this._hass.states['sensor.smart_storage_ems_status']?.attributes?.version ||
+      '';
+
     const tabsHtml = `
-      <div style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); margin-bottom: 14px; padding-bottom: 10px;">
-        <button id="tab-health" style="flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid ${this._activeTab === 'health' ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}; border-radius: 10px; cursor: pointer; background: ${this._activeTab === 'health' ? 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)' : 'rgba(30, 41, 59, 0.7)'}; color: ${this._activeTab === 'health' ? '#0b1120' : '#e2e8f0'}; font-weight: 700; font-size: 0.84em; box-shadow: ${this._activeTab === 'health' ? '0 0 12px rgba(56, 189, 248, 0.3)' : 'none'};">
-          ${this._t('tab_health')}
-        </button>
-        <button id="tab-emhass" style="flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid ${this._activeTab === 'emhass' ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}; border-radius: 10px; cursor: pointer; background: ${this._activeTab === 'emhass' ? 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)' : 'rgba(30, 41, 59, 0.7)'}; color: ${this._activeTab === 'emhass' ? '#0b1120' : '#e2e8f0'}; font-weight: 700; font-size: 0.84em; box-shadow: ${this._activeTab === 'emhass' ? '0 0 12px rgba(56, 189, 248, 0.3)' : 'none'};">
-          ${this._t('tab_emhass')}
-        </button>
-        <button id="tab-logs" style="flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid ${this._activeTab === 'logs' ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)'}; border-radius: 10px; cursor: pointer; background: ${this._activeTab === 'logs' ? 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)' : 'rgba(30, 41, 59, 0.7)'}; color: ${this._activeTab === 'logs' ? '#0b1120' : '#e2e8f0'}; font-weight: 700; font-size: 0.84em; box-shadow: ${this._activeTab === 'logs' ? '0 0 12px rgba(56, 189, 248, 0.3)' : 'none'};">
-          ${this._t('tab_logs')} (${recentLogs.length})
-        </button>
+      <div class="dg-tabs">
+        <button id="tab-health" class="dg-tab ${this._activeTab === 'health' ? 'active' : ''}">${this._t('tab_health')}</button>
+        <button id="tab-emhass" class="dg-tab ${this._activeTab === 'emhass' ? 'active' : ''}">${this._t('tab_emhass')}</button>
+        <button id="tab-logs" class="dg-tab ${this._activeTab === 'logs' ? 'active' : ''}">${this._t('tab_logs')} (${recentLogs.length})</button>
       </div>
     `;
 
-    // Overview Header
     const overviewHtml = `
-      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 12px;">
-        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-          <ha-icon icon="${errorCount > 0 ? 'mdi:alert-circle' : 'mdi:check-circle'}" style="color: ${statusBadgeColor}; --mdc-icon-size: 28px; flex-shrink: 0;"></ha-icon>
+      <div class="dg-banner">
+        <div class="dg-banner-left dg-clickable" data-more-info="${escapeHtml(diagEntityId)}">
+          <ha-icon icon="${errorCount > 0 ? 'mdi:alert-circle' : 'mdi:check-circle'}" style="color: ${statusBadgeColor}; --mdc-icon-size: 26px; flex-shrink: 0;"></ha-icon>
           <div style="min-width: 0;">
-            <div style="font-weight: 700; font-size: 0.98em; color: #f8fafc;">${escapeHtml(statusBadgeText)}</div>
-            <div style="font-size: 0.82em; color: #94a3b8; word-break: break-word;">${escapeHtml(this._t('status_label'))} ${escapeHtml(this._translateBackendText(diagState.state))}</div>
+            <div class="dg-banner-title">${escapeHtml(statusBadgeText)}</div>
+            <div class="dg-banner-sub">${escapeHtml(this._t('status_label'))} ${escapeHtml(this._translateBackendText(diagState.state))}</div>
           </div>
         </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          <button id="btn-opt" style="padding: 7px 12px; min-height: 34px; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 999px; cursor: pointer; font-size: 0.82em; font-weight: 600; color: #e2e8f0; display: flex; align-items: center; gap: 5px;">
-            <ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 16px;"></ha-icon> ${escapeHtml(this._t('btn_recalc'))}
+        <div class="dg-banner-actions">
+          <button id="btn-opt" class="dg-btn-sec">
+            <ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_recalc'))}
           </button>
-          <button id="btn-download" style="padding: 7px 12px; min-height: 34px; background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%); color: #0b1120; border: none; border-radius: 999px; cursor: pointer; font-size: 0.82em; font-weight: 700; display: flex; align-items: center; gap: 5px; box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);">
-            <ha-icon icon="mdi:download" style="--mdc-icon-size: 16px;"></ha-icon> ${escapeHtml(this._t('btn_report'))}
+          <button id="btn-download" class="dg-btn-pri">
+            <ha-icon icon="mdi:download" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_report'))}
           </button>
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px;">
-        <div style="padding: 8px; background: rgba(127,127,127,0.04); border-radius: 6px; text-align: center;">
-          <div style="font-size: 0.75em; opacity: 0.7;">${escapeHtml(this._t('kpi_emhass'))}</div>
-          <div style="font-weight: bold; color: ${emhassOk ? 'var(--success-color, #43a047)' : 'var(--error-color, #e53935)'}; font-size: 0.95em;">${escapeHtml(emhassStatus)} (${escapeHtml(lastMpc)})</div>
+      <div class="dg-kpi-grid">
+        <div class="dg-kpi dg-clickable" data-more-info="${escapeHtml(diagEntityId)}">
+          <div class="dg-kpi-lbl">${escapeHtml(this._t('kpi_emhass'))}</div>
+          <div class="dg-kpi-val" style="color: ${emhassOk ? 'var(--dg-pos)' : 'var(--dg-err)'};">${escapeHtml(emhassStatus)} (${escapeHtml(lastMpc)})</div>
         </div>
-        <div style="padding: 8px; background: rgba(127,127,127,0.04); border-radius: 6px; text-align: center;">
-          <div style="font-size: 0.75em; opacity: 0.7;">${escapeHtml(this._t('kpi_tariff'))}</div>
-          <div style="font-weight: bold; font-size: 0.95em; text-transform: uppercase;">${escapeHtml(tariffMode)}</div>
+        <div class="dg-kpi dg-clickable" data-more-info="${escapeHtml(statusEntityId || diagEntityId)}">
+          <div class="dg-kpi-lbl">${escapeHtml(this._t('kpi_tariff'))}</div>
+          <div class="dg-kpi-val" style="text-transform: uppercase;">${escapeHtml(tariffMode)}</div>
         </div>
-        <div style="padding: 8px; background: rgba(127,127,127,0.04); border-radius: 6px; text-align: center;">
-          <div style="font-size: 0.75em; opacity: 0.7;">${escapeHtml(this._t('kpi_min_soc'))}</div>
-          <div style="font-weight: bold; font-size: 0.95em;">${escapeHtml(dynMinSoc)}</div>
+        <div class="dg-kpi dg-clickable" data-more-info="${escapeHtml(minSocEntityId || diagEntityId)}">
+          <div class="dg-kpi-lbl">${escapeHtml(this._t('kpi_min_soc'))}</div>
+          <div class="dg-kpi-val">${escapeHtml(dynMinSoc)}</div>
         </div>
       </div>
     `;
 
-    // Tab 1 Content: Health & Inverter
     let tabContentHtml = '';
     if (this._activeTab === 'health') {
       let rowsHtml = '';
       Object.entries(entitiesHealth).forEach(([entId, data]) => {
         const isOk = !data.issue;
-        const iconColor = isOk ? 'var(--success-color, #43a047)' : 'var(--error-color, #e53935)';
+        const iconColor = isOk ? 'var(--dg-pos)' : 'var(--dg-err)';
         const iconName = isOk ? 'mdi:check-circle-outline' : 'mdi:alert-circle';
         const rawAttrInfo = data.raw_attribute
-          ? `<div style="font-size: 0.75em; opacity: 0.8; color: var(--primary-color);">${escapeHtml(this._t('vector_prefix'))} ${escapeHtml(data.raw_attribute.count)} ${escapeHtml(this._t('samples'))} (min: ${escapeHtml(data.raw_attribute.min)}, max: ${escapeHtml(data.raw_attribute.max)})</div>`
+          ? `<div class="dg-vec-meta">${escapeHtml(this._t('vector_prefix'))} ${escapeHtml(data.raw_attribute.count)} ${escapeHtml(this._t('samples'))} (min: ${escapeHtml(data.raw_attribute.min)}, max: ${escapeHtml(data.raw_attribute.max)})</div>`
           : '';
         const issueAlert = data.issue
-          ? `<div style="font-size: 0.8em; color: var(--error-color, #e53935); font-weight: bold; margin-top: 2px;">⚠️ ${escapeHtml(this._translateIssue(data.issue))}</div>`
+          ? `<div class="dg-issue-row"><ha-icon icon="mdi:alert-outline" style="--mdc-icon-size:14px;"></ha-icon><span>${escapeHtml(this._translateIssue(data.issue))}</span></div>`
           : '';
 
         rowsHtml += `
-          <tr style="border-bottom: 1px solid rgba(127,127,127,0.08);">
-            <td style="padding: 6px 4px; vertical-align: top;">
-              <div style="font-weight: 500; font-size: 0.9em;">${escapeHtml(this._translateLabel(data.label || entId))}</div>
-              <div style="font-size: 0.75em; opacity: 0.6; word-break: break-all;">${escapeHtml(entId)}</div>
+          <tr class="dg-tr dg-clickable" data-more-info="${escapeHtml(entId)}">
+            <td style="padding: 7px 6px; vertical-align: top;">
+              <div class="dg-ent-name">${escapeHtml(this._translateLabel(data.label || entId))}</div>
+              <div class="dg-ent-id">${escapeHtml(entId)}</div>
               ${rawAttrInfo}
               ${issueAlert}
             </td>
-            <td style="padding: 6px 4px; text-align: right; vertical-align: top; font-weight: bold; font-size: 0.9em;">
+            <td class="dg-ent-val">
               ${escapeHtml(data.state !== null && data.state !== undefined ? data.state : '--')} ${escapeHtml(data.unit || '')}
             </td>
-            <td style="padding: 6px 4px; text-align: center; vertical-align: top; width: 36px;">
-              <ha-icon icon="${iconName}" style="color: ${iconColor}; --mdc-icon-size: 20px;"></ha-icon>
+            <td style="padding: 7px 4px; text-align: center; vertical-align: top; width: 32px;">
+              <ha-icon icon="${iconName}" style="color: ${iconColor}; --mdc-icon-size: 19px;"></ha-icon>
             </td>
           </tr>
         `;
       });
 
-      // Inverter section
       let inverterHtml = '';
       Object.entries(inverterReadback).forEach(([label, state]) => {
         inverterHtml += `
-          <div style="display: flex; justify-content: space-between; padding: 6px 8px; background: rgba(127,127,127,0.04); border-radius: 4px; font-size: 0.85em;">
-            <span style="opacity: 0.8;">${escapeHtml(this._translateLabel(label))}:</span>
-            <span style="font-weight: bold;">${escapeHtml(state)}</span>
+          <div class="dg-kv-box">
+            <span class="dg-kv-k">${escapeHtml(this._translateLabel(label))}:</span>
+            <span class="dg-kv-v">${escapeHtml(state)}</span>
           </div>
         `;
       });
 
-      tabContentHtml = `
-        <div style="margin-bottom: 16px;">
-          <div style="font-weight: bold; font-size: 0.95em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-            <ha-icon icon="mdi:server-network" style="--mdc-icon-size: 18px;"></ha-icon> ${this._t('sec_sensors')}
+      const eepromHtml = (() => {
+        const isEnabled = attrs.configuration
+          ? (attrs.configuration.enable_eeprom_counter === true)
+          : (writesSensor && writesSensor.state !== 'unavailable' && writesSensor.state !== 'unknown');
+        if (!isEnabled) return '';
+        const eeprom = (writesSensor && writesSensor.attributes) || attrs.eeprom_writes || {};
+        const total = (writesSensor && writesSensor.state && !isNaN(parseInt(writesSensor.state)))
+          ? parseInt(writesSensor.state)
+          : (eeprom.total_count || 0);
+        const rawEnt = eeprom.last_write_entity || eeprom.ostatni_zapis_encja;
+        const rawVal = eeprom.last_write_value !== undefined ? eeprom.last_write_value : eeprom.ostatnia_wartosc;
+        const lastEnt = rawEnt ? `${rawEnt.split('.').pop()} (${rawVal !== undefined ? rawVal : '-'})` : this._t('none');
+        const rawTime = eeprom.last_write_time || eeprom.czas_ostatniego_zapisu;
+        const lastTime = rawTime ? new Date(rawTime).toLocaleTimeString() : '-';
+        const byEnt = eeprom.writes_by_entity || eeprom.zapisy_wedlug_encji || {};
+        const breakdown = Object.entries(byEnt).map(([k, v]) => `<span>${escapeHtml(k.split('.').pop())}: <b>${escapeHtml(v)}</b></span>`).join(' &bull; ');
+        const isHigh = total > 200;
+        return `
+          <div class="dg-eeprom-box ${writesSensor ? 'dg-clickable' : ''}" data-more-info="${escapeHtml(writesSensor?.entity_id || '')}">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
+              <div style="font-weight: 700; font-size: 0.88em; display: flex; align-items: center; gap: 6px;">
+                <ha-icon icon="mdi:chip" style="--mdc-icon-size: 18px; color: ${isHigh ? 'var(--dg-warn)' : 'var(--dg-pos)'};"></ha-icon>
+                ${this._t('sec_eeprom')}
+              </div>
+              <span class="dg-eeprom-pill ${isHigh ? 'warn' : 'ok'}">
+                ${escapeHtml(total)} ${escapeHtml(this._t('writes_unit'))}
+              </span>
+            </div>
+            <div class="dg-eeprom-meta">
+              <div>${this._t('lbl_last_write')} <b>${escapeHtml(lastEnt)}</b> (${escapeHtml(lastTime)})</div>
+              ${breakdown ? `<div>${breakdown}</div>` : ''}
+            </div>
           </div>
-          <table style="width: 100%; border-collapse: collapse; font-size: 0.9em;">
-            <thead>
-              <tr style="border-bottom: 1px solid rgba(127,127,127,0.2); font-size: 0.8em; opacity: 0.7; text-align: left;">
-                <th style="padding: 4px;">${this._t('col_sensor')}</th>
-                <th style="padding: 4px; text-align: right;">${this._t('col_value')}</th>
-                <th style="padding: 4px; text-align: center;">${this._t('col_status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
+        `;
+      })();
+
+      tabContentHtml = `
+        <div class="dg-sec">
+          <div class="dg-sec-title"><ha-icon icon="mdi:server-network" style="--mdc-icon-size: 17px;"></ha-icon> ${this._t('sec_sensors')}</div>
+          <div class="dg-table-wrap">
+            <table class="dg-table">
+              <thead>
+                <tr>
+                  <th style="padding: 6px;">${this._t('col_sensor')}</th>
+                  <th style="padding: 6px; text-align: right;">${this._t('col_value')}</th>
+                  <th style="padding: 6px; text-align: center;">${this._t('col_status')}</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
         </div>
 
-        <div>
-          <div style="font-weight: bold; font-size: 0.95em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-            <ha-icon icon="mdi:solar-power" style="--mdc-icon-size: 18px;"></ha-icon> ${this._t('sec_inverter')}
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px;">
-            ${inverterHtml}
-          </div>
-          ${(() => {
-            const writesSensor = this._hass.states['sensor.smart_storage_ems_licznik_zapisow_falownika'];
-            const isEnabled = attrs.configuration
-              ? (attrs.configuration.enable_eeprom_counter === true)
-              : (writesSensor && writesSensor.state !== 'unavailable' && writesSensor.state !== 'unknown');
-            if (!isEnabled) {
-              return '';
-            }
-            const eeprom = (writesSensor && writesSensor.attributes) || attrs.eeprom_writes || {};
-            const total = (writesSensor && writesSensor.state && !isNaN(parseInt(writesSensor.state)))
-              ? parseInt(writesSensor.state)
-              : (eeprom.total_count || 0);
-            const rawEnt = eeprom.last_write_entity || eeprom.ostatni_zapis_encja;
-            const rawVal = eeprom.last_write_value !== undefined ? eeprom.last_write_value : eeprom.ostatnia_wartosc;
-            const lastEnt = rawEnt ? `${rawEnt.split('.').pop()} (${rawVal !== undefined ? rawVal : '-'})` : this._t('none');
-            const rawTime = eeprom.last_write_time || eeprom.czas_ostatniego_zapisu;
-            const lastTime = rawTime ? new Date(rawTime).toLocaleTimeString() : '-';
-            const byEnt = eeprom.writes_by_entity || eeprom.zapisy_wedlug_encji || {};
-            const breakdown = Object.entries(byEnt).map(([k, v]) => `<span>${escapeHtml(k.split('.').pop())}: <b>${escapeHtml(v)}</b></span>`).join(' &bull; ');
-            return `
-              <div style="margin-top: 12px; padding: 10px; background: rgba(127,127,127,0.06); border-radius: 6px; border: 1px solid rgba(127,127,127,0.15);">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                  <div style="font-weight: bold; font-size: 0.9em; display: flex; align-items: center; gap: 6px;">
-                    <ha-icon icon="mdi:chip" style="--mdc-icon-size: 18px; color: ${total > 200 ? 'var(--warning-color, #ff9800)' : 'var(--success-color, #4caf50)'};"></ha-icon>
-                    ${this._t('sec_eeprom')}
-                  </div>
-                  <span style="font-size: 0.85em; font-weight: bold; padding: 2px 8px; border-radius: 10px; background: ${total > 200 ? 'rgba(255,152,0,0.15)' : 'rgba(76,175,80,0.15)'}; color: ${total > 200 ? '#ff9800' : '#4caf50'};">
-                    ${escapeHtml(total)} ${escapeHtml(this._t('writes_unit'))}
-                  </span>
-                </div>
-                <div style="font-size: 0.8em; opacity: 0.8; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;">
-                  <div>${this._t('lbl_last_write')} <b>${escapeHtml(lastEnt)}</b> (${escapeHtml(lastTime)})</div>
-                  ${breakdown ? `<div>${breakdown}</div>` : ''}
-                </div>
-              </div>
-            `;
-          })()}
+        <div class="dg-sec">
+          <div class="dg-sec-title"><ha-icon icon="mdi:solar-power" style="--mdc-icon-size: 17px;"></ha-icon> ${this._t('sec_inverter')}</div>
+          <div class="dg-kv-grid">${inverterHtml}</div>
+          ${eepromHtml}
         </div>
       `;
-    }
-
-    // Tab 2 Content: EMHASS & 48h Vectors
-    else if (this._activeTab === 'emhass') {
+    } else if (this._activeTab === 'emhass') {
       const renderVectorCard = (title, stats, unit, icon) => {
         if (!stats) return '';
         return `
-          <div style="padding: 10px; background: rgba(127,127,127,0.05); border-radius: 6px; border: 1px solid rgba(127,127,127,0.1);">
-            <div style="display: flex; align-items: center; gap: 6px; font-weight: bold; font-size: 0.85em; margin-bottom: 6px;">
-              <ha-icon icon="${icon}" style="--mdc-icon-size: 16px; color: var(--primary-color);"></ha-icon> ${escapeHtml(title)}
-              <span style="font-size: 0.8em; opacity: 0.6; margin-left: auto;">${escapeHtml(stats.count)} ${escapeHtml(this._t('steps_48h'))}</span>
+          <div class="dg-vec-card">
+            <div class="dg-vec-head">
+              <ha-icon icon="${icon}" style="--mdc-icon-size: 16px; color: var(--dg-accent);"></ha-icon>
+              <span>${escapeHtml(title)}</span>
+              <span class="dg-vec-steps">${escapeHtml(stats.count)} ${escapeHtml(this._t('steps_48h'))}</span>
             </div>
-            <div style="display: flex; justify-content: space-around; text-align: center; font-size: 0.85em;">
-              <div>
-                <div style="font-size: 0.75em; opacity: 0.6;">${escapeHtml(this._t('stat_min'))}</div>
-                <div style="font-weight: bold;">${escapeHtml(stats.min)} ${escapeHtml(unit)}</div>
-              </div>
-              <div>
-                <div style="font-size: 0.75em; opacity: 0.6;">${escapeHtml(this._t('stat_avg'))}</div>
-                <div style="font-weight: bold; color: var(--primary-color);">${escapeHtml(stats.avg)} ${escapeHtml(unit)}</div>
-              </div>
-              <div>
-                <div style="font-size: 0.75em; opacity: 0.6;">${escapeHtml(this._t('stat_max'))}</div>
-                <div style="font-weight: bold;">${escapeHtml(stats.max)} ${escapeHtml(unit)}</div>
-              </div>
+            <div class="dg-vec-stats">
+              <div><div class="dg-kpi-lbl">${escapeHtml(this._t('stat_min'))}</div><div class="dg-kpi-val">${escapeHtml(stats.min)} ${escapeHtml(unit)}</div></div>
+              <div><div class="dg-kpi-lbl">${escapeHtml(this._t('stat_avg'))}</div><div class="dg-kpi-val" style="color: var(--dg-accent);">${escapeHtml(stats.avg)} ${escapeHtml(unit)}</div></div>
+              <div><div class="dg-kpi-lbl">${escapeHtml(this._t('stat_max'))}</div><div class="dg-kpi-val">${escapeHtml(stats.max)} ${escapeHtml(unit)}</div></div>
             </div>
           </div>
         `;
       };
 
-      const errBlock = emhassError ? `
-        <div style="padding: 10px; background: rgba(229, 57, 53, 0.1); border-left: 4px solid var(--error-color, #e53935); border-radius: 4px; margin-bottom: 12px; font-size: 0.85em;">
-          <div style="font-weight: bold; color: var(--error-color, #e53935); margin-bottom: 4px;">${escapeHtml(this._t('emhass_err_title'))}</div>
-          <div style="opacity: 0.9;"><strong>${escapeHtml(this._t('err_status'))}</strong> ${escapeHtml(emhassError.status || this._t('conn_err'))} (${escapeHtml(emhassError.action || 'MPC')})</div>
-          <div style="font-family: monospace; font-size: 0.8em; margin-top: 4px; word-break: break-all; opacity: 0.85;">${escapeHtml(emhassError.error || emhassError.message || '')}</div>
-          <div style="font-size: 0.75em; opacity: 0.6; margin-top: 4px;">${escapeHtml(this._t('err_time'))} ${escapeHtml(emhassError.timestamp)}</div>
-        </div>
-      ` : `
-        <div style="padding: 8px 12px; background: rgba(67, 160, 71, 0.08); border-left: 4px solid var(--success-color, #43a047); border-radius: 4px; margin-bottom: 12px; font-size: 0.85em; color: var(--success-color, #43a047); font-weight: 500;">
-          ${escapeHtml(this._t('emhass_ok'))}
-        </div>
-      `;
+      const errBlock = emhassError
+        ? `
+          <div class="dg-status-strip err">
+            <div class="dg-strip-head"><ha-icon icon="mdi:alert-outline" style="--mdc-icon-size:16px;"></ha-icon><span>${escapeHtml(this._t('emhass_err_title'))}</span></div>
+            <div><strong>${escapeHtml(this._t('err_status'))}</strong> ${escapeHtml(emhassError.status || this._t('conn_err'))} (${escapeHtml(emhassError.action || 'MPC')})</div>
+            <div style="font-family: monospace; font-size: 0.8em; margin-top: 4px; word-break: break-all;">${escapeHtml(emhassError.error || emhassError.message || '')}</div>
+            <div style="font-size: 0.75em; opacity: 0.75; margin-top: 4px;">${escapeHtml(this._t('err_time'))} ${escapeHtml(emhassError.timestamp)}</div>
+          </div>
+        `
+        : `
+          <div class="dg-status-strip ok">
+            <div class="dg-strip-head"><ha-icon icon="mdi:check-circle-outline" style="--mdc-icon-size:16px;"></ha-icon><span>${escapeHtml(this._t('emhass_ok'))}</span></div>
+          </div>
+        `;
 
       tabContentHtml = `
         ${errBlock}
-        <div style="font-weight: bold; font-size: 0.95em; margin-bottom: 8px;">${this._t('vectors_heading')}</div>
+        <div class="dg-sec-title">${this._t('vectors_heading')}</div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
           ${renderVectorCard(this._t('vec_load'), emhassSummary.load_forecast_stats, 'W', 'mdi:home-lightning-bolt')}
           ${renderVectorCard(this._t('vec_buy'), emhassSummary.buy_price_stats, currency, 'mdi:cash-fast')}
@@ -605,22 +594,19 @@ class SmartStorageDiagnosticCard extends HTMLElement {
           ${renderVectorCard(this._t('vec_sell'), emhassSummary.sell_price_stats, currency, 'mdi:transmission-tower')}
         </div>
       `;
-    }
-
-    // Tab 3 Content: Logs & Decisions
-    else if (this._activeTab === 'logs') {
+    } else if (this._activeTab === 'logs') {
       let decisionsHtml = '';
       if (recentDecisions.length === 0) {
-        decisionsHtml = `<div style="font-size: 0.85em; opacity: 0.6;">${escapeHtml(this._t('no_decisions'))}</div>`;
+        decisionsHtml = `<div class="dg-muted">${escapeHtml(this._t('no_decisions'))}</div>`;
       } else {
-        recentDecisions.slice(0, 6).forEach(d => {
+        recentDecisions.slice(0, 6).forEach((d) => {
           decisionsHtml += `
-            <div style="padding: 6px 8px; border-left: 3px solid var(--primary-color); background: rgba(127,127,127,0.04); border-radius: 0 4px 4px 0; font-size: 0.85em; margin-bottom: 6px;">
-              <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 2px;">
+            <div class="dg-decision">
+              <div class="dg-decision-head">
                 <span>${escapeHtml(this._translateBackendText(d.trigger))} → ${escapeHtml(this._translateBackendText(d.action))}</span>
-                <span style="font-size: 0.8em; opacity: 0.6;">${escapeHtml(d.timestamp ? d.timestamp.split(' ')[1] : '')}</span>
+                <span class="dg-muted" style="font-size:0.8em;">${escapeHtml(d.timestamp ? d.timestamp.split(' ')[1] : '')}</span>
               </div>
-              <div style="font-size: 0.8em; opacity: 0.85;">${escapeHtml(this._translateBackendText(d.reason))}</div>
+              <div class="dg-decision-reason">${escapeHtml(this._translateBackendText(d.reason))}</div>
             </div>
           `;
         });
@@ -631,18 +617,18 @@ class SmartStorageDiagnosticCard extends HTMLElement {
 
       let logsHtml = '';
       if (displayLogs.length === 0) {
-        logsHtml = `<div style="color: #888;">${escapeHtml(this._t('no_logs'))}</div>`;
+        logsHtml = `<div style="color: #94a3b8;">${escapeHtml(this._t('no_logs'))}</div>`;
       } else {
-        displayLogs.forEach(l => {
-          let lvlColor = '#81c784'; // INFO
-          if (l.level === 'WARNING') lvlColor = '#ffb74d';
-          if (l.level === 'ERROR') lvlColor = '#e57373';
+        displayLogs.forEach((l) => {
+          let lvlColor = '#34d399';
+          if (l.level === 'WARNING') lvlColor = '#fbbf24';
+          if (l.level === 'ERROR') lvlColor = '#fb7185';
           logsHtml += `
             <div style="margin-bottom: 4px; word-break: break-all;">
-              <span style="color: #888;">[${escapeHtml(l.timestamp ? l.timestamp.split(' ')[1] : '')}]</span>
-              <span style="color: ${lvlColor}; font-weight: bold;">[${escapeHtml(l.level)}]</span>
-              <span style="color: #64b5f6;">[${escapeHtml(l.logger)}]</span>
-              <span style="color: #eee;">${escapeHtml(l.message)}</span>
+              <span style="color: #94a3b8;">[${escapeHtml(l.timestamp ? l.timestamp.split(' ')[1] : '')}]</span>
+              <span style="color: ${lvlColor}; font-weight: 700;">[${escapeHtml(l.level)}]</span>
+              <span style="color: #38bdf8;">[${escapeHtml(l.logger)}]</span>
+              <span style="color: #f1f5f9;">${escapeHtml(l.message)}</span>
             </div>
           `;
         });
@@ -652,49 +638,204 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       const sortIcon = isNewestFirst ? 'mdi:sort-clock-descending-outline' : 'mdi:sort-clock-ascending-outline';
 
       tabContentHtml = `
-        <div style="margin-bottom: 16px;">
-          <div style="font-weight: bold; font-size: 0.95em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-            <ha-icon icon="mdi:history" style="--mdc-icon-size: 18px;"></ha-icon> ${this._t('sec_decisions')}
-          </div>
+        <div class="dg-sec">
+          <div class="dg-sec-title"><ha-icon icon="mdi:history" style="--mdc-icon-size: 17px;"></ha-icon> ${this._t('sec_decisions')}</div>
           <div>${decisionsHtml}</div>
         </div>
 
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div style="font-weight: bold; font-size: 0.95em; display: flex; align-items: center; gap: 6px;">
-              <ha-icon icon="mdi:console" style="--mdc-icon-size: 18px;"></ha-icon> ${this._t('sec_logs')}
-            </div>
-            <button id="btn-toggle-sort" style="background: rgba(127,127,127,0.15); border: 1px solid rgba(127,127,127,0.25); border-radius: 4px; padding: 3px 8px; font-size: 0.78em; cursor: pointer; color: inherit; display: flex; align-items: center; gap: 4px;">
+        <div class="dg-sec">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
+            <div class="dg-sec-title" style="margin-bottom: 0;"><ha-icon icon="mdi:console" style="--mdc-icon-size: 17px;"></ha-icon> ${this._t('sec_logs')}</div>
+            <button id="btn-toggle-sort" class="dg-sort-btn">
               <ha-icon icon="${sortIcon}" style="--mdc-icon-size: 14px;"></ha-icon>
               <span>${escapeHtml(sortBtnLabel)}</span>
             </button>
           </div>
-          <div id="log-console" style="background: #181818; color: #eee; padding: 10px; border-radius: 6px; font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 0.78em; max-height: 240px; overflow-y: auto; line-height: 1.4; border: 1px solid rgba(255,255,255,0.1);">
-            ${logsHtml}
-          </div>
+          <div id="log-console" class="dg-console">${logsHtml}</div>
         </div>
       `;
     }
 
-    const emsVersion = attrs.version || this._hass.states['sensor.smart_storage_ems_status']?.attributes?.version || '';
-    const versionFooterHtml = emsVersion
-      ? `<div style="text-align: right; font-size: 0.68rem; color: rgba(148, 163, 184, 0.48); margin-top: 8px; letter-spacing: 0.02em;">v${escapeHtml(emsVersion)}</div>`
-      : '';
-
-    // Render full HTML
-    // Lock container height during innerHTML swap to prevent browser scroll clamping
     const prevHeight = this.content.offsetHeight;
     if (prevHeight > 0) {
       this.content.style.minHeight = `${prevHeight}px`;
     }
+
     this.content.innerHTML = `
-      ${overviewHtml}
-      ${tabsHtml}
-      ${tabContentHtml}
-      ${versionFooterHtml}
+      <style>
+        .dg-root {
+          --dg-bg: linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%);
+          --dg-border: rgba(56, 189, 248, 0.24);
+          --dg-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
+          --dg-surface: rgba(30, 41, 59, 0.55);
+          --dg-surface-hover: rgba(30, 41, 59, 0.85);
+          --dg-surface-border: rgba(148, 163, 184, 0.14);
+          --dg-text: #f8fafc;
+          --dg-muted: #94a3b8;
+          --dg-pos: #34d399;
+          --dg-pos-bg: rgba(52, 211, 153, 0.14);
+          --dg-accent: #38bdf8;
+          --dg-warn: #fbbf24;
+          --dg-warn-bg: rgba(251, 191, 36, 0.14);
+          --dg-err: #fb7185;
+          --dg-err-bg: rgba(251, 113, 133, 0.14);
+          --dg-btn-bg: rgba(30, 41, 59, 0.75);
+          --dg-sep: rgba(148, 163, 184, 0.14);
+
+          width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+          background: var(--dg-bg);
+          border: 1px solid var(--dg-border);
+          box-shadow: var(--dg-shadow);
+          border-radius: 18px;
+          padding: 16px;
+          color: var(--dg-text);
+          font-family: inherit;
+          font-variant-numeric: tabular-nums;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          overflow: hidden;
+          overflow-anchor: none;
+        }
+        .dg-root.is-light {
+          --dg-bg: var(--ha-card-background, var(--card-background-color, #ffffff));
+          --dg-border: var(--ha-card-border-color, var(--divider-color, rgba(15, 23, 42, 0.12)));
+          --dg-shadow: var(--ha-card-box-shadow, 0 4px 18px rgba(15, 23, 42, 0.08));
+          --dg-surface: var(--secondary-background-color, #f4f6f9);
+          --dg-surface-hover: rgba(15, 23, 42, 0.06);
+          --dg-surface-border: rgba(15, 23, 42, 0.08);
+          --dg-text: var(--primary-text-color, #0f172a);
+          --dg-muted: var(--secondary-text-color, #475569);
+          --dg-pos: #15803d;
+          --dg-pos-bg: rgba(21, 128, 61, 0.12);
+          --dg-accent: #0369a1;
+          --dg-warn: #b45309;
+          --dg-warn-bg: rgba(180, 83, 9, 0.12);
+          --dg-err: #b91c1c;
+          --dg-err-bg: rgba(185, 28, 28, 0.12);
+          --dg-btn-bg: rgba(15, 23, 42, 0.05);
+          --dg-sep: rgba(15, 23, 42, 0.1);
+        }
+        .dg-root *, .dg-root *::before, .dg-root *::after { box-sizing: border-box; }
+        .dg-clickable { cursor: pointer; transition: background 0.15s ease; }
+        .dg-clickable:hover { background: var(--dg-surface-hover); }
+        .dg-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .dg-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .dg-logo {
+          width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+          background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+          box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+          display: grid; place-items: center;
+        }
+        .dg-title { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; color: var(--dg-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dg-ver { font-size: 0.68rem; font-weight: 500; color: var(--dg-muted); opacity: 0.7; margin-left: 4px; white-space: nowrap; flex-shrink: 0; }
+        .dg-banner {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+          padding: 12px; background: var(--dg-surface); border: 1px solid var(--dg-surface-border); border-radius: 12px;
+        }
+        .dg-banner-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 210px; padding: 2px 4px; border-radius: 8px; }
+        .dg-banner-title { font-weight: 700; font-size: 0.95rem; color: var(--dg-text); }
+        .dg-banner-sub { font-size: 0.80rem; color: var(--dg-muted); overflow-wrap: anywhere; }
+        .dg-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+        .dg-btn-sec {
+          padding: 7px 12px; min-height: 34px; background: var(--dg-btn-bg); border: 1px solid var(--dg-surface-border);
+          border-radius: 999px; cursor: pointer; font-size: 0.80rem; font-weight: 600; color: var(--dg-text);
+          display: inline-flex; align-items: center; gap: 5px;
+        }
+        .dg-btn-sec:hover { border-color: var(--dg-accent); }
+        .dg-btn-pri {
+          padding: 7px 12px; min-height: 34px; background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+          color: #0b1120; border: none; border-radius: 999px; cursor: pointer; font-size: 0.80rem; font-weight: 700;
+          display: inline-flex; align-items: center; gap: 5px;
+        }
+        .dg-kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+        .dg-kpi { padding: 10px 8px; background: var(--dg-surface); border: 1px solid var(--dg-surface-border); border-radius: 12px; text-align: center; }
+        .dg-kpi-lbl { font-size: 0.72rem; color: var(--dg-muted); margin-bottom: 3px; }
+        .dg-kpi-val { font-weight: 700; font-size: 0.92rem; color: var(--dg-text); }
+        .dg-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--dg-sep); padding-bottom: 10px; }
+        .dg-tab {
+          flex: 1 1 100px; min-height: 36px; padding: 8px 10px; border: 1px solid var(--dg-surface-border);
+          border-radius: 10px; cursor: pointer; background: var(--dg-btn-bg); color: var(--dg-text);
+          font-weight: 700; font-size: 0.82rem; transition: all 0.15s ease;
+        }
+        .dg-tab:hover { border-color: var(--dg-accent); }
+        .dg-tab.active { background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%); color: #0b1120; border-color: #38bdf8; }
+        .dg-sec { display: flex; flex-direction: column; gap: 8px; }
+        .dg-sec-title { font-weight: 700; font-size: 0.90rem; display: flex; align-items: center; gap: 6px; color: var(--dg-text); }
+        .dg-table-wrap { width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--dg-surface-border); background: var(--dg-surface); }
+        .dg-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+        .dg-table thead tr { border-bottom: 1px solid var(--dg-sep); font-size: 0.75rem; color: var(--dg-muted); text-align: left; }
+        .dg-tr { border-bottom: 1px solid var(--dg-sep); }
+        .dg-tr:last-child { border-bottom: none; }
+        .dg-ent-name { font-weight: 600; font-size: 0.86rem; color: var(--dg-text); }
+        .dg-ent-id { font-size: 0.72rem; color: var(--dg-muted); word-break: break-all; }
+        .dg-ent-val { padding: 7px 6px; text-align: right; vertical-align: top; font-weight: 700; font-size: 0.86rem; white-space: nowrap; color: var(--dg-text); }
+        .dg-vec-meta { font-size: 0.72rem; color: var(--dg-accent); margin-top: 2px; }
+        .dg-issue-row { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; color: var(--dg-err); font-weight: 700; margin-top: 3px; }
+        .dg-kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+        .dg-kv-box { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--dg-surface); border: 1px solid var(--dg-surface-border); border-radius: 10px; font-size: 0.82rem; }
+        .dg-kv-k { color: var(--dg-muted); }
+        .dg-kv-v { font-weight: 700; color: var(--dg-text); }
+        .dg-eeprom-box { margin-top: 4px; padding: 12px; background: var(--dg-surface); border-radius: 12px; border: 1px solid var(--dg-surface-border); }
+        .dg-eeprom-pill { font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+        .dg-eeprom-pill.ok { background: var(--dg-pos-bg); color: var(--dg-pos); }
+        .dg-eeprom-pill.warn { background: var(--dg-warn-bg); color: var(--dg-warn); }
+        .dg-eeprom-meta { font-size: 0.78rem; color: var(--dg-muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 4px; }
+        .dg-vec-card { padding: 12px; background: var(--dg-surface); border-radius: 12px; border: 1px solid var(--dg-surface-border); }
+        .dg-vec-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.84rem; margin-bottom: 8px; }
+        .dg-vec-steps { font-size: 0.74rem; color: var(--dg-muted); margin-left: auto; font-weight: 500; }
+        .dg-vec-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; gap: 6px; }
+        .dg-status-strip { padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; }
+        .dg-status-strip.ok { background: var(--dg-pos-bg); border-left: 3px solid var(--dg-pos); color: var(--dg-pos); font-weight: 600; }
+        .dg-status-strip.err { background: var(--dg-err-bg); border-left: 3px solid var(--dg-err); color: var(--dg-err); }
+        .dg-strip-head { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+        .dg-decision { padding: 8px 10px; border-left: 3px solid var(--dg-accent); background: var(--dg-surface); border-radius: 0 10px 10px 0; font-size: 0.82rem; margin-bottom: 6px; }
+        .dg-decision-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 2px; }
+        .dg-decision-reason { font-size: 0.78rem; color: var(--dg-muted); }
+        .dg-muted { font-size: 0.82rem; color: var(--dg-muted); }
+        .dg-sort-btn {
+          background: var(--dg-btn-bg); border: 1px solid var(--dg-surface-border); border-radius: 8px;
+          padding: 4px 9px; font-size: 0.76rem; cursor: pointer; color: var(--dg-text);
+          display: inline-flex; align-items: center; gap: 4px;
+        }
+        .dg-console {
+          background: #0f172a; color: #f1f5f9; padding: 10px; border-radius: 10px;
+          font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 0.76rem;
+          max-height: 240px; overflow-y: auto; line-height: 1.45;
+          border: 1px solid var(--dg-surface-border);
+        }
+      </style>
+
+      <div class="dg-root ${dark ? '' : 'is-light'}">
+        <div class="dg-top-bar">
+          <div class="dg-brand">
+            <div class="dg-logo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <span class="dg-title">${escapeHtml(this.config?.title || this._t('card_title'))}</span>${emsVersion ? `<span class="dg-ver">v${escapeHtml(emsVersion)}</span>` : ''}
+          </div>
+        </div>
+        ${overviewHtml}
+        ${tabsHtml}
+        ${tabContentHtml}
+      </div>
     `;
 
-    // Restore and track scroll position for log console
+    this.content.style.minHeight = '';
+
+    // More-info click handlers on KPI tiles, sensor rows, banner, EEPROM box
+    this.content.querySelectorAll('[data-more-info]').forEach((el) => {
+      const eid = el.getAttribute('data-more-info');
+      if (eid) {
+        el.addEventListener('click', () => this._fireMoreInfo(eid));
+      }
+    });
+
     const newLogConsole = this.content.querySelector('#log-console');
     if (newLogConsole) {
       newLogConsole.scrollTop = prevScrollTop;
@@ -708,55 +849,53 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       btnToggleSort.onclick = () => {
         this._logSortNewest = !(this._logSortNewest !== false);
         this._savedLogScrollTop = 0;
+        this._lastRenderKey = null;
         this.updateCard();
       };
     }
 
-    // Bind Tab Click Handlers
     const tabHealth = this.content.querySelector('#tab-health');
     const tabEmhass = this.content.querySelector('#tab-emhass');
     const tabLogs = this.content.querySelector('#tab-logs');
 
-    if (tabHealth) tabHealth.onclick = () => { this._activeTab = 'health'; this.updateCard(); };
-    if (tabEmhass) tabEmhass.onclick = () => { this._activeTab = 'emhass'; this.updateCard(); };
-    if (tabLogs) tabLogs.onclick = () => { this._activeTab = 'logs'; this.updateCard(); };
+    if (tabHealth) tabHealth.onclick = () => { this._activeTab = 'health'; this._lastRenderKey = null; this.updateCard(); };
+    if (tabEmhass) tabEmhass.onclick = () => { this._activeTab = 'emhass'; this._lastRenderKey = null; this.updateCard(); };
+    if (tabLogs) tabLogs.onclick = () => { this._activeTab = 'logs'; this._lastRenderKey = null; this.updateCard(); };
 
-    // Bind Action Buttons
     const btnOpt = this.content.querySelector('#btn-opt');
     if (btnOpt) {
       btnOpt.onclick = () => {
         btnOpt.textContent = this._t('btn_recalc_running');
         const optBtnId = this._resolveEntity('optimize_now', [
           'button.smart_storage_ems_przelicz_mpc_teraz',
-          'button.smart_storage_ems_optimize_now'
+          'button.smart_storage_ems_optimize_now',
         ]);
         this._hass.callService('button', 'press', { entity_id: optBtnId });
-        setTimeout(() => { btnOpt.innerHTML = `<ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 16px;"></ha-icon> ${this._t('btn_recalc')}`; }, 2500);
+        setTimeout(() => { btnOpt.innerHTML = `<ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 15px;"></ha-icon> ${this._t('btn_recalc')}`; }, 2500);
       };
     }
 
     const btnDownload = this.content.querySelector('#btn-download');
     if (btnDownload) {
       btnDownload.onclick = () => {
-        // Collect entire diagnostic payload available from attributes & coordinator
         const fullReport = {
           timestamp: new Date().toISOString(),
           state: diagState.state,
-          attributes: attrs
+          attributes: attrs,
         };
         this._downloadJson(fullReport, `ems_diagnostics_${new Date().toISOString().slice(0,10)}.json`);
       };
     }
-
-    if (prevHeight > 0) {
-      requestAnimationFrame(() => {
-        if (this.content) this.content.style.minHeight = '';
-      });
-    }
   }
 }
 
-customElements.define('smart-storage-diagnostic-card', SmartStorageDiagnosticCard);
+if (!customElements.get('smart-storage-diagnostic-card')) {
+  customElements.define('smart-storage-diagnostic-card', SmartStorageDiagnosticCard);
+}
+if (!customElements.get('smart-storage-diagnostic-card-next')) {
+  class SmartStorageDiagnosticCardNext extends SmartStorageDiagnosticCard {}
+  customElements.define('smart-storage-diagnostic-card-next', SmartStorageDiagnosticCardNext);
+}
 
 window.customCards = window.customCards || [];
 window.customCards.push({

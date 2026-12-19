@@ -12,24 +12,18 @@ const CHART_I18N = {
     tlSelfUse: 'Zasilanie Domu',
     tlHold: 'Czuwanie / Rezerwa',
     tlExport: 'Eksport PV',
-    kpiCharge: '⚡ Ładowanie z sieci',
-    kpiDischarge: '🔋 Zasilanie z baterii',
-    kpiSolar: '☀️ Prognoza PV',
-    kpiMinSoc: '🛡️ Min SoC (Rezerwa)',
-    tabBattery: '🔋 Bateria & SoC',
-    tabSolar: '☀️ Słońce vs Dom',
-    tabPrices: '💰 Taryfy i Ceny',
-    tabAll: '🔬 Wszystko (Zaawansowane)',
+    kpiCharge: 'Ładowanie z sieci',
+    kpiDischarge: 'Zasilanie z baterii',
+    kpiSolar: 'Prognoza PV',
+    kpiMinSoc: 'Min SoC (Rezerwa)',
+    tabBattery: 'Bateria & SoC',
+    tabSolar: 'Słońce vs Dom',
+    tabPrices: 'Taryfy i Ceny',
+    tabAll: 'Wszystko',
     horizonPrefix: 'Horyzont: 48h (Krok 30m)',
     horizonPrefix24: 'Horyzont: 24h (Krok 30m)',
-    zoomToday: '🔍 24h',
-    zoom48: '🌐 48h',
-    zoomTitle: 'Przełącz widok 24h / 48h',
-    timelineSchedule: 'Harmonogram',
-    timelineNoData: 'Brak danych harmonogramu',
-    tlSlotCharge: 'Ładowanie',
-    tlSlotExport: 'Eksport',
-    tlSlotHome: 'Zasilanie Domu',
+    zoomToday: '24h',
+    zoom48: '48h',
     sellNow: 'RCE Teraz',
     legCharging: 'Ładowanie Baterii (W)',
     legSelfUse: 'Autokonsumpcja (W)',
@@ -41,7 +35,7 @@ const CHART_I18N = {
     legMinSoc: 'Linia Rezerwy Min SoC',
     legTariff: 'Zakup / Taryfa',
     legRce: 'Sprzedaż RCE',
-    waitTitle: '⏳ Oczekiwanie na wyniki optymalizacji z EMHASS',
+    waitTitle: 'Oczekiwanie na wyniki optymalizacji z EMHASS',
     waitSub1: 'Wykres pojawi się automatycznie po publikacji sensor.p_batt_forecast',
     waitSub2: '(Kliknij "Przelicz MPC Teraz" lub sprawdź URL EMHASS w konfiguracji)',
     nowMarker: 'TERAZ',
@@ -60,6 +54,48 @@ const CHART_I18N = {
     ttReserve: 'Rezerwa',
     ttPv: 'Prognoza PV',
     ttLoad: 'Prognoza Dom',
+    zoneCheap: 'Tania',
+    zoneMid: 'Średnia',
+    zonePeak: 'Szczyt',
+    zoneFlat: 'Stała',
+    pillNoExpensive: '0.0 kWh drogiego zakupu',
+    pillExpensive: 'drogiego zakupu',
+    pillGridImport: 'Pobór z sieci',
+    pillMinSoc: 'Min',
+    pillAt: 'o',
+    pillPvAllUsed: '100% PV wykorzystane',
+    pillPvExport: 'nadwyżki PV do sieci',
+    phaseCharge: 'Ładowanie',
+    phaseDischarge: 'Z baterii',
+    phaseExport: 'Eksport',
+    phaseHold: 'Oszczędzanie',
+    phaseDeficit: 'Brak zapasu',
+    phaseIdle: 'Postój',
+    reasonChargePv: 'Zostawia miejsce na słońce (PV)',
+    reasonChargeExact: 'Wystarczy dokładnie do',
+    reasonChargeForPeak: 'Doładowanie na szczyt',
+    reasonChargeFromPv: 'Ładowanie z nadwyżki PV',
+    reasonChargePowerLimit: 'Ograniczone mocą ładowania',
+    reasonChargeStandard: 'Ładowanie w tanim oknie',
+    reasonHoldPeak: 'Trzyma baterię na droższy szczyt',
+    reasonHoldReserve: 'Oszczędza zapas baterii',
+    reasonDischargeAvoid: 'Unika drogiego zakupu z sieci',
+    reasonDischargeSelfUse: 'Autokonsumpcja (tania strefa)',
+    reasonExportProfit: 'Sprzedaż z zyskiem (RCE > koszt)',
+    reasonDeficit: 'Brak zapasu — dobiera w szczycie',
+    reasonIdle: 'Bilans zerowy / postój',
+    drawerNow: 'Teraz',
+    drawerPeak: 'Szczyt',
+    drawerSaves: 'Oszczędza',
+    drawerReserve: 'Rezerwa',
+    drawerGridCharge: 'Z sieci',
+    drawerPvSpace: 'Miejsce na PV',
+    drawerUnused: 'Niepotrzebne',
+    drawerHint: 'Kliknij fazę na pasku, aby podświetlić na wykresie',
+    pinLanding: 'Lądowanie na',
+    pinPvCap: 'Miejsce na PV',
+    pinHold: 'Czeka na szczyt',
+    legExpensiveImport: 'Drogi zakup (Szczyt)',
   },
   en: {
     defaultTitle: 'Smart Storage EMS: Battery Schedule & Forecasts',
@@ -68,24 +104,18 @@ const CHART_I18N = {
     tlSelfUse: 'Home Powering',
     tlHold: 'Standby / Reserve',
     tlExport: 'PV Export',
-    kpiCharge: '⚡ Grid Charge',
-    kpiDischarge: '🔋 Battery Discharge',
-    kpiSolar: '☀️ Solar Forecast',
-    kpiMinSoc: '🛡️ Min SoC Reserve',
-    tabBattery: '🔋 Battery & SoC',
-    tabSolar: '☀️ Solar vs Load',
-    tabPrices: '💰 Tariffs & Prices',
-    tabAll: '🔬 All (Advanced)',
+    kpiCharge: 'Grid Charge',
+    kpiDischarge: 'Battery Discharge',
+    kpiSolar: 'Solar Forecast',
+    kpiMinSoc: 'Min SoC Reserve',
+    tabBattery: 'Battery & SoC',
+    tabSolar: 'Solar vs Load',
+    tabPrices: 'Tariffs & Prices',
+    tabAll: 'All',
     horizonPrefix: 'Horizon: 48h (30m step)',
     horizonPrefix24: 'Horizon: 24h (30m step)',
-    zoomToday: '🔍 24h',
-    zoom48: '🌐 48h',
-    zoomTitle: 'Toggle 24h / 48h view',
-    timelineSchedule: 'Schedule',
-    timelineNoData: 'No schedule data',
-    tlSlotCharge: 'Charging',
-    tlSlotExport: 'Export',
-    tlSlotHome: 'Home Load',
+    zoomToday: '24h',
+    zoom48: '48h',
     sellNow: 'Sell Price Now',
     legCharging: 'Battery Charging (W)',
     legSelfUse: 'Self-Consumption (W)',
@@ -97,7 +127,7 @@ const CHART_I18N = {
     legMinSoc: 'Min SoC Reserve',
     legTariff: 'Buy Tariff',
     legRce: 'Sell Price (RCE)',
-    waitTitle: '⏳ Waiting for EMHASS optimization results',
+    waitTitle: 'Waiting for EMHASS optimization results',
     waitSub1: 'The chart will appear automatically once sensor.p_batt_forecast updates',
     waitSub2: '(Click "Optimize MPC" or check your EMHASS URL in settings)',
     nowMarker: 'NOW',
@@ -116,6 +146,48 @@ const CHART_I18N = {
     ttReserve: 'Reserve',
     ttPv: 'PV Forecast',
     ttLoad: 'Load Forecast',
+    zoneCheap: 'Off-peak',
+    zoneMid: 'Mid',
+    zonePeak: 'Peak',
+    zoneFlat: 'Flat',
+    pillNoExpensive: '0.0 kWh peak import',
+    pillExpensive: 'peak import',
+    pillGridImport: 'Grid import',
+    pillMinSoc: 'Min',
+    pillAt: 'at',
+    pillPvAllUsed: '100% PV self-used',
+    pillPvExport: 'PV export surplus',
+    phaseCharge: 'Charge',
+    phaseDischarge: 'Battery',
+    phaseExport: 'Export',
+    phaseHold: 'Hold',
+    phaseDeficit: 'Deficit',
+    phaseIdle: 'Standby',
+    reasonChargePv: 'Leaves room for solar (PV)',
+    reasonChargeExact: 'Exact fit until',
+    reasonChargeForPeak: 'Pre-charge for peak',
+    reasonChargeFromPv: 'Charging from PV surplus',
+    reasonChargePowerLimit: 'Limited by charge power',
+    reasonChargeStandard: 'Charging in cheap window',
+    reasonHoldPeak: 'Holding battery for peak price',
+    reasonHoldReserve: 'Preserving battery reserve',
+    reasonDischargeAvoid: 'Avoiding peak grid import',
+    reasonDischargeSelfUse: 'Self-consumption (cheap zone)',
+    reasonExportProfit: 'Profitable export (sell > cost)',
+    reasonDeficit: 'Battery empty — peak grid import',
+    reasonIdle: 'Balanced / standby',
+    drawerNow: 'Now',
+    drawerPeak: 'Peak',
+    drawerSaves: 'Saves',
+    drawerReserve: 'Reserve',
+    drawerGridCharge: 'Grid charge',
+    drawerPvSpace: 'Room for PV',
+    drawerUnused: 'Not needed',
+    drawerHint: 'Click a phase bar to highlight it on the chart',
+    pinLanding: 'Landing at',
+    pinPvCap: 'Room for PV',
+    pinHold: 'Holding for peak',
+    legExpensiveImport: 'Peak Grid Import',
   },
 };
 
@@ -129,7 +201,542 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-class SmartStorageChartCard extends HTMLElement {
+/**
+ * Pure, deterministic Explainability & Time-Geometry Engine for Smart Storage EMS Chart.
+ * Zero DOM/HA dependencies — unit-testable in Node.js.
+ */
+const SmartStoragePlanAnalyzer = {
+  fmtHHMM(dt) {
+    if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return '--:--';
+    return `${dt.getHours().toString().padStart(2, '0')}:${dt.getMinutes().toString().padStart(2, '0')}`;
+  },
+
+  fmtDayTime(dt, refDt, lang = 'pl') {
+    if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return '--:--';
+    const hhmm = this.fmtHHMM(dt);
+    const base = (refDt instanceof Date && !isNaN(refDt.getTime())) ? refDt : new Date();
+    const dRef = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    const dTarget = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const dayDiff = Math.round((dTarget.getTime() - dRef.getTime()) / 86400000);
+    if (dayDiff <= 0) return hhmm;
+    if (dayDiff === 1) return lang === 'pl' ? `jutro ${hhmm}` : `tomorrow ${hhmm}`;
+    const daysPl = ['nd.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
+    const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayName = lang === 'pl' ? daysPl[dt.getDay()] : daysEn[dt.getDay()];
+    return `${dayName} ${hhmm}`;
+  },
+
+  computeDtHours(points) {
+    if (!points || points.length < 2) return 0.5;
+    const diffs = [];
+    for (let i = 1; i < points.length; i++) {
+      const t0 = points[i - 1]?.time instanceof Date ? points[i - 1].time.getTime() : NaN;
+      const t1 = points[i]?.time instanceof Date ? points[i].time.getTime() : NaN;
+      if (!isNaN(t0) && !isNaN(t1) && t1 > t0) {
+        const hrs = (t1 - t0) / 3600000.0;
+        if (hrs >= 0.08 && hrs <= 4.0) diffs.push(hrs);
+      }
+    }
+    if (diffs.length === 0) return 0.5;
+    diffs.sort((a, b) => a - b);
+    return diffs[Math.floor(diffs.length / 2)];
+  },
+
+  classifyPriceZones(points) {
+    const valid = points
+      .map(p => p.buy_price)
+      .filter(v => v !== null && v !== undefined && !isNaN(v));
+    if (valid.length === 0) {
+      return { tariffType: 'flat', minPrice: null, maxPrice: null, spread: 0 };
+    }
+    const minPrice = Math.min(...valid);
+    const maxPrice = Math.max(...valid);
+    const spread = maxPrice - minPrice;
+    if (spread < 0.05) {
+      return { tariffType: 'flat', minPrice, maxPrice, spread };
+    }
+    return { tariffType: 'variable', minPrice, maxPrice, spread };
+  },
+
+  enrichPoints(rawPoints, options = {}) {
+    if (!rawPoints || rawPoints.length === 0) {
+      return { points: [], dtHours: 0.5, priceStats: { tariffType: 'flat', minPrice: null, maxPrice: null, spread: 0 } };
+    }
+    const dtHours = this.computeDtHours(rawPoints);
+    const dtMs = dtHours * 3600000.0;
+    const priceStats = this.classifyPriceZones(rawPoints);
+    const liveSoc = (typeof options.liveSocPct === 'number' && !isNaN(options.liveSocPct)) ? options.liveSocPct : null;
+
+    const points = rawPoints.map((p, idx) => {
+      const startTime = p.time instanceof Date ? p.time : new Date(p.time);
+      const endTime = new Date(startTime.getTime() + dtMs);
+      const socEnd = Number(p.soc) || 0;
+      let socStart = socEnd;
+      if (idx > 0) {
+        socStart = Number(rawPoints[idx - 1].soc) || 0;
+      } else if (liveSoc !== null && Math.abs(socEnd - liveSoc) <= 25) {
+        socStart = liveSoc;
+      }
+
+      let priceZone = 'flat';
+      if (priceStats.tariffType === 'variable' && p.buy_price !== null && p.buy_price !== undefined && !isNaN(p.buy_price)) {
+        const norm = (p.buy_price - priceStats.minPrice) / priceStats.spread;
+        if (norm <= 0.25) priceZone = 'cheap';
+        else if (norm <= 0.65) priceZone = 'mid';
+        else priceZone = 'peak';
+      }
+
+      const gridImport = Math.max(0, Number(p.grid_import ?? Math.max(0, Number(p.grid) || 0)) || 0);
+      const gridExport = Math.max(0, Number(p.grid_export ?? Math.max(0, -(Number(p.grid) || 0))) || 0);
+      const expensiveImport = (priceZone === 'peak' && gridImport > 50);
+
+      return {
+        ...p,
+        time: startTime,
+        endTime,
+        dtHours,
+        soc_start: socStart,
+        soc_end: socEnd,
+        grid_import: gridImport,
+        grid_export: gridExport,
+        priceZone,
+        expensive_import: expensiveImport,
+      };
+    });
+
+    return { points, dtHours, priceStats };
+  },
+
+  _classifySlot(p) {
+    const pBatt = Number(p.p_batt) || 0;
+    const gImp = Number(p.grid_import) || 0;
+    const gExp = Number(p.grid_export) || 0;
+    const minSoc = Number(p.min_soc) || 0;
+    const socEnd = Number(p.soc_end ?? p.soc) || 0;
+
+    if (pBatt <= -80) return 'CHARGE';
+    if (pBatt >= 80 && gExp >= 80) return 'EXPORT';
+    if (pBatt >= 80) return 'DISCHARGE';
+    if (gImp >= 80 && p.priceZone === 'peak' && socEnd <= minSoc + 2.5) return 'DEFICIT';
+    if (gImp >= 80 && socEnd > minSoc + 2.5) return 'HOLD';
+    return 'IDLE';
+  },
+
+  _buildPhase(points, startIdx, endIdx, type) {
+    let energyKwh = 0;
+    let gridImportKwh = 0;
+    let pvKwh = 0;
+    let priceSum = 0;
+    let priceCnt = 0;
+    let sellSum = 0;
+    let sellCnt = 0;
+    let powerSum = 0;
+    let peakPowerW = 0;
+    let chargeFromGridSlots = 0;
+    let chargeFromPvSlots = 0;
+
+    for (let i = startIdx; i <= endIdx; i++) {
+      const p = points[i];
+      const dt = p.dtHours || 0.5;
+      const absBatt = Math.abs(p.p_batt || 0);
+      energyKwh += (absBatt * dt) / 1000.0;
+      gridImportKwh += ((p.grid_import || 0) * dt) / 1000.0;
+      pvKwh += ((p.pv || 0) * dt) / 1000.0;
+      powerSum += absBatt;
+      if (absBatt > peakPowerW) peakPowerW = absBatt;
+      if (p.buy_price !== null && p.buy_price !== undefined && !isNaN(p.buy_price)) {
+        priceSum += p.buy_price;
+        priceCnt++;
+      }
+      if (p.sell_price !== null && p.sell_price !== undefined && !isNaN(p.sell_price)) {
+        sellSum += p.sell_price;
+        sellCnt++;
+      }
+      if (type === 'CHARGE') {
+        if ((p.grid_import || 0) > 80) chargeFromGridSlots++;
+        else if ((p.pv || 0) > 80) chargeFromPvSlots++;
+      }
+    }
+
+    const slotCount = endIdx - startIdx + 1;
+    let chargeSource = null;
+    if (type === 'CHARGE') {
+      if (chargeFromGridSlots > 0 && chargeFromPvSlots > 0) chargeSource = 'mixed';
+      else if (chargeFromGridSlots > 0) chargeSource = 'grid';
+      else chargeSource = 'pv';
+    }
+
+    return {
+      type,
+      startIdx,
+      endIdx,
+      slotCount,
+      startTime: points[startIdx].time,
+      endTime: points[endIdx].endTime,
+      socStart: points[startIdx].soc_start,
+      socEnd: points[endIdx].soc_end,
+      minSoc: points[startIdx].min_soc,
+      energyKwh,
+      gridImportKwh,
+      pvKwh,
+      avgPowerW: powerSum / slotCount,
+      peakPowerW,
+      avgBuyPrice: priceCnt > 0 ? priceSum / priceCnt : null,
+      avgSellPrice: sellCnt > 0 ? sellSum / sellCnt : null,
+      chargeSource,
+      reasonCode: null,
+      reasonMeta: {},
+    };
+  },
+
+  analyzePlan(fullPoints, displayCount, options = {}) {
+    const rte = (typeof options.rte === 'number' && options.rte > 0.5 && options.rte <= 1.0) ? options.rte : 0.88;
+    const maxChargeW = (typeof options.maxChargePowerW === 'number' && options.maxChargePowerW > 200) ? options.maxChargePowerW : null;
+
+    const empty = {
+      kpis: {
+        tariffType: 'flat',
+        expensiveImportKwh: 0,
+        expensiveWindowStart: null,
+        expensiveWindowEnd: null,
+        totalGridImportKwh: 0,
+        minSoc: 0,
+        minSocTime: null,
+        minSocIdx: -1,
+        totalPvKwh: 0,
+        pvExportKwh: 0,
+      },
+      phases: [],
+      callouts: [],
+      slotPhaseMap: [],
+    };
+    if (!fullPoints || fullPoints.length === 0) return empty;
+
+    const visCount = Math.min(fullPoints.length, Math.max(1, displayCount || fullPoints.length));
+    const displayPoints = fullPoints.slice(0, visCount);
+    const priceStats = this.classifyPriceZones(displayPoints);
+
+    // 1. Compute Health KPIs on displayed horizon
+    let expensiveImportKwh = 0;
+    let expensiveWindowStart = null;
+    let expensiveWindowEnd = null;
+    let totalGridImportKwh = 0;
+    let totalPvKwh = 0;
+    let pvExportKwh = 0;
+    let minSoc = Infinity;
+    let minSocTime = null;
+    let minSocIdx = -1;
+
+    for (let i = 0; i < displayPoints.length; i++) {
+      const p = displayPoints[i];
+      const dt = p.dtHours || 0.5;
+      totalGridImportKwh += (p.grid_import * dt) / 1000.0;
+      totalPvKwh += ((p.pv || 0) * dt) / 1000.0;
+      if (p.grid_export > 50 && (p.pv || 0) > 50 && (p.p_batt || 0) <= 50) {
+        pvExportKwh += (p.grid_export * dt) / 1000.0;
+      }
+      if (p.expensive_import) {
+        expensiveImportKwh += (p.grid_import * dt) / 1000.0;
+        if (!expensiveWindowStart) expensiveWindowStart = p.time;
+        expensiveWindowEnd = p.endTime;
+      }
+      if (p.soc_end < minSoc) {
+        minSoc = p.soc_end;
+        minSocTime = p.endTime;
+        minSocIdx = i;
+      }
+    }
+    if (minSoc === Infinity) minSoc = 0;
+
+    // 2. Classify & Coalesce Phases on displayPoints
+    const slotTypes = displayPoints.map(p => this._classifySlot(p));
+    let rawGroups = [];
+    for (let i = 0; i < slotTypes.length; i++) {
+      const tp = slotTypes[i];
+      if (rawGroups.length === 0 || rawGroups[rawGroups.length - 1].type !== tp) {
+        rawGroups.push({ type: tp, startIdx: i, endIdx: i });
+      } else {
+        rawGroups[rawGroups.length - 1].endIdx = i;
+      }
+    }
+
+    // Absorb 1-slot micro-spikes (< 0.15 kWh) sandwiched between identical phases (except DEFICIT)
+    if (rawGroups.length >= 3) {
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (let g = 1; g < rawGroups.length - 1; g++) {
+          const cur = rawGroups[g];
+          const prev = rawGroups[g - 1];
+          const next = rawGroups[g + 1];
+          if (cur.type !== 'DEFICIT' && cur.startIdx === cur.endIdx && prev.type === next.type) {
+            const p = displayPoints[cur.startIdx];
+            const kwh = (Math.abs(p.p_batt || 0) * (p.dtHours || 0.5)) / 1000.0;
+            if (kwh < 0.15) {
+              prev.endIdx = next.endIdx;
+              rawGroups.splice(g, 2);
+              changed = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Merge IDLE slots (battery at 0W with PV~=Load) into adjacent HOLD when SoC is unchanged
+    if (rawGroups.length >= 2) {
+      let merged = true;
+      while (merged) {
+        merged = false;
+        for (let g = 0; g < rawGroups.length; g++) {
+          const cur = rawGroups[g];
+          if (cur.type !== 'IDLE') continue;
+          const prev = g > 0 ? rawGroups[g - 1] : null;
+          const next = g < rawGroups.length - 1 ? rawGroups[g + 1] : null;
+          if (prev && prev.type === 'HOLD') {
+            prev.endIdx = cur.endIdx;
+            rawGroups.splice(g, 1);
+            merged = true;
+            break;
+          }
+          if (next && next.type === 'HOLD') {
+            next.startIdx = cur.startIdx;
+            rawGroups.splice(g, 1);
+            merged = true;
+            break;
+          }
+        }
+      }
+    }
+
+    const phases = rawGroups.map(g => this._buildPhase(displayPoints, g.startIdx, g.endIdx, g.type));
+
+    // 3. Deterministic Reason Engine (looks ahead across fullPoints 48h!)
+    const fullTypes = fullPoints.map(p => this._classifySlot(p));
+    const fullPriceStats = this.classifyPriceZones(fullPoints);
+
+    for (const ph of phases) {
+      if (ph.type === 'CHARGE') {
+        const isGridCharge = ph.chargeSource === 'grid' || ph.chargeSource === 'mixed';
+        if (!isGridCharge && ph.chargeSource === 'pv') {
+          ph.reasonCode = 'CHARGE_FROM_PV';
+          ph.reasonMeta = { socEnd: ph.socEnd };
+        } else if (isGridCharge && ph.socEnd < 95.0) {
+          // Check 1: Power limit reached?
+          const powerLimited = maxChargeW !== null && ph.avgPowerW >= 0.88 * maxChargeW;
+
+          // Look ahead in fullPoints across the current cheap window through the next non-cheap/peak zone
+          let maxFuturePvSoc = ph.socEnd;
+          let minFutureSocBeforeCheap = ph.socEnd;
+          let futureDeficit = false;
+          let nextCheapStart = null;
+          let hitNextCheap = false;
+          let seenNonCheap = false;
+          let nextPeakStart = null;
+          let nextPeakPrice = null;
+
+          for (let j = ph.endIdx + 1; j < fullPoints.length; j++) {
+            const fp = fullPoints[j];
+            const ft = fullTypes[j];
+            if (fp.priceZone !== 'cheap') {
+              seenNonCheap = true;
+              if (fp.priceZone === 'peak' && !nextPeakStart) {
+                nextPeakStart = fp.time;
+                nextPeakPrice = fp.buy_price;
+              }
+            } else if (seenNonCheap) {
+              if (!hitNextCheap) {
+                hitNextCheap = true;
+                nextCheapStart = fp.time;
+              }
+              break;
+            }
+            if (ft === 'CHARGE' && fp.grid_import > 80) break;
+            if ((fp.pv || 0) > 100 && fp.soc_end > maxFuturePvSoc) {
+              maxFuturePvSoc = fp.soc_end;
+            }
+            if (fp.soc_end < minFutureSocBeforeCheap) {
+              minFutureSocBeforeCheap = fp.soc_end;
+            }
+            if (ft === 'DEFICIT') futureDeficit = true;
+          }
+
+          if (powerLimited) {
+            ph.reasonCode = 'CHARGE_POWER_LIMIT';
+            ph.reasonMeta = { maxChargeW, socEnd: ph.socEnd };
+          } else if (maxFuturePvSoc >= 95.0 && maxFuturePvSoc - ph.socEnd >= 8.0) {
+            ph.reasonCode = 'CHARGE_FOR_PV';
+            ph.reasonMeta = {
+              socEnd: ph.socEnd,
+              pvTargetSoc: maxFuturePvSoc,
+              pvSpacePct: Math.max(0, Math.round(maxFuturePvSoc - ph.socEnd)),
+            };
+          } else if (hitNextCheap && !futureDeficit && minFutureSocBeforeCheap <= ph.minSoc + 3.5) {
+            ph.reasonCode = 'CHARGE_EXACT_FIT';
+            ph.reasonMeta = {
+              socEnd: ph.socEnd,
+              untilTime: this.fmtHHMM(nextCheapStart),
+              untilDate: nextCheapStart,
+              landingSoc: minFutureSocBeforeCheap,
+            };
+          } else if (nextPeakStart) {
+            ph.reasonCode = 'CHARGE_FOR_PEAK';
+            ph.reasonMeta = {
+              socEnd: ph.socEnd,
+              peakTime: this.fmtHHMM(nextPeakStart),
+              peakDate: nextPeakStart,
+              peakPrice: nextPeakPrice,
+            };
+          } else {
+            ph.reasonCode = 'CHARGE_STANDARD';
+            ph.reasonMeta = { socEnd: ph.socEnd };
+          }
+        } else {
+          ph.reasonCode = 'CHARGE_STANDARD';
+          ph.reasonMeta = { socEnd: ph.socEnd };
+        }
+      } else if (ph.type === 'HOLD') {
+        // Look ahead in fullPoints until next grid charge for a higher price slot
+        let bestFuturePrice = -1;
+        let bestFutureTime = null;
+        for (let j = ph.endIdx + 1; j < fullPoints.length; j++) {
+          const fp = fullPoints[j];
+          const ft = fullTypes[j];
+          if (ft === 'CHARGE' && fp.grid_import > 80) break;
+          if (fp.buy_price !== null && fp.buy_price !== undefined && !isNaN(fp.buy_price)) {
+            if (fp.buy_price > bestFuturePrice) {
+              bestFuturePrice = fp.buy_price;
+              bestFutureTime = fp.time;
+            }
+          }
+        }
+        if (ph.avgBuyPrice !== null && bestFuturePrice > ph.avgBuyPrice / rte) {
+          ph.reasonCode = 'HOLD_FOR_PEAK';
+          ph.reasonMeta = {
+            nowPrice: ph.avgBuyPrice,
+            peakPrice: bestFuturePrice,
+            peakTime: this.fmtHHMM(bestFutureTime),
+            peakDate: bestFutureTime,
+            deltaPrice: bestFuturePrice - ph.avgBuyPrice,
+          };
+        } else {
+          ph.reasonCode = 'HOLD_RESERVE';
+          ph.reasonMeta = { soc: ph.socEnd };
+        }
+      } else if (ph.type === 'DISCHARGE') {
+        const minP = fullPriceStats.minPrice;
+        const isExpensive = ph.avgBuyPrice !== null && minP !== null && ph.avgBuyPrice > minP + 0.05;
+        if (isExpensive) {
+          const estSaved = ph.energyKwh * (ph.avgBuyPrice - minP);
+          ph.reasonCode = 'DISCHARGE_AVOID_COST';
+          ph.reasonMeta = {
+            buyPrice: ph.avgBuyPrice,
+            estSaved,
+          };
+        } else {
+          ph.reasonCode = 'DISCHARGE_SELF_USE';
+          ph.reasonMeta = {
+            buyPrice: ph.avgBuyPrice,
+            energyKwh: ph.energyKwh,
+          };
+        }
+      } else if (ph.type === 'EXPORT') {
+        ph.reasonCode = 'EXPORT_PROFIT';
+        ph.reasonMeta = {
+          sellPrice: ph.avgSellPrice,
+          basePrice: fullPriceStats.minPrice,
+        };
+      } else if (ph.type === 'DEFICIT') {
+        ph.reasonCode = 'DEFICIT_GRID';
+        ph.reasonMeta = {
+          deficitKwh: ph.gridImportKwh,
+          buyPrice: ph.avgBuyPrice,
+        };
+      } else {
+        ph.reasonCode = 'IDLE';
+        ph.reasonMeta = {};
+      }
+    }
+
+    // 4. Build slotPhaseMap
+    const slotPhaseMap = new Array(displayPoints.length).fill(null);
+    for (const ph of phases) {
+      for (let i = ph.startIdx; i <= ph.endIdx; i++) {
+        slotPhaseMap[i] = ph;
+      }
+    }
+
+    // 5. Select up to 3 high-signal Callout Pins on the SoC curve
+    const callouts = [];
+    // Pin 1: Exact landing near minSoc right before a cheap zone
+    if (minSocIdx >= 0 && displayPoints[minSocIdx]) {
+      const pMin = displayPoints[minSocIdx];
+      const nextPt = fullPoints[minSocIdx + 1];
+      if (pMin.soc_end <= pMin.min_soc + 3.5 && nextPt && nextPt.priceZone === 'cheap') {
+        callouts.push({
+          type: 'LANDING',
+          label: `${pMin.soc_end.toFixed(0)}%`,
+          accent: '#f43f5e',
+          edgeIdx: minSocIdx + 1,
+          soc: pMin.soc_end,
+          timeStr: this.fmtHHMM(pMin.endTime),
+          phase: slotPhaseMap[minSocIdx],
+        });
+      }
+    }
+    // Pin 2: Charge capped for PV
+    const pvCapPhase = phases.find(ph => ph.reasonCode === 'CHARGE_FOR_PV');
+    if (pvCapPhase) {
+      callouts.push({
+        type: 'PV_CAP',
+        label: 'PV',
+        accent: '#facc15',
+        edgeIdx: pvCapPhase.endIdx + 1,
+        soc: pvCapPhase.socEnd,
+        timeStr: this.fmtHHMM(pvCapPhase.endTime),
+        phase: pvCapPhase,
+      });
+    }
+    // Pin 3: Longest HOLD_FOR_PEAK phase
+    const holdPhases = phases.filter(ph => ph.reasonCode === 'HOLD_FOR_PEAK');
+    if (holdPhases.length > 0) {
+      holdPhases.sort((a, b) => b.slotCount - a.slotCount);
+      const topHold = holdPhases[0];
+      const midEdge = Math.round((topHold.startIdx + topHold.endIdx + 1) / 2);
+      callouts.push({
+        type: 'HOLD_PEAK',
+        label: 'HOLD',
+        accent: '#a855f7',
+        edgeIdx: midEdge,
+        soc: topHold.socEnd,
+        timeStr: topHold.reasonMeta.peakTime,
+        phase: topHold,
+      });
+    }
+
+    return {
+      kpis: {
+        tariffType: priceStats.tariffType,
+        expensiveImportKwh,
+        expensiveWindowStart,
+        expensiveWindowEnd,
+        totalGridImportKwh,
+        minSoc,
+        minSocTime,
+        minSocIdx,
+        totalPvKwh,
+        pvExportKwh,
+      },
+      phases,
+      callouts: callouts.slice(0, 3),
+      slotPhaseMap,
+    };
+  },
+};
+
+const _BaseHTMLElement = (typeof HTMLElement !== 'undefined') ? HTMLElement : class {};
+
+class SmartStorageChartCard extends _BaseHTMLElement {
   _lang() {
     const raw = (this._hass?.locale?.language || this._hass?.language || 'en').toLowerCase();
     return raw.startsWith('pl') ? 'pl' : 'en';
@@ -165,12 +772,46 @@ class SmartStorageChartCard extends HTMLElement {
       this.appendChild(this._card);
       this._lastRenderedLang = this._lang();
       this._initCanvas();
+      this.render(true);
+      return;
     } else if (this._lastRenderedLang !== this._lang()) {
       this._lastRenderedLang = this._lang();
       if (!this.config?.title) this._card.header = t.defaultTitle;
       this._initCanvas();
+      this.render(true);
+      return;
     }
-    this.render();
+    this.render(false);
+  }
+
+  _computeDataSignature() {
+    if (!this._hass) return '';
+    const s = this._hass.states;
+    const keys = [
+      'sensor.p_batt_forecast',
+      'sensor.soc_batt_forecast',
+      'sensor.p_pv_forecast',
+      'sensor.p_load_forecast',
+      'sensor.p_grid_forecast',
+      'sensor.smart_storage_ems_dynamiczny_min_soc',
+      'sensor.smart_storage_ems_dynamic_min_soc',
+      'sensor.smart_storage_ems_status',
+    ];
+    let sig = `${this._zoomToday ? 1 : 0}|${this._viewTab || ''}|`;
+    for (let i = 0; i < keys.length; i++) {
+      const ent = s[keys[i]];
+      if (ent) sig += `${i}:${ent.last_updated || ent.state}|`;
+    }
+    const statusEnt = s['sensor.smart_storage_ems_status'];
+    const socEntityId = statusEnt?.attributes?.sensors?.battery_soc;
+    if (socEntityId && s[socEntityId]) {
+      const roundedSoc = Math.round(parseFloat(s[socEntityId].state) || 0);
+      sig += `soc:${roundedSoc}|`;
+    }
+    if (this._canvas) {
+      sig += `w:${Math.round(this._canvas.getBoundingClientRect().width)}`;
+    }
+    return sig;
   }
 
   setConfig(config) {
@@ -256,6 +897,7 @@ class SmartStorageChartCard extends HTMLElement {
           color: #f1f5f9;
           user-select: none;
           container-type: inline-size;
+          overflow-anchor: none;
         }
         /* Visual 24h Timeline Bar */
         .timeline-section {
@@ -275,22 +917,173 @@ class SmartStorageChartCard extends HTMLElement {
         }
         .timeline-bar {
           display: flex;
-          height: 22px;
+          height: 28px;
           border-radius: 8px;
           overflow: hidden;
           background: #1e293b;
           width: 100%;
           border: 1px solid rgba(148, 163, 184, 0.16);
+          gap: 1px;
         }
-        .timeline-slot {
-          flex: 1;
+        .timeline-phase {
           height: 100%;
-          transition: opacity 0.15s ease;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.68rem;
+          font-weight: 700;
+          color: rgba(255, 255, 255, 0.94);
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+          overflow: hidden;
+          white-space: nowrap;
+          padding: 0 4px;
+          box-sizing: border-box;
+          transition: filter 0.15s ease, box-shadow 0.15s ease;
+          cursor: pointer;
           position: relative;
         }
-        .timeline-slot:hover {
-          filter: brightness(1.2);
-          cursor: pointer;
+        .timeline-phase:hover {
+          filter: brightness(1.18);
+        }
+        .timeline-phase.selected {
+          box-shadow: inset 0 0 0 2px #f8fafc;
+          filter: brightness(1.15);
+        }
+        .phase-reason-drawer {
+          margin-top: 8px;
+          padding: 8px 10px;
+          border-radius: 8px;
+          background: rgba(15, 23, 42, 0.65);
+          border: 1px solid rgba(148, 163, 184, 0.16);
+          font-size: 0.74rem;
+          color: #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .reason-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .reason-title {
+          font-weight: 700;
+          color: #f8fafc;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .reason-badge {
+          font-size: 0.68rem;
+          font-weight: 600;
+          padding: 2px 7px;
+          border-radius: 999px;
+          background: rgba(56, 189, 248, 0.16);
+          color: #7dd3fc;
+          white-space: nowrap;
+        }
+        .reason-badge.good { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+        .reason-badge.warn { background: rgba(244, 63, 94, 0.20); color: #fda4af; }
+        .reason-badge.amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+        /* Battery capacity split bar for CHARGE reasons */
+        .cap-bar {
+          display: flex;
+          height: 14px;
+          border-radius: 6px;
+          overflow: hidden;
+          background: rgba(51, 65, 85, 0.7);
+          border: 1px solid rgba(148, 163, 184, 0.18);
+          width: 100%;
+        }
+        .cap-seg {
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.62rem;
+          font-weight: 700;
+          color: #fff;
+          overflow: hidden;
+          white-space: nowrap;
+        }
+        .cap-legend {
+          display: flex;
+          gap: 10px;
+          flex-wrap: wrap;
+          font-size: 0.66rem;
+          color: #94a3b8;
+        }
+        /* Two-bar price comparison for HOLD_FOR_PEAK */
+        .price-cmp {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .price-cmp-row {
+          display: grid;
+          grid-template-columns: 96px 1fr 78px;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.69rem;
+        }
+        .price-cmp-track {
+          height: 8px;
+          border-radius: 4px;
+          background: rgba(51, 65, 85, 0.75);
+          overflow: hidden;
+        }
+        .price-cmp-fill {
+          height: 100%;
+          border-radius: 4px;
+        }
+        /* Health Pills Row above Chart */
+        .health-pills-row {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+          align-items: center;
+        }
+        .health-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 0.71rem;
+          font-weight: 600;
+          padding: 4px 10px;
+          border-radius: 999px;
+          border: 1px solid rgba(148, 163, 184, 0.2);
+          background: rgba(30, 41, 59, 0.7);
+          color: #e2e8f0;
+          font-variant-numeric: tabular-nums;
+        }
+        .pill-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: currentColor;
+          flex-shrink: 0;
+        }
+        .health-pill.ok {
+          border-color: rgba(34, 197, 94, 0.38);
+          background: rgba(34, 197, 94, 0.12);
+          color: #86efac;
+        }
+        .health-pill.warn {
+          border-color: rgba(244, 63, 94, 0.48);
+          background: rgba(244, 63, 94, 0.16);
+          color: #fda4af;
+        }
+        .health-pill.info {
+          border-color: rgba(56, 189, 248, 0.35);
+          background: rgba(56, 189, 248, 0.11);
+          color: #bae6fd;
+        }
+        .health-pill.solar {
+          border-color: rgba(250, 204, 21, 0.35);
+          background: rgba(250, 204, 21, 0.11);
+          color: #fef08a;
         }
         .timeline-ticks {
           display: flex;
@@ -302,9 +1095,10 @@ class SmartStorageChartCard extends HTMLElement {
         }
         .timeline-legend {
           display: flex;
-          gap: 12px;
+          gap: 6px 12px;
           justify-content: center;
-          font-size: 0.70rem;
+          font-size: 0.69rem;
+          color: #94a3b8;
           margin-top: 6px;
           flex-wrap: wrap;
         }
@@ -404,9 +1198,9 @@ class SmartStorageChartCard extends HTMLElement {
           background: rgba(30, 41, 59, 0.7);
           border: 1px solid rgba(148, 163, 184, 0.2);
           border-radius: 999px;
-          padding: 5px 12px;
-          min-height: 32px;
-          font-size: 0.74rem;
+          padding: 5px 11px;
+          min-height: 30px;
+          font-size: 0.72rem;
           font-weight: 600;
           cursor: pointer;
           color: #cbd5e1;
@@ -491,36 +1285,65 @@ class SmartStorageChartCard extends HTMLElement {
           position: absolute;
           display: none;
           pointer-events: none;
-          background: rgba(28, 28, 30, 0.94);
-          color: #fff;
-          padding: 8px 12px;
-          border-radius: 8px;
-          font-size: 0.72rem;
-          line-height: 1.45;
+          background: rgba(15, 23, 42, 0.94);
+          color: #f1f5f9;
+          padding: 8px 10px;
+          border-radius: 10px;
+          font-size: 0.70rem;
+          line-height: 1.35;
           z-index: 10;
-          box-shadow: 0 4px 14px rgba(0,0,0,0.3);
-          border: 1px solid rgba(255,255,255,0.15);
-          backdrop-filter: blur(4px);
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+          border: 1px solid rgba(148, 163, 184, 0.25);
+          backdrop-filter: blur(6px);
+          box-sizing: border-box;
+          font-variant-numeric: tabular-nums;
+        }
+        .tt-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 10px;
+          font-weight: 700;
+          border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+          padding-bottom: 4px;
+          margin-bottom: 5px;
+          white-space: nowrap;
+        }
+        .tt-soc {
+          color: #38bdf8;
+          font-weight: 700;
+        }
+        .tt-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 3px 10px;
+        }
+        .tt-row {
+          display: flex;
+          justify-content: space-between;
+          gap: 6px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .tt-k {
+          color: #94a3b8;
+        }
+        .tt-v {
+          color: #f8fafc;
+          font-weight: 600;
+        }
+        .tt-reason {
+          margin-top: 5px;
+          padding-top: 4px;
+          border-top: 1px solid rgba(148, 163, 184, 0.16);
+          color: #7dd3fc;
+          font-size: 0.67rem;
+          white-space: normal;
         }
       </style>
 
       <div class="chart-wrapper">
-        <!-- Visual 24h Timeline Bar -->
-        <div class="timeline-section" id="timelineBox">
-          <div class="timeline-header">
-            <span id="timelineTitle">⏱️ ${t.timelineTitle}</span>
-            <span id="timelineNow" style="font-size: 0.72rem; color: #94a3b8;"></span>
-          </div>
-          <div class="timeline-bar" id="timelineBar"></div>
-          <div class="timeline-ticks" id="timelineTicks"></div>
-          <div class="timeline-legend">
-            <span class="timeline-badge"><span class="dot" style="background: #22c55e;"></span> ${t.tlCharge}</span>
-            <span class="timeline-badge"><span class="dot" style="background: #38bdf8;"></span> ${t.tlSelfUse}</span>
-            <span class="timeline-badge"><span class="dot" style="background: #ff9800;"></span> ${t.tlExport}</span>
-            <span class="timeline-badge"><span class="dot" style="background: rgba(128,128,128,0.4);"></span> ${t.tlHold}</span>
-          </div>
-        </div>
-
         <!-- 4 KPI Metrics -->
         <div class="kpi-row">
           <div class="kpi-card">
@@ -550,18 +1373,39 @@ class SmartStorageChartCard extends HTMLElement {
             <button class="tab-btn" data-tab="all">${t.tabAll}</button>
           </div>
           <div class="right-controls">
-            <button class="zoom-btn" id="zoomToggleBtn" title="${t.zoomTitle}">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
+            <button class="zoom-btn" id="zoomToggleBtn" title="Przełącz widok 24h / 48h">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
             <div class="sub-info" id="chartHeaderSubtitle">
               ${t.horizonPrefix}
             </div>
           </div>
         </div>
 
+        <!-- Health Pills (At-a-Glance Plan Verification) -->
+        <div class="health-pills-row" id="healthPillsRow"></div>
+
         <!-- Canvas -->
         <div class="canvas-container" id="canvasBox">
           <canvas id="emsChartCanvas"></canvas>
           <div id="chartCrosshair" style="display: none; position: absolute; width: 1px; background: rgba(226, 232, 240, 0.55); pointer-events: none; z-index: 5;"></div>
           <div class="tooltip-box" id="chartTooltip"></div>
+        </div>
+
+        <!-- Storyboard Timeline directly docked under Chart X-axis -->
+        <div class="timeline-section" id="timelineBox" style="margin-top: -4px;">
+          <div class="timeline-header">
+            <span id="timelineTitle">${t.timelineTitle}</span>
+            <span id="timelineNow" style="font-size: 0.72rem; color: #94a3b8;"></span>
+          </div>
+          <div class="timeline-bar" id="timelineBar"></div>
+          <div class="timeline-ticks" id="timelineTicks"></div>
+          <div class="phase-reason-drawer" id="phaseReasonDrawer" style="display: none;"></div>
+          <div class="timeline-legend">
+            <span class="timeline-badge"><span class="dot" style="background: #22c55e;"></span> ${t.tlCharge}</span>
+            <span class="timeline-badge"><span class="dot" style="background: #38bdf8;"></span> ${t.tlSelfUse}</span>
+            <span class="timeline-badge"><span class="dot" style="background: #ff9800;"></span> ${t.tlExport}</span>
+            <span class="timeline-badge"><span class="dot" style="background: #a855f7;"></span> ${t.phaseHold}</span>
+            <span class="timeline-badge"><span class="dot" style="background: #f43f5e;"></span> ${t.phaseDeficit}</span>
+          </div>
         </div>
 
         <!-- Interactive Legend -->
@@ -606,7 +1450,7 @@ class SmartStorageChartCard extends HTMLElement {
         const tab = e.target.getAttribute('data-tab');
         this._applyTabVisibility(tab);
         syncLegendUI();
-        this.render();
+        this.render(true);
       };
     });
 
@@ -616,7 +1460,7 @@ class SmartStorageChartCard extends HTMLElement {
       zoomBtn.onclick = () => {
         this._zoomToday = !this._zoomToday;
         zoomBtn.textContent = this._zoomToday ? t.zoomToday : t.zoom48;
-        this.render();
+        this.render(true);
       };
     }
 
@@ -627,7 +1471,7 @@ class SmartStorageChartCard extends HTMLElement {
         if (!key) return;
         this._visibleSeries[key] = !this._visibleSeries[key];
         syncLegendUI();
-        this.render();
+        this.render(true);
       };
     });
 
@@ -636,14 +1480,18 @@ class SmartStorageChartCard extends HTMLElement {
       this._tooltip.style.display = 'none';
       if (this._crosshair) this._crosshair.style.display = 'none';
     };
-    this._canvas.onmousemove = (e) => this._handlePointer(e.offsetX, e.offsetY);
-    this._canvas.onmouseleave = hidePointer;
-    this._canvas.ontouchmove = (e) => {
+    const handleTouch = (e) => {
+      if (!e.touches || !e.touches[0]) return;
       const rect = this._canvas.getBoundingClientRect();
       const touch = e.touches[0];
       this._handlePointer(touch.clientX - rect.left, touch.clientY - rect.top);
     };
+    this._canvas.onmousemove = (e) => this._handlePointer(e.offsetX, e.offsetY);
+    this._canvas.onmouseleave = hidePointer;
+    this._canvas.ontouchstart = handleTouch;
+    this._canvas.ontouchmove = handleTouch;
     this._canvas.ontouchend = hidePointer;
+    this._canvas.ontouchcancel = hidePointer;
 
     syncLegendUI();
   }
@@ -659,7 +1507,7 @@ class SmartStorageChartCard extends HTMLElement {
     const statusEntity = this._hass.states['sensor.smart_storage_ems_status'];
 
     const battList = battForecastEntity?.attributes?.forecasts || battForecastEntity?.attributes?.battery_scheduled_power || [];
-    const socList = socForecastEntity?.attributes?.battery_scheduled_soc || socForecastEntity?.attributes?.forecasts || [];
+    const socList = socForecastEntity?.attributes?.forecasts || socForecastEntity?.attributes?.battery_scheduled_soc || [];
     const pvList = pvForecastEntity?.attributes?.forecasts || [];
     const loadList = loadForecastEntity?.attributes?.forecasts || [];
     const gridList = gridForecastEntity?.attributes?.forecasts || [];
@@ -721,11 +1569,11 @@ class SmartStorageChartCard extends HTMLElement {
         }
       }
 
-      const rawBatt = bItem.p_batt_forecast ?? bItem.P_batt ?? bItem.p_batt ?? bItem.battery_power ?? 0;
-      const rawSoc = sItem.soc_batt_forecast ?? sItem.battery_scheduled_soc ?? sItem.SOC_opt ?? sItem.soc_batt ?? sItem.soc ?? 0;
-      const rawPv = pItem.p_pv_forecast ?? pItem.P_PV ?? pItem.p_pv ?? pItem.pv_power ?? 0;
-      const rawLoad = lItem.p_load_forecast ?? lItem.P_Load ?? lItem.p_load ?? lItem.load_power ?? 0;
-      const rawGrid = gItem.p_grid_forecast ?? gItem.P_grid ?? gItem.p_grid ?? gItem.grid_power ?? 0;
+      const rawBatt = typeof bItem === 'number' ? bItem : (bItem.p_batt_forecast ?? bItem.P_batt ?? bItem.p_batt ?? bItem.battery_power ?? 0);
+      const rawSoc = typeof sItem === 'number' ? sItem : (sItem.soc ?? bItem.soc ?? sItem.soc_batt_forecast ?? sItem.battery_scheduled_soc ?? sItem.SOC_opt ?? sItem.soc_batt ?? 0);
+      const rawPv = typeof pItem === 'number' ? pItem : (pItem.p_pv_forecast ?? pItem.P_PV ?? pItem.p_pv ?? pItem.pv_power ?? 0);
+      const rawLoad = typeof lItem === 'number' ? lItem : (lItem.p_load_forecast ?? lItem.P_Load ?? lItem.p_load ?? lItem.load_power ?? 0);
+      const rawGrid = typeof gItem === 'number' ? gItem : (gItem.p_grid_forecast ?? gItem.P_grid ?? gItem.p_grid ?? gItem.grid_power ?? 0);
 
       let socVal = parseFloat(rawSoc) || 0;
       if (socVal > 0 && socVal <= 1.0) {
@@ -749,90 +1597,395 @@ class SmartStorageChartCard extends HTMLElement {
       });
     }
 
-    return { dataPoints, dynamicMinSoc, hasData, tariffMode, currentSellPrice, sellPriceMode };
+    // Read live SoC & optional physics hints for exact slot-0 start & reason accuracy
+    let liveSocPct = null;
+    const socEntityId = statusEntity?.attributes?.sensors?.battery_soc;
+    if (socEntityId && this._hass.states[socEntityId]) {
+      const parsedLive = parseFloat(this._hass.states[socEntityId].state);
+      if (!isNaN(parsedLive) && parsedLive >= 0 && parsedLive <= 100) {
+        liveSocPct = parsedLive;
+      }
+    }
+    const rteAttr = parseFloat(statusEntity?.attributes?.round_trip_efficiency);
+    const rte = (!isNaN(rteAttr) && rteAttr > 0.5 && rteAttr <= 1.0) ? rteAttr : 0.88;
+    const maxChgAttr = parseFloat(statusEntity?.attributes?.max_charge_power_w);
+    const maxChargePowerW = (!isNaN(maxChgAttr) && maxChgAttr > 200) ? maxChgAttr : null;
+
+    const enriched = SmartStoragePlanAnalyzer.enrichPoints(dataPoints, { liveSocPct });
+
+    return {
+      dataPoints: enriched.points,
+      dtHours: enriched.dtHours,
+      dynamicMinSoc,
+      hasData,
+      tariffMode,
+      currentSellPrice,
+      sellPriceMode,
+      rte,
+      maxChargePowerW,
+    };
   }
 
-  _renderTimeline(points) {
+  _phaseColor(type) {
+    switch (type) {
+      case 'CHARGE': return '#22c55e';
+      case 'DISCHARGE': return '#38bdf8';
+      case 'EXPORT': return '#ff9800';
+      case 'HOLD': return '#a855f7';
+      case 'DEFICIT': return '#f43f5e';
+      default: return 'rgba(128, 128, 128, 0.35)';
+    }
+  }
+
+  _phaseLabel(type) {
+    const t = this._t();
+    switch (type) {
+      case 'CHARGE': return t.phaseCharge;
+      case 'DISCHARGE': return t.phaseDischarge;
+      case 'EXPORT': return t.phaseExport;
+      case 'HOLD': return t.phaseHold;
+      case 'DEFICIT': return t.phaseDeficit;
+      default: return t.phaseIdle;
+    }
+  }
+
+  _formatReasonSummary(ph) {
+    const t = this._t();
+    const lang = this._lang();
+    const curr = this._currency();
+    const m = ph.reasonMeta || {};
+    const fmtRel = (dt, fallback) => dt
+      ? SmartStoragePlanAnalyzer.fmtDayTime(dt, new Date(), lang)
+      : (fallback || '--:--');
+    switch (ph.reasonCode) {
+      case 'CHARGE_FOR_PV':
+        return { text: `${t.reasonChargePv} (+${m.pvSpacePct || 0}%)`, tone: 'amber' };
+      case 'CHARGE_EXACT_FIT':
+        return { text: `${t.reasonChargeExact} ${fmtRel(m.untilDate, m.untilTime)}`, tone: 'good' };
+      case 'CHARGE_FOR_PEAK': {
+        const pkLabel = fmtRel(m.peakDate, m.peakTime);
+        const pricePart = (m.peakPrice !== null && m.peakPrice !== undefined)
+          ? `, ${Number(m.peakPrice).toFixed(2)} ${curr}`
+          : '';
+        return { text: `${t.reasonChargeForPeak} ${pkLabel} (${ph.energyKwh.toFixed(1)} kWh${pricePart})`, tone: 'good' };
+      }
+      case 'CHARGE_FROM_PV':
+        return { text: `${t.reasonChargeFromPv} (${ph.energyKwh.toFixed(1)} kWh)`, tone: 'good' };
+      case 'CHARGE_POWER_LIMIT':
+        return { text: t.reasonChargePowerLimit, tone: 'info' };
+      case 'CHARGE_STANDARD':
+        return { text: `${t.reasonChargeStandard} (${ph.energyKwh.toFixed(1)} kWh)`, tone: 'good' };
+      case 'HOLD_FOR_PEAK':
+        return { text: `${t.reasonHoldPeak} (${fmtRel(m.peakDate, m.peakTime)}, ${(m.peakPrice || 0).toFixed(2)} ${curr})`, tone: 'amber' };
+      case 'HOLD_RESERVE':
+        return { text: `${t.reasonHoldReserve} (${ph.socEnd.toFixed(0)}%)`, tone: 'info' };
+      case 'DISCHARGE_AVOID_COST':
+        return {
+          text: m.estSaved !== null && m.estSaved !== undefined
+            ? `${t.reasonDischargeAvoid} (~${m.estSaved.toFixed(2)} ${curr})`
+            : t.reasonDischargeAvoid,
+          tone: 'info',
+        };
+      case 'DISCHARGE_SELF_USE':
+        return {
+          text: m.buyPrice !== null && m.buyPrice !== undefined
+            ? `${t.reasonDischargeSelfUse} (${m.buyPrice.toFixed(2)} ${curr}/kWh)`
+            : t.reasonDischargeSelfUse,
+          tone: 'info',
+        };
+      case 'EXPORT_PROFIT':
+        return { text: t.reasonExportProfit, tone: 'good' };
+      case 'DEFICIT_GRID':
+        return { text: `${t.reasonDeficit} (${(m.deficitKwh || 0).toFixed(1)} kWh)`, tone: 'warn' };
+      default:
+        return { text: t.reasonIdle, tone: 'info' };
+    }
+  }
+
+  _renderHealthPills(kpis, hasData) {
+    const row = this.content.querySelector('#healthPillsRow');
+    if (!row) return;
+    if (!hasData || !kpis) {
+      row.innerHTML = '';
+      return;
+    }
+
+    const t = this._t();
+    const fmt = SmartStoragePlanAnalyzer.fmtHHMM;
+    const pills = [];
+
+    // Pill 1: Expensive peak import check
+    if (kpis.tariffType === 'flat') {
+      pills.push(`<span class="health-pill info"><span class="pill-dot"></span>${escapeHtml(t.pillGridImport)}: ${kpis.totalGridImportKwh.toFixed(1)} kWh</span>`);
+    } else if (kpis.expensiveImportKwh < 0.05) {
+      pills.push(`<span class="health-pill ok"><span class="pill-dot"></span>${escapeHtml(t.pillNoExpensive)}</span>`);
+    } else {
+      const winStr = (kpis.expensiveWindowStart && kpis.expensiveWindowEnd)
+        ? ` (${fmt(kpis.expensiveWindowStart)}–${fmt(kpis.expensiveWindowEnd)})`
+        : '';
+      pills.push(`<span class="health-pill warn"><span class="pill-dot"></span>${kpis.expensiveImportKwh.toFixed(1)} kWh ${escapeHtml(t.pillExpensive)}${escapeHtml(winStr)}</span>`);
+    }
+
+    // Pill 2: Exact minimum SoC & exact landing hour
+    if (kpis.minSocTime) {
+      pills.push(`<span class="health-pill info"><span class="pill-dot"></span>${escapeHtml(t.pillMinSoc)}: ${kpis.minSoc.toFixed(0)}% ${escapeHtml(t.pillAt)} ${escapeHtml(fmt(kpis.minSocTime))}</span>`);
+    }
+
+    // Pill 3: Solar utilization (only when solar forecast >= 0.5 kWh)
+    if (kpis.totalPvKwh >= 0.5) {
+      if (kpis.pvExportKwh < 0.1) {
+        pills.push(`<span class="health-pill solar"><span class="pill-dot"></span>${escapeHtml(t.pillPvAllUsed)}</span>`);
+      } else {
+        pills.push(`<span class="health-pill solar"><span class="pill-dot"></span>${kpis.pvExportKwh.toFixed(1)} kWh ${escapeHtml(t.pillPvExport)}</span>`);
+      }
+    }
+
+    const nextHtml = pills.join('');
+    if (row._lastHtml !== nextHtml) {
+      row._lastHtml = nextHtml;
+      row.innerHTML = nextHtml;
+    }
+  }
+
+  _renderPhaseDrawer(phases) {
+    const drawer = this.content.querySelector('#phaseReasonDrawer');
+    if (!drawer) return;
+    if (!phases || phases.length === 0) {
+      drawer.style.display = 'none';
+      return;
+    }
+
+    const t = this._t();
+    const curr = this._currency();
+    const fmt = SmartStoragePlanAnalyzer.fmtHHMM;
+
+    // Pick explicitly selected phase, hovered phase, or auto-pick the highest-signal decision phase
+    let ph = null;
+    if (this._selectedPhaseIdx !== null && this._selectedPhaseIdx !== undefined && phases[this._selectedPhaseIdx]) {
+      ph = phases[this._selectedPhaseIdx];
+    } else if (this._hoveredPhaseIdx !== null && this._hoveredPhaseIdx !== undefined && phases[this._hoveredPhaseIdx]) {
+      ph = phases[this._hoveredPhaseIdx];
+    } else {
+      const priority = ['DEFICIT_GRID', 'HOLD_FOR_PEAK', 'CHARGE_FOR_PV', 'CHARGE_EXACT_FIT', 'CHARGE_FOR_PEAK', 'EXPORT_PROFIT', 'CHARGE_POWER_LIMIT', 'DISCHARGE_AVOID_COST', 'CHARGE_FROM_PV', 'CHARGE_STANDARD'];
+      for (const code of priority) {
+        const found = phases.find(p => p.reasonCode === code);
+        if (found) {
+          ph = found;
+          break;
+        }
+      }
+      if (!ph) ph = phases[0];
+    }
+
+    const summary = this._formatReasonSummary(ph);
+    const timeRange = `${fmt(ph.startTime)}–${fmt(ph.endTime)}`;
+    const socFlow = `${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%`;
+
+    let visualHtml = '';
+
+    // Visual A: Battery Capacity Split Bar for CHARGE phases stopping below 95%
+    if (ph.type === 'CHARGE' && ph.socEnd < 95 && (ph.reasonCode === 'CHARGE_FOR_PV' || ph.reasonCode === 'CHARGE_EXACT_FIT' || ph.reasonCode === 'CHARGE_FOR_PEAK' || ph.reasonCode === 'CHARGE_POWER_LIMIT')) {
+      const resPct = Math.max(0, Math.min(100, Math.round(ph.minSoc)));
+      const endPct = Math.max(resPct, Math.min(100, Math.round(ph.socEnd)));
+      const chargedPct = Math.max(0, endPct - resPct);
+      const remPct = Math.max(0, 100 - endPct);
+      const remLabel = ph.reasonCode === 'CHARGE_FOR_PV' ? t.drawerPvSpace : t.drawerUnused;
+      const remBg = ph.reasonCode === 'CHARGE_FOR_PV' ? 'rgba(250, 204, 21, 0.55)' : 'rgba(100, 116, 139, 0.35)';
+
+      visualHtml = `
+        <div class="cap-bar">
+          <div class="cap-seg" style="width: ${resPct}%; background: rgba(244, 63, 94, 0.55);">${resPct >= 14 ? `${resPct}%` : ''}</div>
+          <div class="cap-seg" style="width: ${chargedPct}%; background: #22c55e;">${chargedPct >= 14 ? `${endPct}%` : ''}</div>
+          <div class="cap-seg" style="width: ${remPct}%; background: ${remBg};">${remPct >= 16 ? `+${remPct}%` : ''}</div>
+        </div>
+        <div class="cap-legend">
+          <span><span class="dot" style="background: rgba(244,63,94,0.75);"></span> ${escapeHtml(t.drawerReserve)} (${resPct}%)</span>
+          <span><span class="dot" style="background: #22c55e;"></span> ${escapeHtml(t.drawerGridCharge)} (→ ${endPct}%)</span>
+          <span><span class="dot" style="background: ${ph.reasonCode === 'CHARGE_FOR_PV' ? '#facc15' : '#64748b'};"></span> ${escapeHtml(remLabel)} (${remPct}%)</span>
+        </div>
+      `;
+    }
+
+    // Visual B: Two-Bar Price Comparison for HOLD_FOR_PEAK
+    if (ph.reasonCode === 'HOLD_FOR_PEAK' && ph.reasonMeta && ph.reasonMeta.peakPrice > 0) {
+      const nowP = ph.reasonMeta.nowPrice || 0;
+      const peakP = ph.reasonMeta.peakPrice || 1;
+      const deltaP = ph.reasonMeta.deltaPrice || 0;
+      const nowW = Math.max(12, Math.min(100, Math.round((nowP / peakP) * 100)));
+
+      visualHtml = `
+        <div class="price-cmp">
+          <div class="price-cmp-row">
+            <span style="color: #94a3b8;">${escapeHtml(t.drawerNow)} (${escapeHtml(fmt(ph.startTime))})</span>
+            <div class="price-cmp-track"><div class="price-cmp-fill" style="width: ${nowW}%; background: #38bdf8;"></div></div>
+            <span style="text-align: right; font-weight: 600;">${nowP.toFixed(2)} ${escapeHtml(curr)}</span>
+          </div>
+          <div class="price-cmp-row">
+            <span style="color: #fcd34d;">${escapeHtml(t.drawerPeak)} (${escapeHtml(ph.reasonMeta.peakTime || '--:--')})</span>
+            <div class="price-cmp-track"><div class="price-cmp-fill" style="width: 100%; background: #f43f5e;"></div></div>
+            <span style="text-align: right; font-weight: 700; color: #fda4af;">${peakP.toFixed(2)} ${escapeHtml(curr)}</span>
+          </div>
+          <div style="font-size: 0.67rem; color: #86efac; text-align: right;">${escapeHtml(t.drawerSaves)}: +${deltaP.toFixed(2)} ${escapeHtml(curr)}/kWh</div>
+        </div>
+      `;
+    }
+
+    const nextDrawerHtml = `
+      <div class="reason-top">
+        <span class="reason-title"><span class="dot" style="background: ${this._phaseColor(ph.type)}; flex-shrink: 0;"></span>${escapeHtml(timeRange)} · ${escapeHtml(this._phaseLabel(ph.type))} (${escapeHtml(socFlow)})</span>
+        <span class="reason-badge ${summary.tone}">${escapeHtml(summary.text)}</span>
+      </div>
+      ${visualHtml}
+    `;
+    drawer.style.display = 'flex';
+    if (drawer._lastHtml !== nextDrawerHtml) {
+      drawer._lastHtml = nextDrawerHtml;
+      drawer.innerHTML = nextDrawerHtml;
+    }
+  }
+
+  _renderTimeline(points, analysis) {
     const bar = this.content.querySelector('#timelineBar');
     const ticksEl = this.content.querySelector('#timelineTicks');
     const titleEl = this.content.querySelector('#timelineTitle');
     const rangeEl = this.content.querySelector('#timelineNow');
     if (!bar) return;
 
+    const isEn = this._lang() === 'en';
     const t = this._t();
     const horizonH = this._zoomToday ? 24 : 48;
     if (titleEl) {
-      titleEl.textContent = `⏱️ ${t.timelineSchedule} (${horizonH}h)`;
+      titleEl.textContent = isEn
+        ? `Plan Timeline (${horizonH}h)`
+        : `Plan Dnia (${horizonH}h)`;
     }
 
-    if (!points || points.length === 0) {
-      bar.innerHTML = `<div style="width: 100%; text-align: center; font-size: 0.70rem; color: #888; line-height: 22px;">${t.timelineNoData}</div>`;
+    const phases = analysis?.phases || [];
+    if (!points || points.length === 0 || phases.length === 0) {
+      bar.innerHTML = `<div style="width: 100%; text-align: center; font-size: 0.70rem; color: #888; line-height: 28px;">${isEn ? 'No schedule data' : 'Brak danych harmonogramu'}</div>`;
       if (ticksEl) ticksEl.innerHTML = '';
       if (rangeEl) rangeEl.textContent = '';
+      this._renderPhaseDrawer([]);
       return;
     }
 
-    const count = points.length;
+    const fmt = SmartStoragePlanAnalyzer.fmtHHMM;
+    const totalSlots = points.length;
+
     let html = '';
+    phases.forEach((ph, idx) => {
+      const color = this._phaseColor(ph.type);
+      const pctWidth = (ph.slotCount / totalSlots) * 100;
+      const innerLabel = pctWidth >= 11 ? `${ph.socEnd.toFixed(0)}%` : '';
+      const summary = this._formatReasonSummary(ph);
+      const titleAttr = `${fmt(ph.startTime)}–${fmt(ph.endTime)} · ${this._phaseLabel(ph.type)} (${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%) — ${summary.text}`;
+      const selClass = (this._selectedPhaseIdx === idx) ? ' selected' : '';
+      html += `<div class="timeline-phase${selClass}" data-phase-idx="${idx}" style="flex: ${ph.slotCount}; background: ${color};" title="${escapeHtml(titleAttr)}">${escapeHtml(innerLabel)}</div>`;
+    });
 
-    for (let i = 0; i < count; i++) {
-      const p = points[i];
-      let color = 'rgba(128, 128, 128, 0.35)'; // Standby / Hold
-      let title = 'Standby / Hold';
+    if (bar._lastHtml !== html) {
+      bar._lastHtml = html;
+      bar.innerHTML = html;
 
-      if (p.p_batt < -50) {
-        color = '#22c55e'; // Charging
-        title = `${t.tlSlotCharge}: ${Math.round(Math.abs(p.p_batt))}W`;
-      } else if (p.grid < -50 && p.p_batt > 50) {
-        color = '#ff9800'; // Export
-        title = `${t.tlSlotExport}: ${Math.round(Math.abs(p.grid))}W`;
-      } else if (p.p_batt > 50) {
-        color = '#38bdf8'; // Self-use / powering home
-        title = `${t.tlSlotHome}: ${Math.round(p.p_batt)}W`;
-      }
-
-      const hours = p.time.getHours().toString().padStart(2, '0');
-      const mins = p.time.getMinutes().toString().padStart(2, '0');
-      const timeStr = `${hours}:${mins}`;
-
-      html += `<div class="timeline-slot" style="background: ${color};" title="${timeStr} - ${title}"></div>`;
+      // Bind interactive hover & click on Storyboard phases
+      bar.querySelectorAll('.timeline-phase').forEach(el => {
+        const pIdx = parseInt(el.getAttribute('data-phase-idx'), 10);
+        el.onmouseenter = () => {
+          this._hoveredPhaseIdx = pIdx;
+          if (this._selectedPhaseIdx === null || this._selectedPhaseIdx === undefined) {
+            this._highlightedPhase = (this._planAnalysis?.phases || [])[pIdx] || null;
+            this._renderPhaseDrawer(this._planAnalysis?.phases || []);
+            this._drawChart(this._displayPoints, this._lastDynamicMinSoc, true);
+          }
+        };
+        el.onmouseleave = () => {
+          this._hoveredPhaseIdx = null;
+          if (this._selectedPhaseIdx === null || this._selectedPhaseIdx === undefined) {
+            this._highlightedPhase = null;
+            this._drawChart(this._displayPoints, this._lastDynamicMinSoc, true);
+          }
+        };
+        el.onclick = () => {
+          const curPhases = this._planAnalysis?.phases || [];
+          if (this._selectedPhaseIdx === pIdx) {
+            this._selectedPhaseIdx = null;
+            this._highlightedPhase = null;
+          } else {
+            this._selectedPhaseIdx = pIdx;
+            this._highlightedPhase = curPhases[pIdx] || null;
+          }
+          bar.querySelectorAll('.timeline-phase').forEach((n, i) => {
+            n.classList.toggle('selected', this._selectedPhaseIdx === i);
+          });
+          this._renderPhaseDrawer(curPhases);
+          this._drawChart(this._displayPoints, this._lastDynamicMinSoc, true);
+        };
+      });
     }
 
-    bar.innerHTML = html;
-
-    const fmtTime = (dt) => `${dt.getHours().toString().padStart(2, '0')}:${dt.getMinutes().toString().padStart(2, '0')}`;
-    if (rangeEl && count > 0) {
-      rangeEl.textContent = `${fmtTime(points[0].time)} → ${fmtTime(points[count - 1].time)}`;
+    if (rangeEl && totalSlots > 0) {
+      rangeEl.textContent = `${fmt(points[0].time)} → ${fmt(points[totalSlots - 1].endTime)}`;
     }
 
-    if (ticksEl && count > 1) {
+    if (ticksEl && totalSlots > 1) {
       const numTicks = 7;
       let ticksHtml = '';
       for (let k = 0; k < numTicks; k++) {
-        const idx = Math.round((k * (count - 1)) / (numTicks - 1));
         if (k === 0) {
-          ticksHtml += `<span style="color: #22c55e; font-weight: 700;">${t.nowMarker}</span>`;
+          ticksHtml += `<span style="color: #22c55e; font-weight: 700;">${escapeHtml(t.nowMarker)}</span>`;
+        } else if (k === numTicks - 1) {
+          ticksHtml += `<span>${fmt(points[totalSlots - 1].endTime)}</span>`;
         } else {
-          ticksHtml += `<span>${fmtTime(points[idx].time)}</span>`;
+          const idx = Math.round((k * totalSlots) / (numTicks - 1));
+          const safeIdx = Math.min(totalSlots - 1, Math.max(0, idx));
+          ticksHtml += `<span>${fmt(points[safeIdx].time)}</span>`;
         }
       }
-      ticksEl.innerHTML = ticksHtml;
+      if (ticksEl._lastHtml !== ticksHtml) {
+        ticksEl._lastHtml = ticksHtml;
+        ticksEl.innerHTML = ticksHtml;
+      }
     }
+
+    this._renderPhaseDrawer(phases);
   }
 
-  render() {
+  render(force = false) {
     if (!this._canvas || !this._hass) return;
 
-    const { dataPoints, dynamicMinSoc, hasData, tariffMode, currentSellPrice } = this._extractData();
+    const sig = this._computeDataSignature();
+    if (!force && this._lastDataSignature === sig) {
+      return;
+    }
+    this._lastDataSignature = sig;
+
+    const { dataPoints, dtHours, dynamicMinSoc, hasData, tariffMode, currentSellPrice, rte, maxChargePowerW } = this._extractData();
     this._dataPoints = dataPoints;
     this._tariffMode = tariffMode;
+    this._lastDynamicMinSoc = dynamicMinSoc;
 
     let displayPoints = dataPoints;
     if (this._zoomToday && dataPoints.length > 0) {
-      // Rolling 24 hours from now (exactly 48 steps of 30 mins)
-      displayPoints = dataPoints.slice(0, 48);
+      const slotsPer24h = Math.max(1, Math.round(24 / (dtHours || 0.5)));
+      displayPoints = dataPoints.slice(0, slotsPer24h);
     }
     this._displayPoints = displayPoints;
+
+    const analysis = SmartStoragePlanAnalyzer.analyzePlan(dataPoints, displayPoints.length, {
+      rte,
+      maxChargePowerW,
+    });
+    this._planAnalysis = analysis;
+
+    // Keep selected phase highlight in sync across hass updates
+    if (this._selectedPhaseIdx !== null && this._selectedPhaseIdx !== undefined) {
+      if (analysis.phases[this._selectedPhaseIdx]) {
+        this._highlightedPhase = analysis.phases[this._selectedPhaseIdx];
+      } else {
+        this._selectedPhaseIdx = null;
+        this._highlightedPhase = null;
+      }
+    }
 
     const t = this._t();
     const curr = this._currency();
@@ -867,9 +2020,10 @@ class SmartStorageChartCard extends HTMLElement {
       let totalSolarKwh = 0;
 
       displayPoints.forEach(p => {
-        if (p.p_batt < 0) totalChargeKwh += Math.abs(p.p_batt) * 0.5 / 1000.0;
-        if (p.p_batt > 0) totalDischargeKwh += p.p_batt * 0.5 / 1000.0;
-        totalSolarKwh += p.pv * 0.5 / 1000.0;
+        const dt = p.dtHours || 0.5;
+        if (p.p_batt < 0) totalChargeKwh += Math.abs(p.p_batt) * dt / 1000.0;
+        if (p.p_batt > 0) totalDischargeKwh += p.p_batt * dt / 1000.0;
+        totalSolarKwh += p.pv * dt / 1000.0;
       });
 
       if (kpiCharge) kpiCharge.textContent = `${totalChargeKwh.toFixed(1)} kWh`;
@@ -881,8 +2035,11 @@ class SmartStorageChartCard extends HTMLElement {
       if (kpiSolar) kpiSolar.textContent = `-- kWh`;
     }
 
-    // Render Timeline Bar synchronized with chart X-axis (24h / 48h)
-    this._renderTimeline(displayPoints);
+    // Render Health Pills
+    this._renderHealthPills(analysis.kpis, hasData);
+
+    // Render Storyboard Timeline + Reason Drawer synchronized with chart X-axis (24h / 48h)
+    this._renderTimeline(displayPoints, analysis);
 
     // Render Canvas
     this._drawChart(displayPoints, dynamicMinSoc, hasData);
@@ -891,13 +2048,18 @@ class SmartStorageChartCard extends HTMLElement {
   _drawChart(points, dynamicMinSoc, hasData = true) {
     const canvas = this._canvas;
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const dpr = window.devicePixelRatio || 1;
+    const targetW = Math.round(rect.width * dpr);
+    const targetH = Math.round(rect.height * dpr);
 
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
 
     const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const w = rect.width;
     const h = rect.height;
@@ -942,9 +2104,57 @@ class SmartStorageChartCard extends HTMLElement {
     const powerRange = maxPower - minPower;
     const getYPower = (watts) => padTop + plotH - ((watts - minPower) / powerRange) * plotH;
     const getYSoc = (socPct) => padTop + plotH - (socPct / 100.0) * plotH;
-    const getX = (idx) => padLeft + (idx / (points.length - 1)) * plotW;
+    // Edge-based X geometry: N slots span [xEdge(0)..xEdge(N)], slot i spans [xEdge(i)..xEdge(i+1)]
+    const getXEdge = (edgeIdx) => padLeft + (edgeIdx / points.length) * plotW;
+    const getXCenter = (idx) => padLeft + ((idx + 0.5) / points.length) * plotW;
 
     this._plotParams = { padLeft, padRight, padTop, padBottom, plotW, plotH, minPower, maxPower, powerRange };
+
+    // 0. Always-on Cheap Tariff Background Bands (for variable tariffs)
+    const hasCheapBands = points.some(p => p.priceZone === 'cheap');
+    if (hasCheapBands) {
+      let bandStart = -1;
+      for (let i = 0; i <= points.length; i++) {
+        const isCheap = i < points.length && points[i].priceZone === 'cheap';
+        if (isCheap && bandStart === -1) {
+          bandStart = i;
+        } else if (!isCheap && bandStart !== -1) {
+          const xL = getXEdge(bandStart);
+          const xR = getXEdge(i);
+          const bW = xR - xL;
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.085)';
+          ctx.fillRect(xL, padTop, bW, plotH);
+          // Subtle left boundary line so landing at exact cheap-zone start is crystal clear
+          ctx.strokeStyle = 'rgba(34, 197, 94, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(xL, padTop);
+          ctx.lineTo(xL, padTop + plotH);
+          ctx.stroke();
+          if (bW >= 40) {
+            ctx.fillStyle = 'rgba(134, 239, 172, 0.55)';
+            ctx.font = 'bold 9px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(t.zoneCheap, xL + bW / 2, padTop + 11);
+          }
+          bandStart = -1;
+        }
+      }
+    }
+
+    // 0B. Highlighted Storyboard Phase Overlay
+    if (this._highlightedPhase) {
+      const hp = this._highlightedPhase;
+      const xL = getXEdge(Math.max(0, hp.startIdx));
+      const xR = getXEdge(Math.min(points.length, hp.endIdx + 1));
+      ctx.save();
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.09)';
+      ctx.fillRect(xL, padTop, xR - xL, plotH);
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(xL, padTop, xR - xL, plotH);
+      ctx.restore();
+    }
 
     // 1. Draw Grid Lines
     ctx.strokeStyle = 'rgba(128, 128, 128, 0.12)';
@@ -996,18 +2206,16 @@ class SmartStorageChartCard extends HTMLElement {
       const maxPrice = Math.max(1.2, ...allValidPrices);
       const priceCeil = Math.max(maxPrice * 1.15, 0.5);
       const getYPrice = (price) => padTop + plotH - ((price - minPrice) / (priceCeil - minPrice)) * (plotH * 0.42);
-      const stepW = points.length > 1 ? plotW / (points.length - 1) : plotW;
 
-      // Subtle purple background column for peak/higher-cost buy zones
+      // Subtle purple background column for peak/higher-cost buy zones when tariff series is active
       if (vis.tariff && validBuyPrices.length > 0) {
         const minBuy = Math.min(...validBuyPrices);
         const maxBuy = Math.max(...validBuyPrices);
         if (maxBuy > minBuy) {
           points.forEach((p, idx) => {
             if (p.buy_price !== null && p.buy_price > minBuy * 1.10) {
-              const x = getX(idx);
-              const xLeft = Math.max(padLeft, x - stepW / 2);
-              const xRight = Math.min(padLeft + plotW, x + stepW / 2);
+              const xLeft = getXEdge(idx);
+              const xRight = getXEdge(idx + 1);
               const intensity = Math.min(0.12, 0.04 + ((p.buy_price - minBuy) / (maxBuy - minBuy)) * 0.08);
               ctx.fillStyle = `rgba(171, 71, 188, ${intensity.toFixed(3)})`;
               ctx.fillRect(xLeft, padTop, xRight - xLeft, plotH);
@@ -1016,64 +2224,60 @@ class SmartStorageChartCard extends HTMLElement {
         }
       }
 
-      // Stepped tariff buy line
+      // Stepped tariff buy line aligned to slot edges
       if (vis.tariff && validBuyPrices.length > 0) {
         ctx.strokeStyle = 'rgba(171, 71, 188, 0.85)';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         let started = false;
-        let prevY = null;
         points.forEach((p, idx) => {
           if (p.buy_price === null || isNaN(p.buy_price)) return;
-          const x = getX(idx);
+          const xL = getXEdge(idx);
+          const xR = getXEdge(idx + 1);
           const y = getYPrice(p.buy_price);
           if (!started) {
-            ctx.moveTo(x, y);
+            ctx.moveTo(xL, y);
+            ctx.lineTo(xR, y);
             started = true;
           } else {
-            ctx.lineTo(x, prevY);
-            ctx.lineTo(x, y);
+            ctx.lineTo(xL, y);
+            ctx.lineTo(xR, y);
           }
-          prevY = y;
         });
         ctx.stroke();
       }
 
-      // Stepped RCE sell price line
+      // Stepped RCE sell price line aligned to slot edges
       if (vis.rce && validSellPrices.length > 0) {
         ctx.strokeStyle = '#00bcd4';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         let started = false;
-        let prevY = null;
         points.forEach((p, idx) => {
           if (p.sell_price === null || isNaN(p.sell_price)) return;
-          const x = getX(idx);
+          const xL = getXEdge(idx);
+          const xR = getXEdge(idx + 1);
           const y = getYPrice(p.sell_price);
           if (!started) {
-            ctx.moveTo(x, y);
+            ctx.moveTo(xL, y);
+            ctx.lineTo(xR, y);
             started = true;
           } else {
-            ctx.lineTo(x, prevY);
-            ctx.lineTo(x, y);
+            ctx.lineTo(xL, y);
+            ctx.lineTo(xR, y);
           }
-          prevY = y;
         });
         ctx.stroke();
       }
     }
 
-    // 2. Draw Battery Power Areas
+    // 2. Draw Battery Power Areas (aligned to exact slot intervals [xEdge(i), xEdge(i+1)])
     if (vis.charging || vis.self_use || vis.export) {
-      const stepW = points.length > 1 ? plotW / (points.length - 1) : plotW;
-
       points.forEach((p, idx) => {
-        const x = getX(idx);
         const pVal = p.p_batt;
-        const halfStep = stepW / 2;
-        const xLeft = Math.max(padLeft, x - halfStep);
-        const xRight = Math.min(padLeft + plotW, x + halfStep);
-        const wSeg = xRight - xLeft;
+        const xLeft = getXEdge(idx);
+        const xRight = getXEdge(idx + 1);
+        const wSeg = Math.max(1, xRight - xLeft);
 
         if (Math.abs(pVal) > 20) {
           if (pVal < -20 && vis.charging) {
@@ -1094,13 +2298,27 @@ class SmartStorageChartCard extends HTMLElement {
       });
     }
 
+    // 2A. Expensive Peak Grid Import Warning Bars (always visible when expensive_import occurs)
+    points.forEach((p, idx) => {
+      if (p.expensive_import) {
+        const xLeft = getXEdge(idx);
+        const xRight = getXEdge(idx + 1);
+        const wSeg = Math.max(1, xRight - xLeft);
+        const yTop = getYPower(p.grid_import);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.fillRect(xLeft, yTop, wSeg, yZero - yTop);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(xLeft, yTop, wSeg, 2);
+      }
+    });
+
     // 2B. Grid Import Curve
     if (vis.grid_import) {
       ctx.strokeStyle = '#ff5722';
       ctx.lineWidth = 2;
       ctx.beginPath();
       points.forEach((p, idx) => {
-        const x = getX(idx);
+        const x = getXCenter(idx);
         const y = getYPower(p.grid_import);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
@@ -1114,7 +2332,7 @@ class SmartStorageChartCard extends HTMLElement {
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       points.forEach((p, idx) => {
-        const x = getX(idx);
+        const x = getXCenter(idx);
         const y = getYPower(p.pv);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
@@ -1128,7 +2346,7 @@ class SmartStorageChartCard extends HTMLElement {
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       points.forEach((p, idx) => {
-        const x = getX(idx);
+        const x = getXCenter(idx);
         const y = getYPower(p.load);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
@@ -1150,7 +2368,7 @@ class SmartStorageChartCard extends HTMLElement {
       ctx.setLineDash([]);
     }
 
-    // 5. SoC Trajectory Line (Glowing Cyan-Emerald Gradient)
+    // 5. SoC Trajectory Line (N+1 exact edge vertices: start of slot 0 -> end of each slot i)
     if (vis.soc) {
       const socGrad = ctx.createLinearGradient(padLeft, 0, padLeft + plotW, 0);
       socGrad.addColorStop(0, '#22c55e');
@@ -1165,42 +2383,41 @@ class SmartStorageChartCard extends HTMLElement {
       ctx.shadowColor = 'rgba(56, 189, 248, 0.7)';
       ctx.shadowBlur = 10;
       ctx.beginPath();
+      ctx.moveTo(getXEdge(0), getYSoc(points[0].soc_start));
       points.forEach((p, idx) => {
-        const x = getX(idx);
-        const y = getYSoc(p.soc);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        ctx.lineTo(getXEdge(idx + 1), getYSoc(p.soc_end));
       });
       ctx.stroke();
       ctx.restore();
     }
 
-    // 6. Time Labels on X axis
+    // 6. Time Labels on X axis (aligned to exact slot start edges + final end edge)
     ctx.fillStyle = '#94a3b8';
     ctx.font = '10px -apple-system, sans-serif';
     ctx.textAlign = 'center';
 
     const labelInterval = Math.max(4, Math.floor(points.length / 8));
     points.forEach((p, idx) => {
-      if (idx % labelInterval === 0 || idx === points.length - 1) {
-        const x = getX(idx);
-        const hours = p.time.getHours().toString().padStart(2, '0');
-        const mins = p.time.getMinutes().toString().padStart(2, '0');
-        ctx.fillText(`${hours}:${mins}`, x, padTop + plotH + 18);
+      if (idx % labelInterval === 0) {
+        const x = getXEdge(idx);
+        ctx.fillText(SmartStoragePlanAnalyzer.fmtHHMM(p.time), x, padTop + plotH + 18);
       }
     });
+    // Final right-edge time label
+    if (points.length > 0) {
+      ctx.fillText(SmartStoragePlanAnalyzer.fmtHHMM(points[points.length - 1].endTime), getXEdge(points.length), padTop + plotH + 18);
+    }
 
-    // 7. "TERAZ" Current Time Marker Line
-    ctx.strokeStyle = '#00e676';
-    ctx.lineWidth = 2;
+    // 7. Subtle Current Time Marker Line (no overlapping text)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.moveTo(padLeft, padTop);
     ctx.lineTo(padLeft, padTop + plotH);
     ctx.stroke();
-
-    ctx.fillStyle = '#00e676';
-    ctx.font = 'bold 9px sans-serif';
-    ctx.fillText(t.nowMarker, padLeft + 16, padTop + 10);
+    ctx.restore();
   }
 
   _handlePointer(mouseX, mouseY) {
@@ -1209,6 +2426,7 @@ class SmartStorageChartCard extends HTMLElement {
     const { padLeft, plotW, plotH, padTop } = this._plotParams;
     const t = this._t();
     const curr = this._currency();
+    const fmt = SmartStoragePlanAnalyzer.fmtHHMM;
 
     if (mouseX < padLeft || mouseX > padLeft + plotW) {
       this._tooltip.style.display = 'none';
@@ -1217,68 +2435,131 @@ class SmartStorageChartCard extends HTMLElement {
     }
 
     const relX = (mouseX - padLeft) / plotW;
-    const idx = Math.min(pts.length - 1, Math.max(0, Math.round(relX * (pts.length - 1))));
+    const idx = Math.min(pts.length - 1, Math.max(0, Math.floor(relX * pts.length)));
     const point = pts[idx];
     if (!point) return;
 
     if (this._crosshair) {
-      const snapX = padLeft + (idx / Math.max(1, pts.length - 1)) * plotW;
+      const snapX = padLeft + ((idx + 0.5) / pts.length) * plotW;
       this._crosshair.style.left = `${snapX}px`;
       this._crosshair.style.top = `${padTop}px`;
       this._crosshair.style.height = `${plotH}px`;
       this._crosshair.style.display = 'block';
     }
 
-    const timeStr = `${point.time.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'numeric' })} ${point.time.getHours().toString().padStart(2, '0')}:${point.time.getMinutes().toString().padStart(2, '0')}`;
+    const datePart = point.time.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'numeric' });
+    const timeRangeStr = `${datePart} · ${fmt(point.time)}–${fmt(point.endTime)}`;
 
-    let battState = t.ttStandby;
-    if (point.p_batt < -20) battState = `${t.ttCharging}: ${Math.abs(Math.round(point.p_batt))} W`;
-    else if (point.p_batt > 20) battState = `${t.ttSelfUse}: ${Math.round(point.p_batt)} W`;
-
-    let gridState = t.ttNoGrid;
-    if (point.grid > 20) {
-      gridState = `${t.ttImport}: ${Math.round(point.grid)} W`;
-    } else if (point.grid < -20) {
-      gridState = `${t.ttExport}: ${Math.round(Math.abs(point.grid))} W`;
+    let battVal = '0 W';
+    let battColor = '#94a3b8';
+    if (point.p_batt < -20) {
+      battVal = `+${Math.abs(Math.round(point.p_batt))} W`;
+      battColor = '#86efac';
+    } else if (point.p_batt > 20) {
+      battVal = `-${Math.round(point.p_batt)} W`;
+      battColor = '#7dd3fc';
     }
 
-    const tariffLine = (point.buy_price !== null && !isNaN(point.buy_price))
-      ? `<div>💰 <b>${escapeHtml(t.ttBuy)} (${escapeHtml(this._tariffMode || 'EMS')}):</b> ${point.buy_price.toFixed(2)} ${escapeHtml(curr)}/kWh</div>`
+    let gridValHtml = '0 W';
+    let gridColor = '#94a3b8';
+    if (point.grid > 20) {
+      const peakTag = point.expensive_import ? ` <span style="color:#fda4af;">(${escapeHtml(t.zonePeak)})</span>` : '';
+      gridValHtml = `+${Math.round(point.grid)} W${peakTag}`;
+      gridColor = point.expensive_import ? '#fda4af' : '#fdba74';
+    } else if (point.grid < -20) {
+      gridValHtml = `-${Math.round(Math.abs(point.grid))} W`;
+      gridColor = '#fcd34d';
+    }
+
+    const zoneColorMap = { cheap: '#86efac', mid: '#cbd5e1', peak: '#fda4af', flat: '#cbd5e1' };
+    const zoneTextMap = { cheap: t.zoneCheap, mid: t.zoneMid, peak: t.zonePeak, flat: '' };
+    const zText = zoneTextMap[point.priceZone] || '';
+    const zColor = zoneColorMap[point.priceZone] || '#cbd5e1';
+
+    const tariffCell = (point.buy_price !== null && !isNaN(point.buy_price))
+      ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttBuy)}</span><span class="tt-v" style="color:${zColor};">${point.buy_price.toFixed(2)} ${escapeHtml(curr)}${zText ? ` · ${escapeHtml(zText)}` : ''}</span></div>`
       : '';
 
-    const rceLine = (point.sell_price !== null && !isNaN(point.sell_price))
-      ? `<div>📈 <b>${escapeHtml(t.ttSell)}:</b> ${point.sell_price.toFixed(3)} ${escapeHtml(curr)}/kWh</div>`
+    const rceCell = (point.sell_price !== null && !isNaN(point.sell_price))
+      ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttSell)}</span><span class="tt-v">${point.sell_price.toFixed(3)} ${escapeHtml(curr)}</span></div>`
       : '';
+
+    const phase = this._planAnalysis?.slotPhaseMap?.[idx] || null;
+    let reasonLine = '';
+    if (phase && phase.reasonCode && phase.reasonCode !== 'IDLE') {
+      const summary = this._formatReasonSummary(phase);
+      reasonLine = `<div class="tt-reason">${escapeHtml(summary.text)}</div>`;
+    }
+
+    const socText = `${point.soc_start.toFixed(0)}% → ${point.soc_end.toFixed(0)}%`;
 
     this._tooltip.innerHTML = `
-      <div style="font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 4px; margin-bottom: 4px;">
-        🕒 ${escapeHtml(timeStr)}
+      <div class="tt-head">
+        <span>${escapeHtml(timeRangeStr)}</span>
+        <span class="tt-soc">SoC ${escapeHtml(socText)}</span>
       </div>
-      <div>🔋 <b>${escapeHtml(t.ttBattPlan)}:</b> ${escapeHtml(battState)}</div>
-      <div>🔌 <b>${escapeHtml(t.ttGrid)}:</b> ${escapeHtml(gridState)}</div>
-      <div>📊 <b>${escapeHtml(t.ttSoc)}:</b> ${point.soc.toFixed(1)}% (${escapeHtml(t.ttReserve)}: ${point.min_soc}%)</div>
-      <div>☀️ <b>${escapeHtml(t.ttPv)}:</b> ${Math.round(point.pv)} W</div>
-      <div>🏠 <b>${escapeHtml(t.ttLoad)}:</b> ${Math.round(point.load)} W</div>
-      ${tariffLine}
-      ${rceLine}
+      <div class="tt-grid">
+        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttBattPlan)}</span><span class="tt-v" style="color:${battColor};">${escapeHtml(battVal)}</span></div>
+        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttGrid)}</span><span class="tt-v" style="color:${gridColor};">${gridValHtml}</span></div>
+        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttPv)}</span><span class="tt-v">${Math.round(point.pv)} W</span></div>
+        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttLoad)}</span><span class="tt-v">${Math.round(point.load)} W</span></div>
+        ${tariffCell}
+        ${rceCell}
+      </div>
+      ${reasonLine}
     `;
 
     this._tooltip.style.display = 'block';
-    const tooltipWidth = this._tooltip.offsetWidth || 180;
-    let posX = mouseX + 15;
-    if (posX + tooltipWidth > this._canvasBox.offsetWidth - 10) {
-      posX = mouseX - tooltipWidth - 15;
+    const boxW = this._canvasBox.offsetWidth || 320;
+    const boxH = this._canvasBox.offsetHeight || 320;
+
+    if (boxW < 480) {
+      // Mobile / narrow: dock as full-width HUD inside canvas box (zero edge clipping, zero layout shift)
+      this._tooltip.style.left = '8px';
+      this._tooltip.style.right = '8px';
+      this._tooltip.style.width = 'auto';
+      this._tooltip.style.maxWidth = 'none';
+      const tipH = this._tooltip.offsetHeight || 96;
+      const topPos = mouseY > boxH * 0.48 ? 8 : Math.max(8, boxH - tipH - 26);
+      this._tooltip.style.top = `${Math.max(6, Math.min(boxH - tipH - 6, topPos))}px`;
+    } else {
+      // Desktop: compact floating tooltip strictly clamped inside canvas box
+      this._tooltip.style.right = 'auto';
+      this._tooltip.style.width = 'auto';
+      this._tooltip.style.maxWidth = '290px';
+      const tipW = this._tooltip.offsetWidth || 240;
+      const tipH = this._tooltip.offsetHeight || 96;
+      let posX = mouseX + 14;
+      if (posX + tipW > boxW - 8) {
+        posX = mouseX - tipW - 14;
+      }
+      posX = Math.max(8, Math.min(boxW - tipW - 8, posX));
+      const posY = Math.max(8, Math.min(boxH - tipH - 8, mouseY - 24));
+      this._tooltip.style.left = `${posX}px`;
+      this._tooltip.style.top = `${posY}px`;
     }
-    this._tooltip.style.left = `${posX}px`;
-    this._tooltip.style.top = `${Math.min(padTop + plotH - 60, Math.max(10, mouseY - 40))}px`;
   }
 }
 
-customElements.define('smart-storage-chart-card', SmartStorageChartCard);
+if (typeof customElements !== 'undefined') {
+  if (!customElements.get('smart-storage-chart-card')) {
+    customElements.define('smart-storage-chart-card', SmartStorageChartCard);
+  }
+  if (!customElements.get('smart-storage-chart-card-next')) {
+    class SmartStorageChartCardNext extends SmartStorageChartCard {}
+    customElements.define('smart-storage-chart-card-next', SmartStorageChartCardNext);
+  }
+}
 
-window.customCards = window.customCards || [];
-window.customCards.push({
-  type: 'smart-storage-chart-card',
-  name: 'Smart Storage EMS: 48h MPC Chart',
-  description: 'Clean high-performance chart with a 24h visual timeline and dedicated views for battery, solar, and prices.'
-});
+if (typeof window !== 'undefined') {
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: 'smart-storage-chart-card',
+    name: 'Smart Storage EMS: 48h MPC Chart',
+    description: 'Clean high-performance chart with a 24h visual timeline and dedicated views for battery, solar, and prices.'
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { SmartStoragePlanAnalyzer, CHART_I18N };
+}

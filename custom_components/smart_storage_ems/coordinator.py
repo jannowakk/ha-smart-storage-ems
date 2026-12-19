@@ -1617,12 +1617,18 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         min_buy_time = (start_dt + timedelta(minutes=30 * min_buy_idx)).strftime("%H:%M")
         max_buy_dt = start_dt + timedelta(minutes=30 * max_buy_idx)
         max_buy_time = max_buy_dt.strftime("%H:%M")
-        if max_buy_idx >= 48:
+        day_diff = (max_buy_dt.date() - start_dt.date()).days
+        _days_pl = ("pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "nd.")
+        _days_en = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        if day_diff <= 0:
+            max_buy_time_pl = max_buy_time
+            max_buy_time_en = max_buy_time
+        elif day_diff == 1:
             max_buy_time_pl = f"jutro {max_buy_time}"
             max_buy_time_en = f"tomorrow {max_buy_time}"
         else:
-            max_buy_time_pl = max_buy_time
-            max_buy_time_en = max_buy_time
+            max_buy_time_pl = f"{_days_pl[max_buy_dt.weekday()]} {max_buy_time}"
+            max_buy_time_en = f"{_days_en[max_buy_dt.weekday()]} {max_buy_time}"
 
         ch_eff = 0.90
         dis_eff = 0.90
@@ -1723,14 +1729,18 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         elif "Ładowanie z PV" in action:
             sell_str = f"{sell_now:.2f}" if sell_now is not None else "--"
-            summary_pl = (
-                f"Magazynuję darmowe PV na szczyt {max_buy_time} ({max_buy_val:.2f} zł) "
-                f"zamiast eksportu po {sell_str} zł"
-            )
-            summary_en = (
-                f"Storing free PV for {max_buy_time} peak ({max_buy_val:.2f}) "
-                f"instead of exporting at {sell_str}"
-            )
+            if is_flat_window:
+                summary_pl = f"Magazynuję darmowe PV (płaska taryfa {buy_now:.2f} zł) zamiast eksportu po {sell_str} zł"
+                summary_en = f"Storing free PV (flat tariff {buy_now:.2f}) instead of exporting at {sell_str}"
+            else:
+                summary_pl = (
+                    f"Magazynuję darmowe PV na szczyt {max_buy_time_pl} ({max_buy_val:.2f} zł) "
+                    f"zamiast eksportu po {sell_str} zł"
+                )
+                summary_en = (
+                    f"Storing free PV for {max_buy_time_en} peak ({max_buy_val:.2f}) "
+                    f"instead of exporting at {sell_str}"
+                )
         else:
             summary_pl = f"Dom z baterii/PV – unikasz zakupu z sieci po {buy_now:.2f} zł/kWh"
             summary_en = f"House on battery/PV – avoiding grid import at {buy_now:.2f}/kWh"
@@ -1742,6 +1752,9 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "min_buy_time": min_buy_time,
             "max_buy_24h": round(float(max_buy_val), 2),
             "max_buy_time": max_buy_time,
+            "max_buy_time_pl": max_buy_time_pl,
+            "max_buy_time_en": max_buy_time_en,
+            "is_flat_window": is_flat_window,
             "rt_efficiency_pct": rt_pct,
             "degradation_cost": deg,
             "cycle_peak_value": cycle_peak_value,
@@ -1989,7 +2002,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.7.3-beta.2",
+            "version": "1.8.0",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

@@ -9,6 +9,8 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_BASE_MIN_SOC,
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_BATTERY_POWER,
+    DEFAULT_INVERT_BATTERY_POWER,
     CONF_INVERT_GRID_IMPORT,
     DEFAULT_INVERT_GRID_IMPORT,
     CONF_INVERT_OFFGRID_SENSOR,
@@ -447,6 +449,10 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_SENSOR_BATTERY_POWER): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
+                vol.Optional(
+                    CONF_INVERT_BATTERY_POWER,
+                    default=DEFAULT_INVERT_BATTERY_POWER,
+                ): selector.BooleanSelector(),
                 vol.Required(CONF_SENSOR_PV_POWER): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
@@ -681,6 +687,7 @@ INVERTER_STEP_FIELDS = [
     CONF_INVERTER_TYPE,
     CONF_SENSOR_SOC,
     CONF_SENSOR_BATTERY_POWER,
+    CONF_INVERT_BATTERY_POWER,
     CONF_SENSOR_PV_POWER,
     CONF_SENSOR_LOAD_POWER,
     CONF_SENSOR_GRID_IMPORT,
@@ -864,6 +871,10 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                     CONF_SENSOR_BATTERY_POWER,
                     description={"suggested_value": data.get(CONF_SENSOR_BATTERY_POWER) or None},
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+                vol.Optional(
+                    CONF_INVERT_BATTERY_POWER,
+                    default=data.get(CONF_INVERT_BATTERY_POWER, DEFAULT_INVERT_BATTERY_POWER),
+                ): selector.BooleanSelector(),
                 vol.Required(
                     CONF_SENSOR_PV_POWER,
                     default=data.get(CONF_SENSOR_PV_POWER),

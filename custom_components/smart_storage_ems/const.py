@@ -1,7 +1,7 @@
 """Constants for Smart Storage EMS."""
 
 DOMAIN = "smart_storage_ems"
-VERSION = "1.7.2"
+VERSION = "1.8.0"
 
 # Configuration Keys - EMHASS
 CONF_EMHASS_URL = "emhass_url"
@@ -45,6 +45,8 @@ RECOMMENDED_ACTIONS = [
 
 CONF_SENSOR_SOC = "sensor_soc"
 CONF_SENSOR_BATTERY_POWER = "sensor_battery_power"
+CONF_INVERT_BATTERY_POWER = "invert_battery_power"
+DEFAULT_INVERT_BATTERY_POWER = False
 CONF_SENSOR_PV_POWER = "sensor_pv_power"
 CONF_SENSOR_LOAD_POWER = "sensor_load_power"
 CONF_SENSOR_GRID_IMPORT = "sensor_grid_import"
