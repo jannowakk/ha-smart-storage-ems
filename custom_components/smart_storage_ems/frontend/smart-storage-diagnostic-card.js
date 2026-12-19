@@ -346,8 +346,19 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       'sensor.smart_storage_ems_dynamiczny_min_soc',
       'sensor.smart_storage_ems_dynamic_min_soc',
     ]);
+    const writesCandidates = [
+      this.config?.writes_sensor,
+      'sensor.smart_storage_ems_licznik_zapisow_falownika',
+      'sensor.smart_storage_ems_inverter_write_counter',
+      'sensor.smart_storage_ems_inverter_writes',
+      'sensor.smart_storage_ems_licznik_zapisow_falownika_2',
+      'sensor.smart_storage_ems_inverter_write_counter_2',
+    ].filter(Boolean);
     const writesSensor =
-      this._hass.states['sensor.smart_storage_ems_licznik_zapisow_falownika'];
+      writesCandidates
+        .map((id) => this._hass.states[id])
+        .find((st) => st && st.state !== 'unavailable' && st.state !== 'unknown') ||
+      writesCandidates.map((id) => this._hass.states[id]).find(Boolean);
 
     const renderKey = [
       lang,
