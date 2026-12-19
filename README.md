@@ -239,7 +239,7 @@ Once configured, the integration creates the following entities:
 
 ## 📊 Built-In Lovelace Dashboard Cards
 
-The integration automatically registers **three self-contained frontend cards** (100% vanilla Web Components—zero external HACS frontend dependencies required). All cards are **fully bilingual (English & Polish)** and automatically follow your Home Assistant interface language:
+The integration automatically registers **four self-contained frontend cards** (100% vanilla Web Components—zero external frontend dependencies required). All cards are **fully bilingual (English & Polish)** and automatically follow your Home Assistant interface language:
 
 ### 1. Control Card & Interactive 48h MPC Chart
 
@@ -262,6 +262,17 @@ The integration automatically registers **three self-contained frontend cards** 
   * **Decisions & Logs:** Recent EMS decision log with engineering reasons, alongside an in-memory RAM log terminal (`INFO`, `WARNING`, `ERROR`)—zero SQLite bloat.
   * **1-Click JSON Export:** *JSON Report* button generates and downloads a sanitized diagnostic bundle directly in the browser.
 
+### 3. Energy Balance & Cost Card (New in v1.8.0!)
+
+<p align="center">
+  <img src="docs/images/smart-storage-ledger-card.jpg" width="420" alt="Smart Storage EMS Energy Balance Card" />
+</p>
+
+* **Energy Balance Card (`custom:smart-storage-ledger-card`):** Real-world financial ledger built from metered power flows with **1h hourly netting**:
+  * **Daily & Monthly Net Cost:** Actual grid import cost minus export revenue (excluding fixed grid fees), persisted across Home Assistant restarts.
+  * **Tariff Efficiency:** Weighted average purchase price per kWh compared against the flat tariff average, plus the percentage share of grid imports occurring in cheap off-peak zones.
+  * **Battery Utilization & Data Quality:** Equivalent full battery cycles (EFC) for the month and data completeness indicator.
+
 Example dashboard YAML configuration:
 
 ```yaml
@@ -272,6 +283,7 @@ cards:
   - type: custom:smart-storage-chart-card
     title: "Smart Storage EMS: 48h MPC Optimization Plan"
     horizon_hours: 48
+  - type: custom:smart-storage-ledger-card
   - type: custom:smart-storage-diagnostic-card
     title: "Smart Storage EMS: Autodiagnostics"
 ```

@@ -245,7 +245,7 @@ Po dodaniu integracji otrzymujesz gotowe encje do sterowania i dashboardów Love
 
 ## 📊 Wbudowane Karty Dashboardu Lovelace
 
-Integracja automatycznie rejestruje trzy dedykowane karty frontendowe (w 100% czyste Web Components, bez zewnętrznych zależności i bez potrzeby instalacji dodatków z HACS). Wszystkie karty są **w pełni dwujęzyczne (PL / EN)** i automatycznie dopasowują język etykiet do ustawień interfejsu Home Assistant:
+Integracja automatycznie rejestruje **cztery dedykowane karty frontendowe** (w 100% czyste Web Components, bez zewnętrznych zależności). Wszystkie karty są **w pełni dwujęzyczne (PL / EN)** i automatycznie dopasowują język etykiet do ustawień interfejsu Home Assistant:
 
 ### 1. Karta Sterująca oraz Interaktywny Wykres 48h MPC
 
@@ -268,6 +268,17 @@ Integracja automatycznie rejestruje trzy dedykowane karty frontendowe (w 100% cz
   * **Decyzje i Logi:** Dziennik ostatnich decyzji silnika EMS oraz terminal z buforem logów w pamięci RAM (`INFO`, `WARNING`, `ERROR`).
   * **Pobieranie raportu:** Przycisk *Raport JSON* umożliwiający pobranie zanonimizowanego pliku diagnostycznego jednym kliknięciem bezpośrednio w przeglądarce.
 
+### 3. Karta Kosztów i Bilansu Energii (Nowość w v1.8.0!)
+
+<p align="center">
+  <img src="docs/images/smart-storage-ledger-card-pl.jpg" width="420" alt="Karta Bilans Energii Smart Storage EMS" />
+</p>
+
+* **Karta Bilansu Energii (`custom:smart-storage-ledger-card`)** – rzeczywisty bilans finansowy oparty na przepływach z licznika z **godzinowym bilansowaniem netto (1h netting)**:
+  * **Koszt netto (dzień i miesiąc):** Faktyczny koszt zakupu z sieci pomniejszony o przychód/depozyt z eksportu (bez opłat stałych OSD), z trwałym zapisem stanu przez restarty Home Assistant.
+  * **Efektywność taryfowa:** Średnia ważona cena zakupu kWh w porównaniu ze średnią ceną taryfy oraz udział poboru w tanich godzinach (%).
+  * **Praca magazynu i jakość danych:** Liczba ekwiwalentnych pełnych cykli baterii (EFC) w miesiącu oraz wskaźnik kompletności danych.
+
 Przykładowa konfiguracja YAML w dashboardzie:
 
 ```yaml
@@ -278,6 +289,7 @@ cards:
   - type: custom:smart-storage-chart-card
     title: "Smart Storage EMS: Plan Optymalizacji MPC (48h)"
     horizon_hours: 48
+  - type: custom:smart-storage-ledger-card
   - type: custom:smart-storage-diagnostic-card
     title: "Smart Storage EMS: Autodiagnostyka"
 ```
