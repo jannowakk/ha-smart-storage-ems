@@ -254,7 +254,7 @@ Integracja automatycznie rejestruje **cztery dedykowane karty frontendowe** (w 1
 | ![Karta sterująca Smart Storage EMS](docs/images/smart-storage-card-pl.png) | ![Plan Optymalizacji 48h MPC](docs/images/smart-storage-chart-card-pl.png) |
 
 * **Karta sterująca (`custom:smart-storage-card`)** – podgląd SoC z markerem dynamicznej rezerwy, parametry mocy w czasie rzeczywistym, **pasek Ekonomii Decyzji** (bieżąca cena zakupu i RCE, najbliższa dolina i szczyt oraz uzasadnienie bieżącej decyzji), wskaźnik Strażnika Importu oraz szybkie przyciski zmiany trybu pracy.
-* **Interaktywny wykres 48h MPC (`custom:smart-storage-chart-card`)** – dwuosiowy wykres Canvas z paskiem harmonogramu 24h, planem ładowania/rozładowania baterii, krzywą SoC, prognozą PV, zużyciem domu, strefami taryfowymi oraz kaflami podsumowań KPI (z w pełni interaktywną legendą).
+* **Interaktywny wykres 48h MPC (`custom:smart-storage-chart-card`)** – dwuosiowy wykres Canvas z paskiem faz **Plan Dnia (48h)** i jasnymi wyjaśnieniami każdej fazy, pigułkami kondycji planu (drogi zakup, min SoC, wykorzystanie PV), planem ładowania/rozładowania baterii, krzywą SoC, prognozą PV, zużyciem domu, strefami taryfowymi oraz kaflami podsumowań KPI (z w pełni interaktywną legendą).
 
 ### 2. Karta Autodiagnostyki Systemu (Nowość w v1.3.0!)
 

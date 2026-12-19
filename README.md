@@ -248,7 +248,7 @@ The integration automatically registers **four self-contained frontend cards** (
 | ![Smart Storage EMS Control Card](docs/images/smart-storage-card.png) | ![48h MPC Optimization Chart](docs/images/smart-storage-chart-card.png) |
 
 * **Control Card (`custom:smart-storage-card`):** Live SoC bar with dynamic reserve marker, real-time power flows, **Decision Economics bar** (live buy/RCE prices, upcoming valley & peak + plain-language reason for the current action), Zero Import Guard status, and quick mode controls.
-* **48h MPC Chart (`custom:smart-storage-chart-card`):** Dual-axis HTML5 Canvas chart plotting planned battery charge/discharge power, projected SoC curve, PV forecast, house load, tariff zones, 24h timeline bar, and KPI summary tiles with interactive legend toggles.
+* **48h MPC Chart (`custom:smart-storage-chart-card`):** Dual-axis HTML5 Canvas chart plotting planned battery charge/discharge power, projected SoC curve, PV forecast, house load, tariff zones, **Plan Timeline (Daily Plan)** with plain-language phase explanations, plan health summary pills (peak import, min SoC, PV utilization), and KPI summary tiles with interactive legend toggles.
 
 ### 2. Autodiagnostics Card (New in v1.3.0!)
 
