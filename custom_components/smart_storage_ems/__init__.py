@@ -40,6 +40,7 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
         ("smart-storage-card.js", "/smart_storage_ems/smart-storage-card.js"),
         ("smart-storage-chart-card.js", "/smart_storage_ems/smart-storage-chart-card.js"),
         ("smart-storage-diagnostic-card.js", "/smart_storage_ems/smart-storage-diagnostic-card.js"),
+        ("smart-storage-ledger-card.js", "/smart_storage_ems/smart-storage-ledger-card.js"),
     ]
 
     for filename, url_path in cards:
@@ -127,7 +128,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await _async_register_frontend(hass)
 
-    coordinator = SmartStorageCoordinator(hass, {**entry.data, **entry.options})
+    coordinator = SmartStorageCoordinator(
+        hass, {**entry.data, **entry.options}, entry_id=entry.entry_id
+    )
     await coordinator.async_setup()
 
     # Initial data load & schedule periodic 30-min refresh
@@ -157,4 +160,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for unsub in coordinator._unsubscribe_listeners:
             unsub()
         await coordinator.async_cancel_tasks()
+        await coordinator.async_shutdown()
     return unload_ok

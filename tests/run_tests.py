@@ -117,6 +117,7 @@ sys.modules["homeassistant.helpers.update_coordinator"].DataUpdateCoordinator = 
 sys.modules["homeassistant.helpers.update_coordinator"].CoordinatorEntity = FakeCoordinatorEntity
 sys.modules["homeassistant.components.sensor"].SensorEntity = FakeSensorEntity
 sys.modules["homeassistant.helpers.entity_platform"] = ha_mock
+sys.modules["homeassistant.helpers.storage"] = ha_mock
 sys.modules["homeassistant.util"] = ha_mock
 sys.modules["homeassistant.util.dt"] = dt_mock
 sys.modules["aiohttp"] = MagicMock()
@@ -502,6 +503,22 @@ if __name__ == "__main__":
     test_observer_mode_import_guard_makes_no_inverter_writes()
     test_inverter_hardware_gate_blocks_all_driver_writes_in_observer_mode()
     print("✓ TestObserverOffgridNoWrites (observer mode: zero inverter writes on off-grid) passed")
+
+    from tests.test_energy_ledger import (
+        test_hourly_netting_cancels_intrahour_import_and_export,
+        test_raw_mode_without_hourly_netting_keeps_import_and_export_separate,
+        test_restart_persistence_preserves_exact_snapshot_without_jump,
+        test_weighted_buy_price_cheap_share_and_cycles_across_hours,
+        test_offgrid_and_waiting_prices_excluded_from_accounting,
+        test_day_and_month_rollover_resets_counters,
+    )
+    test_hourly_netting_cancels_intrahour_import_and_export()
+    test_raw_mode_without_hourly_netting_keeps_import_and_export_separate()
+    test_restart_persistence_preserves_exact_snapshot_without_jump()
+    test_weighted_buy_price_cheap_share_and_cycles_across_hours()
+    test_offgrid_and_waiting_prices_excluded_from_accounting()
+    test_day_and_month_rollover_resets_counters()
+    print("✓ TestEnergyLedger (hourly netting, restart persistence, weighted price, cheap share, cycles & rollover) passed")
 
 
     print("\nAll unit tests passed successfully!")

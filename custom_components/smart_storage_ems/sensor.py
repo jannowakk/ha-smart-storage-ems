@@ -47,6 +47,16 @@ async def async_setup_entry(
         SmartStorageDiagnosticSensor(coordinator, entry),
         SmartStorageLoadObserverP85Sensor(coordinator, entry),
         SmartStorageScheduleArchetypeSensor(coordinator, entry),
+        SmartStorageEnergyNetCostTodaySensor(coordinator, entry),
+        SmartStorageEnergyNetCostMonthSensor(coordinator, entry),
+        SmartStorageEnergyImportCostMonthSensor(coordinator, entry),
+        SmartStorageEnergyExportRevenueMonthSensor(coordinator, entry),
+        SmartStorageEnergyAvgBuyPriceMonthSensor(coordinator, entry),
+        SmartStorageEnergyCheapImportShareMonthSensor(coordinator, entry),
+        SmartStorageEnergyBatteryCyclesMonthSensor(coordinator, entry),
+        SmartStorageEnergyCoverageSensor(coordinator, entry),
+        SmartStorageEnergyModeSensor(coordinator, entry),
+        SmartStorageEnergyQualitySensor(coordinator, entry),
     ]
 
     config = {**entry.data, **entry.options}
@@ -512,3 +522,230 @@ class SmartStorageScheduleArchetypeSensor(CoordinatorEntity[SmartStorageCoordina
             "is_home_occupied_today": getattr(res_today, "is_home_occupied", False) if res_today else False,
             "is_home_occupied_tomorrow": getattr(res_tomorrow, "is_home_occupied", False) if res_tomorrow else False,
         }
+
+
+class _EnergyLedgerBaseSensor(CoordinatorEntity[SmartStorageCoordinator], SensorEntity):
+    """Base helper for factual Energy Ledger entities."""
+
+    _ledger_key: str = ""
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator)
+        self._attr_device_info = build_device_info(entry)
+        self._attr_has_entity_name = True
+
+    def _value(self) -> Any:
+        snap = self.coordinator.get_energy_snapshot()
+        return snap.get(self._ledger_key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        snap = self.coordinator.get_energy_snapshot()
+        return {
+            "hourly_netting": snap.get("hourly_netting"),
+            "coverage_ratio": snap.get("coverage_ratio"),
+            "low_confidence": snap.get("low_confidence"),
+            "valid_intervals": snap.get("valid_intervals"),
+            "missing_intervals": snap.get("missing_intervals"),
+            "quality_status": snap.get("quality_status"),
+            "started_at": snap.get("started_at"),
+            "month_started_at": snap.get("month_started_at"),
+        }
+
+
+class SmartStorageEnergyNetCostTodaySensor(_EnergyLedgerBaseSensor):
+    """Factual net energy cost today (hourly-netted import minus export)."""
+
+    _ledger_key = "net_cost_today"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_net_cost_today"
+        self._attr_translation_key = "energy_ledger_net_cost_today"
+        self._attr_native_unit_of_measurement = str(getattr(coordinator.hass.config, "currency", "PLN"))
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._attr_device_class = SensorDeviceClass.MONETARY
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 2)
+
+
+class SmartStorageEnergyNetCostMonthSensor(_EnergyLedgerBaseSensor):
+    """Factual net energy cost this month (hourly-netted import minus export)."""
+
+    _ledger_key = "net_cost_month"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_net_cost_month"
+        self._attr_translation_key = "energy_ledger_net_cost_month"
+        self._attr_native_unit_of_measurement = str(getattr(coordinator.hass.config, "currency", "PLN"))
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._attr_device_class = SensorDeviceClass.MONETARY
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 2)
+
+
+class SmartStorageEnergyImportCostMonthSensor(_EnergyLedgerBaseSensor):
+    """Factual grid import cost this month."""
+
+    _ledger_key = "import_cost_month"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_import_cost_month"
+        self._attr_translation_key = "energy_ledger_import_cost_month"
+        self._attr_native_unit_of_measurement = str(getattr(coordinator.hass.config, "currency", "PLN"))
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._attr_device_class = SensorDeviceClass.MONETARY
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        attrs = super().extra_state_attributes
+        snap = self.coordinator.get_energy_snapshot()
+        attrs["import_kwh_month"] = snap.get("import_kwh_month", 0.0)
+        attrs["cheap_import_kwh_month"] = snap.get("cheap_import_kwh_month", 0.0)
+        attrs["peak_import_kwh_month"] = snap.get("peak_import_kwh_month", 0.0)
+        return attrs
+
+
+class SmartStorageEnergyExportRevenueMonthSensor(_EnergyLedgerBaseSensor):
+    """Factual grid export revenue / deposit this month."""
+
+    _ledger_key = "export_revenue_month"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_export_revenue_month"
+        self._attr_translation_key = "energy_ledger_export_revenue_month"
+        self._attr_native_unit_of_measurement = str(getattr(coordinator.hass.config, "currency", "PLN"))
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._attr_device_class = SensorDeviceClass.MONETARY
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        attrs = super().extra_state_attributes
+        snap = self.coordinator.get_energy_snapshot()
+        attrs["export_kwh_month"] = snap.get("export_kwh_month", 0.0)
+        attrs["avg_sell_price_month"] = snap.get("avg_sell_price_month", 0.0)
+        return attrs
+
+
+class SmartStorageEnergyAvgBuyPriceMonthSensor(_EnergyLedgerBaseSensor):
+    """Weighted average grid buy price this month."""
+
+    _ledger_key = "avg_buy_price_month"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        cur = str(getattr(coordinator.hass.config, "currency", "PLN"))
+        self._attr_unique_id = f"{entry.entry_id}_energy_avg_buy_price_month"
+        self._attr_translation_key = "energy_ledger_avg_buy_price_month"
+        self._attr_native_unit_of_measurement = f"{cur}/kWh"
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 3)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        attrs = super().extra_state_attributes
+        snap = self.coordinator.get_energy_snapshot()
+        attrs["tariff_avg_buy_price_month"] = snap.get("tariff_avg_buy_price_month", 0.0)
+        return attrs
+
+
+class SmartStorageEnergyCheapImportShareMonthSensor(_EnergyLedgerBaseSensor):
+    """Percentage of grid import occurring during cheap tariff hours."""
+
+    _ledger_key = "cheap_import_share_month"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_cheap_import_share_month"
+        self._attr_translation_key = "energy_ledger_cheap_import_share_month"
+        self._attr_native_unit_of_measurement = "%"
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 1)
+
+
+class SmartStorageEnergyBatteryCyclesMonthSensor(_EnergyLedgerBaseSensor):
+    """Equivalent full battery cycles (EFC) this month."""
+
+    _ledger_key = "battery_cycles_month"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_battery_cycles_month"
+        self._attr_translation_key = "energy_ledger_battery_cycles_month"
+        self._attr_native_unit_of_measurement = "EFC"
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0), 2)
+
+
+class SmartStorageEnergyCoverageSensor(_EnergyLedgerBaseSensor):
+    """Energy ledger data coverage ratio."""
+
+    _ledger_key = "coverage_ratio"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_coverage"
+        self._attr_translation_key = "energy_ledger_data_coverage"
+        self._attr_native_unit_of_measurement = "%"
+        self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._value() or 0.0) * 100.0, 1)
+
+
+class SmartStorageEnergyModeSensor(_EnergyLedgerBaseSensor):
+    """Energy ledger operation mode."""
+
+    _ledger_key = "mode"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_mode"
+        self._attr_translation_key = "energy_ledger_mode"
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> str:
+        return str(self._value() or "active")
+
+
+class SmartStorageEnergyQualitySensor(_EnergyLedgerBaseSensor):
+    """Energy ledger last quality status."""
+
+    _ledger_key = "quality_status"
+
+    def __init__(self, coordinator: SmartStorageCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_quality"
+        self._attr_translation_key = "energy_ledger_quality"
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> str:
+        return str(self._value() or "waiting_data")

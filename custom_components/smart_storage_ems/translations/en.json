@@ -389,6 +389,36 @@
           "weekend_wolne": "Weekend / Holiday",
           "nocka": "Night Shift"
         }
+      },
+      "energy_ledger_net_cost_today": {
+        "name": "Energy Ledger Net Cost Today"
+      },
+      "energy_ledger_net_cost_month": {
+        "name": "Energy Ledger Net Cost Month"
+      },
+      "energy_ledger_import_cost_month": {
+        "name": "Energy Ledger Import Cost Month"
+      },
+      "energy_ledger_export_revenue_month": {
+        "name": "Energy Ledger Export Revenue Month"
+      },
+      "energy_ledger_avg_buy_price_month": {
+        "name": "Energy Ledger Avg Buy Price Month"
+      },
+      "energy_ledger_cheap_import_share_month": {
+        "name": "Energy Ledger Cheap Import Share Month"
+      },
+      "energy_ledger_battery_cycles_month": {
+        "name": "Energy Ledger Battery Cycles Month"
+      },
+      "energy_ledger_data_coverage": {
+        "name": "Energy Ledger Data Coverage"
+      },
+      "energy_ledger_mode": {
+        "name": "Energy Ledger Mode"
+      },
+      "energy_ledger_quality": {
+        "name": "Energy Ledger Quality"
       }
     },
     "switch": {

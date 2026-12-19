@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import (
@@ -27,6 +28,8 @@ from .const import (
     CONF_BASE_MIN_SOC,
     CONF_EXTERNAL_MIN_SOC_ENTITY,
     CONF_BINARY_SENSOR_OFFGRID,
+    CONF_INVERT_BATTERY_POWER,
+    DEFAULT_INVERT_BATTERY_POWER,
     CONF_INVERT_OFFGRID_SENSOR,
     DEFAULT_INVERT_OFFGRID_SENSOR,
     CONF_BUY_PRICE_ATTR,
@@ -150,6 +153,7 @@ from .tariffs import (
 from .pv_forecast import build_rolling_pv_forecast
 from .load_forecast import build_rolling_load_forecast
 from .schedule_manager import ScheduleManager, ScheduleArchetypeResult
+from .energy_ledger import EnergyLedgerEngine, EnergyLedgerSample
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -176,7 +180,7 @@ class DiagnosticLogHandler(logging.Handler):
 class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Orchestrates EMHASS MPC optimization, inverter HAL, and real-time safety guards."""
 
-    def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
+    def __init__(self, hass: HomeAssistant, config: dict[str, Any], entry_id: str = "default") -> None:
         """Initialize the coordinator."""
         super().__init__(
             hass,
@@ -184,6 +188,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             name=DOMAIN,
             update_interval=None,
         )
+        self.entry_id = entry_id
         self.config = dict(config)
         self.config.setdefault(CONF_ENABLE_EEPROM_COUNTER, DEFAULT_ENABLE_EEPROM_COUNTER)
         self.observer_only_mode: bool = bool(config.get(CONF_OBSERVER_ONLY_MODE, DEFAULT_OBSERVER_ONLY_MODE))
@@ -259,6 +264,19 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._unloaded: bool = False
         self._background_tasks: set[asyncio.Task[Any]] = set()
         self._is_offgrid_emergency: bool = False
+        self._energy_last_tick: datetime | None = None
+        self._energy_snapshot: dict[str, Any] = {}
+        raw_cap = config.get("battery_capacity") or config.get("battery_capacity_kwh") or 13.8
+        try:
+            batt_cap_kwh = max(1.0, float(raw_cap))
+        except (TypeError, ValueError):
+            batt_cap_kwh = 13.8
+        self.energy_ledger = EnergyLedgerEngine(
+            hass=self.hass,
+            entry_id=self.entry_id,
+            battery_capacity_kwh=batt_cap_kwh,
+            hourly_netting=True,
+        )
 
         pkg_logger = logging.getLogger(__package__ or f"custom_components.{DOMAIN}")
         existing_handlers = [h for h in pkg_logger.handlers if isinstance(h, DiagnosticLogHandler)]
@@ -398,6 +416,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # Disarm any pending breach/override so no ImportGuard write can fire in observer mode
             self.import_guard.clear_override()
         self.config[CONF_OBSERVER_ONLY_MODE] = enabled
+        if hasattr(self, "energy_ledger"):
+            self.energy_ledger.set_mode(enabled)
         _LOGGER.info("Smart Storage EMS: Tryb Obserwatora przełączony na: %s", "WŁĄCZONY" if enabled else "WYŁĄCZONY")
         self._notify_coordinator_update()
 
@@ -476,6 +496,15 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if getattr(self.hass, "is_running", True) is False:
             self._boot_grace_until = datetime.now() + timedelta(seconds=30)
 
+        await self.energy_ledger.async_load()
+        self.energy_ledger.set_mode(self.observer_only_mode)
+        self._energy_snapshot = self.energy_ledger.snapshot()
+        bus = getattr(self.hass, "bus", None)
+        if bus is not None and hasattr(bus, "async_listen_once"):
+            self._unsubscribe_listeners.append(
+                bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._async_on_ha_stop)
+            )
+
         import_sensor = self.config.get(CONF_SENSOR_GRID_IMPORT)
         if import_sensor:
             self._unsubscribe_listeners.append(
@@ -496,6 +525,11 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._unsubscribe_listeners.append(
             async_track_time_interval(
                 self.hass, self._async_enforce_plan_tick, timedelta(seconds=60)
+            )
+        )
+        self._unsubscribe_listeners.append(
+            async_track_time_interval(
+                self.hass, self._async_energy_ledger_tick, timedelta(seconds=60)
             )
         )
 
@@ -1783,8 +1817,105 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "load_forecast": self._load_forecast,
             "load_forecast_source": self._load_forecast_source,
             "active_cost_function": self._active_cost_function,
+            "energy_ledger": self.get_energy_snapshot(),
         }
         self.async_update_listeners()
+
+    async def _async_energy_ledger_tick(self, _now: Any) -> None:
+        """Periodic factual Energy Ledger accounting tick (no HAL writes)."""
+        now = dt_util.now()
+        prev = self._energy_last_tick
+        self._energy_last_tick = now
+        if prev is None:
+            return
+
+        dt_h = max(0.0, min((now - prev).total_seconds() / 3600.0, 0.1))
+        if dt_h <= 0.0:
+            return
+
+        quality_status = "valid"
+        if not self._buy_prices:
+            quality_status = "waiting_prices"
+            buy_now = 0.0
+            sell_now = 0.0
+            is_cheap_zone = False
+        else:
+            buy_now = float(self._buy_prices[0])
+            sell_now = float(self._sell_prices[0]) if self._sell_prices else buy_now
+            horizon = [float(p) for p in self._buy_prices[:48]]
+            min_p = min(horizon)
+            max_p = max(horizon)
+            if max_p - min_p <= 0.02:
+                is_cheap_zone = True
+            else:
+                is_cheap_zone = buy_now <= (min_p + 0.25 * (max_p - min_p))
+
+        load_kw = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0) / 1000.0)
+        pv_kw = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0) / 1000.0)
+        raw_batt_kw = self._get_float_state(self.config.get(CONF_SENSOR_BATTERY_POWER), 0.0) / 1000.0
+        batt_kw = -raw_batt_kw if self.config.get(CONF_INVERT_BATTERY_POWER, DEFAULT_INVERT_BATTERY_POWER) else raw_batt_kw
+        batt_dis_kw = max(0.0, batt_kw)
+
+        grid_sensor = self.config.get(CONF_SENSOR_GRID_IMPORT)
+        grid_state = self.hass.states.get(grid_sensor) if grid_sensor else None
+        if grid_state is not None and grid_state.state not in ("unknown", "unavailable", ""):
+            try:
+                p_grid_kw = float(grid_state.state) / 1000.0
+                if self.config.get(CONF_INVERT_GRID_IMPORT, DEFAULT_INVERT_GRID_IMPORT):
+                    p_grid_kw = -p_grid_kw
+            except (TypeError, ValueError):
+                p_grid_kw = load_kw - pv_kw - batt_kw
+        else:
+            if not self.config.get(CONF_SENSOR_LOAD_POWER) or not self.config.get(CONF_SENSOR_PV_POWER):
+                quality_status = "missing_inputs"
+            p_grid_kw = load_kw - pv_kw - batt_kw
+
+        grid_import_kw = max(0.0, p_grid_kw)
+        grid_export_kw = max(0.0, -p_grid_kw)
+
+        grid_connected = True
+        offgrid_sensor = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
+        if offgrid_sensor:
+            state = self.hass.states.get(offgrid_sensor)
+            if state is None or state.state in ("unknown", "unavailable"):
+                quality_status = "missing_inputs"
+            else:
+                raw_state = str(state.state).lower()
+                invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
+                is_offgrid = (raw_state in ("off", "false", "0")) if invert_offgrid else (raw_state in ("on", "true", "1"))
+                grid_connected = not is_offgrid
+
+        sample = EnergyLedgerSample(
+            ts=now,
+            dt_h=dt_h,
+            grid_import_kw=grid_import_kw,
+            grid_export_kw=grid_export_kw,
+            battery_discharge_kw=batt_dis_kw,
+            buy_price=buy_now,
+            sell_price=sell_now,
+            is_cheap_zone=is_cheap_zone,
+            grid_connected=grid_connected,
+            quality_status=quality_status,
+        )
+        self.energy_ledger.set_mode(self.observer_only_mode)
+        changed = await self.energy_ledger.async_record_tick(sample)
+        if changed:
+            self._energy_snapshot = self.energy_ledger.snapshot()
+            self._notify_coordinator_update()
+
+    def get_energy_snapshot(self) -> dict[str, Any]:
+        """Return current Energy Ledger snapshot for sensors/cards."""
+        if not self._energy_snapshot:
+            self._energy_snapshot = self.energy_ledger.snapshot()
+        return dict(self._energy_snapshot)
+
+    async def _async_on_ha_stop(self, _event: Any) -> None:
+        """Persist ledger state on Home Assistant shutdown/restart."""
+        await self.async_shutdown()
+
+    async def async_shutdown(self) -> None:
+        """Persist coordinator-owned long-lived state."""
+        await self.energy_ledger.async_shutdown()
 
 
     async def _async_on_schedule_entity_change(self, event: Any) -> None:
@@ -2072,5 +2203,6 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             },
             "recent_decisions": list(self._decision_history),
             "recent_logs": recent_logs,
+            "energy_ledger": self.get_energy_snapshot(),
             "configuration": safe_config,
         }
