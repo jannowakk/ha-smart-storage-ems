@@ -506,22 +506,22 @@ class SmartStorageDiagnosticCard extends HTMLElement {
         const rawTime = eeprom.last_write_time || eeprom.czas_ostatniego_zapisu;
         const lastTime = rawTime ? new Date(rawTime).toLocaleTimeString() : '-';
         const byEnt = eeprom.writes_by_entity || eeprom.zapisy_wedlug_encji || {};
-        const breakdown = Object.entries(byEnt).map(([k, v]) => `<span>${escapeHtml(k.split('.').pop())}: <b>${escapeHtml(v)}</b></span>`).join(' &bull; ');
+        const breakdown = Object.entries(byEnt).map(([k, v]) => `<span class="dg-eeprom-chip">${escapeHtml(k.split('.').pop())}: <b>${escapeHtml(v)}</b></span>`).join('');
         const isHigh = total > 200;
         return `
           <div class="dg-eeprom-box ${writesSensor ? 'dg-clickable' : ''}" data-more-info="${escapeHtml(writesSensor?.entity_id || '')}">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
-              <div style="font-weight: 700; font-size: 0.88em; display: flex; align-items: center; gap: 6px;">
-                <ha-icon icon="mdi:chip" style="--mdc-icon-size: 18px; color: ${isHigh ? 'var(--dg-warn)' : 'var(--dg-pos)'};"></ha-icon>
-                ${this._t('sec_eeprom')}
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 10px;">
+              <div style="font-weight: 700; font-size: 0.88em; display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.25;">
+                <ha-icon icon="mdi:chip" style="--mdc-icon-size: 18px; flex-shrink: 0; color: ${isHigh ? 'var(--dg-warn)' : 'var(--dg-pos)'};"></ha-icon>
+                <span>${this._t('sec_eeprom')}</span>
               </div>
               <span class="dg-eeprom-pill ${isHigh ? 'warn' : 'ok'}">
                 ${escapeHtml(total)} ${escapeHtml(this._t('writes_unit'))}
               </span>
             </div>
             <div class="dg-eeprom-meta">
-              <div>${this._t('lbl_last_write')} <b>${escapeHtml(lastEnt)}</b> (${escapeHtml(lastTime)})</div>
-              ${breakdown ? `<div>${breakdown}</div>` : ''}
+              <div style="word-break: break-word;">${this._t('lbl_last_write')} <b>${escapeHtml(lastEnt)}</b> (${escapeHtml(lastTime)})</div>
+              ${breakdown ? `<div class="dg-eeprom-chips">${breakdown}</div>` : ''}
             </div>
           </div>
         `;
@@ -779,10 +779,12 @@ class SmartStorageDiagnosticCard extends HTMLElement {
         .dg-kv-k { color: var(--dg-muted); }
         .dg-kv-v { font-weight: 700; color: var(--dg-text); }
         .dg-eeprom-box { margin-top: 4px; padding: 12px; background: var(--dg-surface); border-radius: 12px; border: 1px solid var(--dg-surface-border); }
-        .dg-eeprom-pill { font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+        .dg-eeprom-pill { font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
         .dg-eeprom-pill.ok { background: var(--dg-pos-bg); color: var(--dg-pos); }
         .dg-eeprom-pill.warn { background: var(--dg-warn-bg); color: var(--dg-warn); }
-        .dg-eeprom-meta { font-size: 0.78rem; color: var(--dg-muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 4px; }
+        .dg-eeprom-meta { font-size: 0.78rem; color: var(--dg-muted); display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+        .dg-eeprom-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+        .dg-eeprom-chip { background: rgba(148, 163, 184, 0.12); border: 1px solid var(--dg-surface-border); border-radius: 6px; padding: 2px 7px; font-size: 0.73rem; line-height: 1.35; }
         .dg-vec-card { padding: 12px; background: var(--dg-surface); border-radius: 12px; border: 1px solid var(--dg-surface-border); }
         .dg-vec-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.84rem; margin-bottom: 8px; }
         .dg-vec-steps { font-size: 0.74rem; color: var(--dg-muted); margin-left: auto; font-weight: 500; }
