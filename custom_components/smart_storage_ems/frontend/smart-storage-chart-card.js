@@ -1058,11 +1058,15 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         .reason-badge {
           font-size: 0.68rem;
           font-weight: 600;
-          padding: 2px 7px;
-          border-radius: 999px;
+          padding: 3px 8px;
+          border-radius: 10px;
           background: rgba(56, 189, 248, 0.16);
           color: #7dd3fc;
-          white-space: nowrap;
+          white-space: normal;
+          line-height: 1.35;
+          max-width: 100%;
+          box-sizing: border-box;
+          overflow-wrap: anywhere;
         }
         .reason-badge.good { background: rgba(34, 197, 94, 0.16); color: #86efac; }
         .reason-badge.warn { background: rgba(244, 63, 94, 0.20); color: #fda4af; }
