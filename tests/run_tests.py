@@ -570,6 +570,22 @@ if __name__ == "__main__":
     test_day_and_month_rollover_resets_counters()
     print("✓ TestEnergyLedger (hourly netting, restart persistence, weighted price, cheap share, cycles & rollover) passed")
 
+    from tests.test_power_units_kw import (
+        test_power_units_helpers,
+        test_contracts_kw_scaling_and_unit_rejections,
+        test_coordinator_kw_power_import_guard_ledger_and_diagnostics,
+        test_binary_sensor_pv_surplus_with_kw_sensors,
+        test_load_observer_mapping_proxy_and_unit_precedence,
+        test_forecasts_kw_scaling_no_double_scale_slot0,
+    )
+    test_power_units_helpers()
+    test_contracts_kw_scaling_and_unit_rejections()
+    test_coordinator_kw_power_import_guard_ledger_and_diagnostics()
+    test_binary_sensor_pv_surplus_with_kw_sensors()
+    test_load_observer_mapping_proxy_and_unit_precedence()
+    test_forecasts_kw_scaling_no_double_scale_slot0()
+    print("✓ TestPowerUnitsKW (power_units, contracts, coordinator, binary_sensor, load_observer, forecasts) passed")
+
 
     print("\nAll unit tests passed successfully!")
 

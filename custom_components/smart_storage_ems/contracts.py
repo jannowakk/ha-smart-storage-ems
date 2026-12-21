@@ -11,10 +11,12 @@ from dataclasses import dataclass, field
 from enum import Enum
 import json
 import logging
+import math
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from .power_units import KW_UNITS, W_UNITS
 from .const import (
     CONF_BINARY_SENSOR_OFFGRID,
     CONF_INVERT_OFFGRID_SENSOR,
@@ -97,6 +99,7 @@ class ValidationResult:
 
     status: str                            # "OK", "WARNING", "CRITICAL", "NOT_FOUND"
     issue: str | None = None               # Human-readable explanation of error or mismatch
+    note: str | None = None                # Non-error informational note (e.g. auto kW -> W)
     unit: str | None = None
     state: Any = None
     device_class: str | None = None
@@ -216,12 +219,24 @@ class EntityContract:
                         device_class=device_class,
                     )
 
-        # 5. kW vs W auto-scaling warning for power domains
-        if self.domain_type in (DomainType.POWER, DomainType.VECTOR_POWER):
-            if unit_str in ("kw", "kilowatt"):
+        # 5. Allowed unit enforcement & automatic kW -> W scaling note for power domains
+        is_kw_scaled = False
+        info_note: str | None = None
+        if self.domain_type in (DomainType.POWER, DomainType.VECTOR_POWER) and unit_str in KW_UNITS:
+            is_kw_scaled = True
+            info_note = "Auto kW → W (×1000)"
+
+        if unit_str and self.allowed_units:
+            allowed_norm = {u.strip().lower() for u in self.allowed_units}
+            if self.domain_type in (DomainType.POWER, DomainType.VECTOR_POWER):
+                allowed_norm |= W_UNITS | KW_UNITS
+            if unit_str not in allowed_norm:
                 return ent_id, ValidationResult(
-                    status="WARNING",
-                    issue="Wykryto jednostkę 'kW' zamiast 'W' – wartości wymagają przeskalowania (x1000).",
+                    status="CRITICAL",
+                    issue=(
+                        f"Niezgodność jednostki! Encja raportuje '{unit}', co jest niezgodne "
+                        f"z oczekiwaną domeną '{self.domain_type.value}' (dozwolone: {', '.join(self.allowed_units)})."
+                    ),
                     unit=unit,
                     state=val,
                     device_class=device_class,
@@ -267,7 +282,11 @@ class EntityContract:
                     device_class=device_class,
                 )
 
-            num_vals = [float(x) for x in cand if isinstance(x, (int, float)) and x is not None]
+            num_vals = [
+                float(x)
+                for x in cand
+                if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(float(x))
+            ]
             raw_details = {
                 "attribute": attr_name,
                 "type": "list",
@@ -291,23 +310,24 @@ class EntityContract:
             # Plausibility check for Vector Power:
             # If max value in the entire forecast vector is < 15.0, it cannot be house power in Watts!
             if self.domain_type == DomainType.VECTOR_POWER and num_vals:
-                max_v = max(num_vals)
+                scaled_vals = [v * 1000.0 for v in num_vals] if is_kw_scaled else num_vals
+                max_v = max(scaled_vals)
                 if max_v < self.plausible_vector_max_min:
                     return ent_id, ValidationResult(
                         status="CRITICAL",
                         issue=(
                             f"Nierealistyczne wartości wektora mocy! Maksymalna wartość wynosi zaledwie {max_v:.2f} W. "
-                            f"To niemal na pewno są ceny energii w zł lub wartości w kW bez przeliczenia na W."
+                            f"To niemal na pewno są ceny energii w zł lub niepoprawny sensor."
                         ),
                         unit=unit,
                         state=val,
                         device_class=device_class,
                         raw_details=raw_details,
                     )
-                if min(num_vals) < 0.0 and self.conf_key == CONF_LOAD_FORECAST_ENTITY:
+                if min(scaled_vals) < 0.0 and self.conf_key == CONF_LOAD_FORECAST_ENTITY:
                     return ent_id, ValidationResult(
                         status="WARNING",
-                        issue=f"Wektor zużycia domu zawiera ujemne wartości mocy (min: {min(num_vals):.1f} W)!",
+                        issue=f"Wektor zużycia domu zawiera ujemne wartości mocy (min: {min(scaled_vals):.1f} W)!",
                         unit=unit,
                         state=val,
                         device_class=device_class,
@@ -333,13 +353,30 @@ class EntityContract:
 
         # 8. Scalar Sanity Check
         if not self.is_vector:
+            if isinstance(val, bool):
+                return ent_id, ValidationResult(
+                    status="WARNING",
+                    issue=f"Wartość '{val}' nie jest poprawną liczbą!",
+                    unit=unit,
+                    state=val,
+                    device_class=device_class,
+                )
             try:
                 num_val = float(val)
-                min_p, max_p = self.plausible_scalar_range
-                if num_val < min_p or num_val > max_p:
+                if not math.isfinite(num_val):
                     return ent_id, ValidationResult(
                         status="WARNING",
-                        issue=f"Wartość {num_val} wykracza poza spodziewany fizyczny zakres ({min_p} .. {max_p})!",
+                        issue=f"Wartość '{val}' nie jest skończoną liczbą!",
+                        unit=unit,
+                        state=val,
+                        device_class=device_class,
+                    )
+                check_val = num_val * 1000.0 if is_kw_scaled else num_val
+                min_p, max_p = self.plausible_scalar_range
+                if check_val < min_p or check_val > max_p:
+                    return ent_id, ValidationResult(
+                        status="WARNING",
+                        issue=f"Wartość {check_val:.1f} wykracza poza spodziewany fizyczny zakres ({min_p} .. {max_p})!",
                         unit=unit,
                         state=val,
                         device_class=device_class,
@@ -350,6 +387,7 @@ class EntityContract:
 
         return ent_id, ValidationResult(
             status="OK",
+            note=info_note,
             unit=unit,
             state=val,
             device_class=device_class,
@@ -423,7 +461,7 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         allowed_device_classes=["power"],
         forbidden_device_classes=["monetary", "energy"],
         allowed_units=["W", "kW", "VA"],
-        forbidden_unit_substrings=["pln", "zł", "/kwh"],
+        forbidden_unit_substrings=["pln", "zł", "/kwh", "kwh"],
         plausible_scalar_range=(-20000.0, 20000.0),
         collision_keywords=["price", "cena", "taryfa"],
     ),
@@ -434,7 +472,7 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         domain_type=DomainType.TEMPERATURE,
         allowed_device_classes=["temperature"],
         forbidden_device_classes=["power", "energy", "monetary"],
-        allowed_units=["°C", "°F", "K"],
+        allowed_units=["°C", "°F", "K", "C", "℃", "F"],
         forbidden_unit_substrings=["w", "kw", "pln", "zł"],
         plausible_scalar_range=(-45.0, 55.0),
     ),
@@ -455,8 +493,9 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_vector=True,
         min_vector_len=24,
         plausible_vector_max_min=15.0,
-        forbidden_device_classes=["monetary"],
-        forbidden_unit_substrings=["pln", "zł", "eur", "usd", "/kwh"],
+        allowed_units=["W", "kW", "VA"],
+        forbidden_device_classes=["monetary", "energy"],
+        forbidden_unit_substrings=["pln", "zł", "eur", "usd", "/kwh", "kwh"],
         collision_keywords=["price", "cena", "taryfa", "rce", "cost", "g13_standard", "g12_standard"],
     ),
     # 9. Wektor Prognozy Zużycia (House Load)
@@ -469,8 +508,9 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_vector=True,
         min_vector_len=24,
         plausible_vector_max_min=15.0,  # Max load in vector must be >= 15 W (not prices like 0.35 - 1.5 zł)
-        forbidden_device_classes=["monetary"],
-        forbidden_unit_substrings=["pln", "zł", "eur", "usd", "/kwh"],
+        allowed_units=["W", "kW", "VA"],
+        forbidden_device_classes=["monetary", "energy"],
+        forbidden_unit_substrings=["pln", "zł", "eur", "usd", "/kwh", "kwh"],
         collision_keywords=["price", "cena", "ceny", "taryfa", "taryfy", "rce", "cost", "koszt", "g13_standard", "g12_standard"],
     ),
     # 10. Ceny Zakupu (Buy Price)
@@ -730,6 +770,7 @@ def validate_all_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[s
             "unit": res.unit,
             "device_class": res.device_class,
             "issue": res.issue,
+            "note": res.note,
             "raw_attribute": raw_details,
             "last_updated": res.last_updated,
         }

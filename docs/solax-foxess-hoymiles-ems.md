@@ -159,7 +159,7 @@ For FoxESS hybrid inverters integrated locally via [`nathanmarlor/foxess_modbus`
 
 Important notes for FoxESS H3 Smart:
 - **Disable Mode Scheduler in the FoxESS app** before leaving Observer (Dry-Run) mode so the inverter's built-in schedule does not override local Modbus commands.
-- **Sensor units (`kW` vs `W`):** `foxess_modbus` exposes power sensors (`PV Power`, `Load Power`, `Inverter Battery Power`, `Grid CT`) in `kW`. If your Home Assistant setup requires `W` sensors for EMHASS / EMS telemetry, convert them with a small template sensor (`* 1000`). Control entities (`force_charge_power`, `force_discharge_power`, `export_power_limit`) handle both `W` and `kW` automatically.
+- **Sensor units (`kW` vs `W`):** `foxess_modbus` exposes power sensors (`PV Power`, `Load Power`, `Inverter Battery Power`, `Grid CT` / `Grid Consumption`) in `kW`. Both power sensors and control entities (`force_charge_power`, `force_discharge_power`, `export_power_limit`) automatically detect and scale `kW` and `W` — no YAML template sensors required.
 
 ## Related Documentation
 

@@ -4,6 +4,7 @@ import asyncio
 import collections
 from datetime import datetime, timedelta
 import logging
+import math
 from typing import Any
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -17,6 +18,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .power_units import get_power_unit_multiplier, power_state_to_watts
 from .const import (
     LCOS_PLN_PER_KWH,
     ROUND_TRIP_EFFICIENCY,
@@ -82,6 +84,10 @@ from .const import (
     CONF_PSE_RCE_MULTIPLIER,
     CONF_SELECT_EMS_MODE,
     CONF_SELECT_INVERTER_MODE,
+    CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT,
+    CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
+    CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER,
+    CONF_FOXESS_SELECT_WORK_MODE,
     CONF_SOFAR_BUTTON_COMMIT,
     CONF_SOFAR_NUMBER_CHARGE_POWER,
     CONF_SOFAR_NUMBER_DISCHARGE_POWER,
@@ -664,6 +670,20 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     pass
             return default
 
+    def _get_power_w(self, entity_id: str | None, default: float | None = 0.0) -> float | None:
+        """Fetch power sensor value in Watts, automatically scaling kW -> W."""
+        if not entity_id:
+            return default
+        if "_get_float_state" in self.__dict__:
+            val = self._get_float_state(entity_id, None)
+            if val is None or isinstance(val, bool) or not math.isfinite(val):
+                return default
+            st = self.hass.states.get(entity_id)
+            attrs = getattr(st, "attributes", None) if st is not None else None
+            result = val * get_power_unit_multiplier(attrs)
+            return result if math.isfinite(result) else default
+        return power_state_to_watts(self.hass.states.get(entity_id), default)
+
     def _get_list_data(
         self,
         entity_id: str | None,
@@ -718,7 +738,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         winter_min = float(self.config.get(CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC))
 
         # 1. Read solar values & outside temperature (clamp slight negative night/microinverter PV draw to 0 W)
-        pv_power = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
+        pv_power = max(0.0, self._get_power_w(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
         today_ent = self.config.get(CONF_SOLCAST_TODAY) or self.config.get(CONF_PV_ENERGY_TODAY_ENTITY)
         tomorrow_ent = self.config.get(CONF_SOLCAST_TOMORROW) or self.config.get(CONF_PV_ENERGY_TOMORROW_ENTITY)
         energy_today = self._get_float_state(today_ent, 0.0)
@@ -1044,7 +1064,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             arch_today = self._schedule_today.archetype if self._schedule_today else None
             arch_tomorrow = self._schedule_tomorrow.archetype if self._schedule_tomorrow else None
 
-            load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
+            load_now = self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
             load_forecast, load_source = build_rolling_load_forecast(
                 hass=self.hass,
                 now_dt=dt_util.now(),
@@ -1087,8 +1107,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._active_cost_function = cost_func
 
             soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), 50.0) / 100.0
-            pv_now = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
-            load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
+            pv_now = max(0.0, self._get_power_w(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
+            load_now = self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), 400.0)
             min_soc = self.calculate_dynamic_min_soc()
             is_winter = (self.current_season == "zima")
             # W zimie dążymy do bezpiecznego min_soc (ochrona zasilania),
@@ -1248,13 +1268,13 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.import_guard.has_pending_breach and self._config_error is None and not self.observer_only_mode:
             import_ent = self.config.get(CONF_SENSOR_GRID_IMPORT)
             if import_ent:
-                import_w = self._apply_grid_import_sign(self._get_float_state(import_ent, 0.0))
+                import_w = self._apply_grid_import_sign(self._get_power_w(import_ent, 0.0))
                 self._evaluate_import_guard(import_w)
 
         # Controlled restore to PV Export Standby (C2) after ImportGuard cooldown + stable PV surplus
         if self.import_guard.active_override and self.operation_mode == OPERATION_MODE_AUTO:
-            pv_now_w = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
-            load_now_w = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+            pv_now_w = max(0.0, self._get_power_w(self.config.get(CONF_SENSOR_PV_POWER), 0.0))
+            load_now_w = self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
             if self.import_guard.can_restore_pv_export(pv_now_w, load_now_w):
                 _LOGGER.info(
                     "Strażnik Importu: nadwyżka PV ustabilizowana (PV %.0fW, Dom %.0fW). Przywracam realizację planu MPC.",
@@ -1332,7 +1352,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._set_recommended_action(ACTION_FORCE_CHARGE, "mpc_force_charge", abs(p_batt))
             elif p_grid < -50 and p_batt > 50:
                 if allow_battery_export:
-                    load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+                    load_now = self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
                     self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", abs(p_grid) + load_now)
                 else:
                     self._set_recommended_action(ACTION_SELF_CONSUMPTION, "battery_export_blocked", 0.0)
@@ -1536,7 +1556,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         {"p_batt": p_batt, "p_grid": p_grid, "soc": round(soc * 100, 1)},
                     )
                 else:
-                    load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+                    load_now = self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
                     export_power = int(round((abs(p_grid) + load_now) / 100.0) * 100)
                     self._set_recommended_action(ACTION_FORCE_DISCHARGE, "mpc_force_discharge", export_power)
                     await self.async_export_to_grid(export_power)
@@ -1850,21 +1870,19 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else:
                 is_cheap_zone = buy_now <= (min_p + 0.25 * (max_p - min_p))
 
-        load_kw = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0) / 1000.0)
-        pv_kw = max(0.0, self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), 0.0) / 1000.0)
-        raw_batt_kw = self._get_float_state(self.config.get(CONF_SENSOR_BATTERY_POWER), 0.0) / 1000.0
+        load_kw = max(0.0, self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), 0.0) / 1000.0)
+        pv_kw = max(0.0, self._get_power_w(self.config.get(CONF_SENSOR_PV_POWER), 0.0) / 1000.0)
+        raw_batt_kw = self._get_power_w(self.config.get(CONF_SENSOR_BATTERY_POWER), 0.0) / 1000.0
         batt_kw = -raw_batt_kw if self.config.get(CONF_INVERT_BATTERY_POWER, DEFAULT_INVERT_BATTERY_POWER) else raw_batt_kw
         batt_dis_kw = max(0.0, batt_kw)
 
         grid_sensor = self.config.get(CONF_SENSOR_GRID_IMPORT)
         grid_state = self.hass.states.get(grid_sensor) if grid_sensor else None
-        if grid_state is not None and grid_state.state not in ("unknown", "unavailable", ""):
-            try:
-                p_grid_kw = float(grid_state.state) / 1000.0
-                if self.config.get(CONF_INVERT_GRID_IMPORT, DEFAULT_INVERT_GRID_IMPORT):
-                    p_grid_kw = -p_grid_kw
-            except (TypeError, ValueError):
-                p_grid_kw = load_kw - pv_kw - batt_kw
+        grid_w = power_state_to_watts(grid_state, None) if grid_state is not None else None
+        if grid_w is not None:
+            p_grid_kw = grid_w / 1000.0
+            if self.config.get(CONF_INVERT_GRID_IMPORT, DEFAULT_INVERT_GRID_IMPORT):
+                p_grid_kw = -p_grid_kw
         else:
             if not self.config.get(CONF_SENSOR_LOAD_POWER) or not self.config.get(CONF_SENSOR_PV_POWER):
                 quality_status = "missing_inputs"
@@ -2025,10 +2043,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         new_state = event.data.get("new_state")
         if not new_state:
             return
-        try:
-            import_w = self._apply_grid_import_sign(float(new_state.state))
-        except (ValueError, TypeError):
+        raw_import_w = power_state_to_watts(new_state, None)
+        if raw_import_w is None:
             return
+        import_w = self._apply_grid_import_sign(raw_import_w)
 
         if import_w is not None:
             self._evaluate_import_guard(import_w)
@@ -2036,10 +2054,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def get_diagnostics_data(self) -> dict[str, Any]:
         """Compile a comprehensive diagnostic report for troubleshooting without disk/DB overhead."""
         soc = self._get_float_state(self.config.get(CONF_SENSOR_SOC), None)
-        pv_now = self._get_float_state(self.config.get(CONF_SENSOR_PV_POWER), None)
-        load_now = self._get_float_state(self.config.get(CONF_SENSOR_LOAD_POWER), None)
+        pv_now = self._get_power_w(self.config.get(CONF_SENSOR_PV_POWER), None)
+        load_now = self._get_power_w(self.config.get(CONF_SENSOR_LOAD_POWER), None)
         grid_import_now = self._apply_grid_import_sign(
-            self._get_float_state(self.config.get(CONF_SENSOR_GRID_IMPORT), None)
+            self._get_power_w(self.config.get(CONF_SENSOR_GRID_IMPORT), None)
         )
         outside_temp = self._get_float_state(self.config.get(CONF_OUTSIDE_TEMP_ENTITY), None)
 
@@ -2064,6 +2082,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             (CONF_SOFAR_NUMBER_CHARGE_POWER, "Moc Ładowania (Sofar)"),
             (CONF_SOFAR_NUMBER_DISCHARGE_POWER, "Moc Rozładowania (Sofar)"),
             (CONF_SOFAR_BUTTON_COMMIT, "Zatwierdzenie Passive Mode (Sofar)"),
+            (CONF_FOXESS_SELECT_WORK_MODE, "Tryb Pracy (FoxESS)"),
+            (CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER, "Moc Ładowania Wymuszonego (FoxESS)"),
+            (CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER, "Moc Rozładowania Wymuszonego (FoxESS)"),
+            (CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT, "Limit Mocy Eksportu (FoxESS)"),
         ]
         inverter_readback: dict[str, Any] = {}
         for conf_key, label in inverter_ctrl_keys:
@@ -2133,7 +2155,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
         return {
-            "version": "1.8.2-beta.1",
+            "version": "1.8.2-beta.2",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

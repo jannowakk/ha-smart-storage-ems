@@ -158,7 +158,15 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       'Tryb EMS': 'EMS Mode',
       'Tryb Inwertera': 'Inverter Mode',
       'Limit Mocy EMS': 'EMS Power Limit',
-      'Limit Eksportu': 'Export Limit'
+      'Limit Eksportu': 'Export Limit',
+      'Tryb Pracy (FoxESS)': 'Work Mode (FoxESS)',
+      'Moc Ładowania Wymuszonego (FoxESS)': 'Force Charge Power (FoxESS)',
+      'Moc Rozładowania Wymuszonego (FoxESS)': 'Force Discharge Power (FoxESS)',
+      'Limit Mocy Eksportu (FoxESS)': 'Export Power Limit (FoxESS)',
+      'Tryb Pracy (Sofar)': 'Work Mode (Sofar)',
+      'Moc Ładowania (Sofar)': 'Charge Power (Sofar)',
+      'Moc Rozładowania (Sofar)': 'Discharge Power (Sofar)',
+      'Zatwierdzenie Passive Mode (Sofar)': 'Passive Mode Commit (Sofar)'
     };
     return map[label] || label;
   }
@@ -169,7 +177,11 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       .replace(/^Encja sterująca (.+) nie istnieje w Home Assistant!$/, 'Control entity $1 does not exist in Home Assistant!')
       .replace(/^Encja (.+) nie istnieje w Home Assistant!$/, 'Entity $1 does not exist in Home Assistant!')
       .replace(/^Encja w stanie niedostępnym \((.+)\)$/, 'Entity is in unavailable state ($1)')
-      .replace(/^Wykryto niezgodność jednostki! Oczekiwano 'W', encja raportuje '([^']+)' \(skala 1000x\)$/, "Unit mismatch detected! Expected 'W', entity reports '$1' (1000x scale)")
+      .replace(/^Niezgodność jednostki! Encja raportuje '([^']+)', co jest niezgodne z oczekiwaną domeną '([^']+)' \(dozwolone: ([^)]+)\)\.$/, "Unit mismatch! Entity reports '$1', incompatible with domain '$2' (allowed: $3).")
+      .replace(/^Niezgodność jednostki! Encja raportuje '([^']+)', co wskazuje na dane niezgodne z domeną '([^']+)'.*$/, "Unit mismatch! Entity reports '$1', incompatible with domain '$2'.")
+      .replace(/^Wartość ([^\s]+) wykracza poza spodziewany fizyczny zakres \(([^)]+)\)!$/, 'Value $1 is outside expected physical range ($2)!')
+      .replace(/^Wartość '([^']+)' nie jest skończoną liczbą!$/, "Value '$1' is not a finite number!")
+      .replace(/^Wartość '([^']+)' nie jest poprawną liczbą!$/, "Value '$1' is not a valid number!")
       .replace(/^Encja istnieje, ale brakuje atrybutu '([^']+)'!$/, "Entity exists, but attribute '$1' is missing!")
       .replace(/^Atrybut '([^']+)' ma tylko (\d+) próbek \(oczekiwano min\. 24\/48\)!$/, "Attribute '$1' has only $2 samples (expected min. 24/48)!");
   }
@@ -470,6 +482,9 @@ class SmartStorageDiagnosticCard extends HTMLElement {
         const rawAttrInfo = data.raw_attribute
           ? `<div class="dg-vec-meta">${escapeHtml(this._t('vector_prefix'))} ${escapeHtml(data.raw_attribute.count)} ${escapeHtml(this._t('samples'))} (min: ${escapeHtml(data.raw_attribute.min)}, max: ${escapeHtml(data.raw_attribute.max)})</div>`
           : '';
+        const noteInfo = data.note && !data.issue
+          ? `<div class="dg-vec-meta">${escapeHtml(data.note)}</div>`
+          : '';
         const issueAlert = data.issue
           ? `<div class="dg-issue-row"><ha-icon icon="mdi:alert-outline" style="--mdc-icon-size:14px;"></ha-icon><span>${escapeHtml(this._translateIssue(data.issue))}</span></div>`
           : '';
@@ -480,6 +495,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
               <div class="dg-ent-name">${escapeHtml(this._translateLabel(data.label || entId))}</div>
               <div class="dg-ent-id">${escapeHtml(entId)}</div>
               ${rawAttrInfo}
+              ${noteInfo}
               ${issueAlert}
             </td>
             <td class="dg-ent-val">

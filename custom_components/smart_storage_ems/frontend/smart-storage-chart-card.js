@@ -883,7 +883,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       if (ent) sig += `${i}:${ent.last_updated || ent.state}|`;
     }
     const statusEnt = s['sensor.smart_storage_ems_status'];
-    const socEntityId = statusEnt?.attributes?.sensors?.battery_soc;
+    const socEntityId = statusEnt?.attributes?.configured_entities?.battery_soc || statusEnt?.attributes?.sensors?.battery_soc;
     if (socEntityId && s[socEntityId]) {
       const roundedSoc = Math.round(parseFloat(s[socEntityId].state) || 0);
       sig += `soc:${roundedSoc}|`;
@@ -1683,7 +1683,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
 
     // Read live SoC & optional physics hints for exact slot-0 start & reason accuracy
     let liveSocPct = null;
-    const socEntityId = statusEntity?.attributes?.sensors?.battery_soc;
+    const socEntityId = statusEntity?.attributes?.configured_entities?.battery_soc || statusEntity?.attributes?.sensors?.battery_soc;
     if (socEntityId && this._hass.states[socEntityId]) {
       const parsedLive = parseFloat(this._hass.states[socEntityId].state);
       if (!isNaN(parsedLive) && parsedLive >= 0 && parsedLive <= 100) {

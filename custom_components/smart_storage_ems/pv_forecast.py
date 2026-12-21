@@ -7,10 +7,13 @@ continuous rolling forecast array (Watts) starting from the current time slot.
 from bisect import bisect_left, bisect_right
 from datetime import datetime
 import logging
+import math
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+
+from .power_units import get_power_unit_multiplier
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,7 +52,17 @@ def build_rolling_pv_forecast(
         if state and state.state not in ("unavailable", "unknown"):
             raw_list = state.attributes.get(custom_attr)
             if isinstance(raw_list, list) and raw_list:
-                clean_list = [float(x or 0.0) for x in raw_list[:horizon_steps]]
+                mult = get_power_unit_multiplier(state.attributes)
+                clean_list = []
+                for x in raw_list[:horizon_steps]:
+                    if x is None or isinstance(x, bool):
+                        clean_list.append(0.0)
+                        continue
+                    try:
+                        v = float(x) * mult
+                        clean_list.append(max(0.0, v) if math.isfinite(v) else 0.0)
+                    except (ValueError, TypeError):
+                        clean_list.append(0.0)
                 if len(clean_list) < horizon_steps:
                     clean_list.extend([0.0] * (horizon_steps - len(clean_list)))
                 _LOGGER.debug("PV Forecast built from custom entity %s", custom_entity)

@@ -11,7 +11,7 @@
           "invert_battery_power": "Odwróć znak sensora mocy baterii (zaznacz, jeśli dodatnia wartość = ładowanie, np. Sofar / SolaX)",
           "sensor_pv_power": "Sensor aktualnej produkcji PV",
           "sensor_load_power": "Sensor zużycia domu (House Load)",
-          "sensor_grid_import": "Sensor poboru mocy z sieci w Watach [W] (chwilowa moc, NIE energia w kWh)",
+          "sensor_grid_import": "Sensor poboru mocy z sieci [W / kW] (chwilowa moc, NIE energia w kWh)",
           "binary_sensor_offgrid": "Sensor trybu Off-Grid / Zasilania awaryjnego",
           "invert_grid_import": "Odwróć znak sensora sieci (zaznacz, jeśli ujemna wartość = import z sieci, np. Sofar active_power_pcc_total / FoxESS Grid CT)",
           "invert_offgrid_sensor": "Odwróć logikę sensora Off-Grid (zaznacz, jeśli ON = sieć obecna, np. Deye ac_grid_relay)",

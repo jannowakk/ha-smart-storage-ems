@@ -162,6 +162,16 @@ class SmartStorageCard extends HTMLElement {
     return this._hass.states[entityId] || defaultVal;
   }
 
+  _powerToWatts(stateObj) {
+    if (!stateObj) return 0;
+    const val = parseFloat(stateObj.state);
+    if (!Number.isFinite(val)) return 0;
+    const rawUnit = stateObj.attributes?.unit_of_measurement;
+    const unit = typeof rawUnit === 'string' ? rawUnit.trim().toLowerCase() : '';
+    const scaled = (unit === 'kw' || unit === 'kilowatt' || unit === 'kilowatts') ? val * 1000 : val;
+    return Number.isFinite(scaled) ? scaled : 0;
+  }
+
   _resolveEntity(configKey, candidates) {
     if (this.config && this.config[configKey]) {
       return this.config[configKey];
@@ -240,7 +250,7 @@ class SmartStorageCard extends HTMLElement {
       this.config?.title || '',
       ...trackedIds.map((id) => {
         const st = id ? this._hass?.states?.[id] : null;
-        return st ? `${st.state}|${st.last_updated}` : '';
+        return st ? `${st.state}|${st.last_updated}|${st.attributes?.unit_of_measurement || ''}` : '';
       }),
     ].join('||');
 
@@ -299,16 +309,16 @@ class SmartStorageCard extends HTMLElement {
     const currentSoc = socState ? parseFloat(socState.state) || 0 : 0;
 
     const pvState = this._getState(pvId);
-    const pvPower = Math.max(0, pvState ? parseFloat(pvState.state) || 0 : 0);
+    const pvPower = Math.max(0, this._powerToWatts(pvState));
 
     const loadState = this._getState(loadId);
-    const loadPower = loadState ? parseFloat(loadState.state) || 0 : 0;
+    const loadPower = this._powerToWatts(loadState);
 
     const battPowerState = this._getState(battPowerId);
     const invertBattPower = Boolean(
       this.config?.invert_battery_power ?? statusState?.attributes?.invert_battery_power
     );
-    const rawBattPower = battPowerState ? parseFloat(battPowerState.state) || 0 : 0;
+    const rawBattPower = this._powerToWatts(battPowerState);
     const battPower = invertBattPower ? -rawBattPower : rawBattPower;
 
     const modeState = this._getState(modeId);

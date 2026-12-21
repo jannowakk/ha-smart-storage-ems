@@ -7,10 +7,13 @@ without blocking the event loop or interfering with active inverter control.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 import logging
 import math
 from typing import TYPE_CHECKING, Any
+
+from .power_units import KW_UNITS, W_UNITS, get_power_unit_multiplier
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -53,17 +56,24 @@ def aggregate_states_to_slots(
 
     slots: dict[int, list[float]] = {i: [] for i in range(48)}
     for st in states:
+        raw_state = getattr(st, "state", None)
+        if isinstance(raw_state, bool):
+            continue
         try:
-            val = float(st.state)
+            val = float(raw_state)
         except (ValueError, TypeError, AttributeError):
             continue
 
-        # Auto-detect kW on per-state attributes if not already forced by caller
-        mult = unit_multiplier
-        if mult == 1.0:
-            attrs = getattr(st, "attributes", None)
-            if isinstance(attrs, dict) and str(attrs.get("unit_of_measurement", "")).strip().lower() == "kw":
-                mult = 1000.0
+        # Auto-detect kW/W on per-state attributes first (takes precedence over live-state fallback)
+        attrs = getattr(st, "attributes", None)
+        raw_unit = attrs.get("unit_of_measurement") if isinstance(attrs, Mapping) else None
+        state_unit = raw_unit.strip().lower() if isinstance(raw_unit, str) else ""
+        if state_unit in KW_UNITS:
+            mult = 1000.0
+        elif state_unit in W_UNITS:
+            mult = 1.0
+        else:
+            mult = unit_multiplier
         val *= mult
 
         # Sanity filter: reject negative values and Modbus 0xFFFF/glitch spikes
@@ -120,8 +130,7 @@ async def _fetch_and_aggregate_days(
 
             # Detect kW unit from live entity state as fallback (historical minimal states omit attributes)
             live_st = hass.states.get(load_entity_id) if hass else None
-            live_unit = str(live_st.attributes.get("unit_of_measurement", "")).strip().lower() if live_st and isinstance(live_st.attributes, dict) else ""
-            unit_mult = 1000.0 if live_unit == "kw" else 1.0
+            unit_mult = get_power_unit_multiplier(getattr(live_st, "attributes", None)) if live_st else 1.0
 
             day_slots = aggregate_states_to_slots(entity_states, unit_multiplier=unit_mult)
             for s in range(48):

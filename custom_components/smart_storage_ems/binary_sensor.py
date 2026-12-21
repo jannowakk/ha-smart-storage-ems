@@ -113,8 +113,8 @@ class SmartStoragePvSurplusBinarySensor(CoordinatorEntity[SmartStorageCoordinato
         self._attr_icon = "mdi:solar-power-variant"
 
     def _compute_metrics(self) -> tuple[float, float, float, float, float, float]:
-        pv_w = self.coordinator._get_float_state(self.coordinator.config.get(CONF_SENSOR_PV_POWER), 0.0)
-        load_w = self.coordinator._get_float_state(self.coordinator.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
+        pv_w = self.coordinator._get_power_w(self.coordinator.config.get(CONF_SENSOR_PV_POWER), 0.0)
+        load_w = self.coordinator._get_power_w(self.coordinator.config.get(CONF_SENSOR_LOAD_POWER), 0.0)
         soc_pct = self.coordinator._get_float_state(self.coordinator.config.get(CONF_SENSOR_SOC), 0.0)
         p_grid = self.coordinator._get_float_state("sensor.p_grid_forecast", 0.0)
         buy_prices = getattr(self.coordinator, "_buy_prices", [])

@@ -17,7 +17,10 @@ Constructs a continuous 48h rolling load forecast (96 x 30-min steps) for EMHASS
 from datetime import date, datetime, timedelta
 import json
 import logging
+import math
 from typing import TYPE_CHECKING, Any
+
+from .power_units import get_power_unit_multiplier
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -115,12 +118,12 @@ def build_rolling_load_forecast(
     # 1. Option A: Custom 48h Rolling Forecast Sensor (e.g. sensor.emhass_master_load_forecast)
     if custom_entity and hass:
         st = hass.states.get(custom_entity)
-        if st is not None:
+        if st is not None and st.state not in ("unavailable", "unknown") and st.attributes is not None:
             unit = str(st.attributes.get("unit_of_measurement") or "").lower()
             device_class = str(st.attributes.get("device_class") or "").lower()
 
-            # Active Domain Guard: reject monetary or price sensors in load forecast
-            if device_class == "monetary" or any(c in unit for c in ("pln", "zł", "zl", "eur", "usd", "/kwh", "/mwh")):
+            # Active Domain Guard: reject monetary, price, or energy (kWh) sensors in load forecast
+            if device_class in ("monetary", "energy") or any(c in unit for c in ("pln", "zł", "zl", "eur", "usd", "/kwh", "/mwh", "kwh", "mwh")):
                 _LOGGER.warning(
                     "Odrzucono sensor zużycia %s: wykryto dane cenowe/walutowe (unit='%s', device_class='%s'). "
                     "Aktywowano wbudowany Smart Auto-Profile.",
@@ -139,7 +142,14 @@ def build_rolling_load_forecast(
 
                 if isinstance(cand, list) and len(cand) >= 24:
                     try:
-                        parsed = [float(x) for x in cand if x is not None]
+                        mult = get_power_unit_multiplier(st.attributes)
+                        parsed = []
+                        for x in cand:
+                            if x is None or isinstance(x, bool):
+                                continue
+                            v = float(x) * mult
+                            if math.isfinite(v):
+                                parsed.append(v)
                         # Physical Sanity Guard: max power in vector must be >= 15 W (not prices like 0.35 zł)
                         if parsed and max(parsed) < 15.0:
                             _LOGGER.warning(

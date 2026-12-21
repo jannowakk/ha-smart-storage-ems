@@ -6,6 +6,9 @@ from datetime import datetime
 
 from custom_components.smart_storage_ems.const import (
     CONF_BUY_PRICE_ENTITY,
+    CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
+    CONF_FOXESS_SELECT_WORK_MODE,
+    CONF_INVERTER_TYPE,
     CONF_LOAD_FORECAST_ATTR,
     CONF_LOAD_FORECAST_ENTITY,
     CONF_PV_FORECAST_ATTR,
@@ -15,11 +18,13 @@ from custom_components.smart_storage_ems.const import (
     CONF_SENSOR_LOAD_POWER,
     CONF_SENSOR_PV_POWER,
     CONF_SENSOR_SOC,
+    INVERTER_TYPE_FOXESS,
 )
 from custom_components.smart_storage_ems.contracts import (
     CONTRACT_REGISTRY,
     DomainType,
     EntityContract,
+    get_critical_configuration_errors,
     validate_all_entities,
 )
 from custom_components.smart_storage_ems.load_forecast import build_rolling_load_forecast
@@ -100,26 +105,55 @@ class TestContracts(unittest.TestCase):
         )
 
     def test_kw_unit_in_power_field_flagged_as_warning(self) -> None:
-        """Test that kW unit in power field raises a scale warning."""
+        """Test that kW unit on all 4 FoxESS power sensors passes with OK and auto-scaling note."""
         hass = MagicMock()
-        mock_state = MagicMock()
-        mock_state.state = "4.5"
-        mock_state.attributes = {
-            "unit_of_measurement": "kW",
-            "device_class": "power",
+        states = {
+            "sensor.foxess_pv_power": ("0.0", {"unit_of_measurement": "kW", "device_class": "power"}),
+            "sensor.foxess_load_power": ("0.405", {"unit_of_measurement": "kW", "device_class": "power"}),
+            "sensor.foxess_grid_import": ("0.0024", {"unit_of_measurement": "kW", "device_class": "power"}),
+            "sensor.foxess_battery_power": ("0.403", {"unit_of_measurement": "kW", "device_class": "power"}),
+            "sensor.foxess_soc": ("85", {"unit_of_measurement": "%", "device_class": "battery"}),
+            "select.foxess_work_mode": ("Self Use", {"options": ["Self Use", "Force Charge"]}),
+            "number.foxess_force_charge_power": ("3000", {"unit_of_measurement": "W"}),
         }
-        hass.states.get.return_value = mock_state
+
+        def _get_state(ent_id):
+            if ent_id not in states:
+                return None
+            val, attrs = states[ent_id]
+            st = MagicMock()
+            st.state = val
+            st.attributes = attrs
+            st.last_updated = None
+            return st
+
+        hass.states.get.side_effect = _get_state
 
         config = {
-            CONF_SENSOR_PV_POWER: "sensor.pv_inverter_power",
+            CONF_INVERTER_TYPE: INVERTER_TYPE_FOXESS,
+            CONF_SENSOR_SOC: "sensor.foxess_soc",
+            CONF_SENSOR_PV_POWER: "sensor.foxess_pv_power",
+            CONF_SENSOR_LOAD_POWER: "sensor.foxess_load_power",
+            CONF_SENSOR_GRID_IMPORT: "sensor.foxess_grid_import",
+            CONF_SENSOR_BATTERY_POWER: "sensor.foxess_battery_power",
+            CONF_FOXESS_SELECT_WORK_MODE: "select.foxess_work_mode",
+            CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER: "number.foxess_force_charge_power",
         }
 
         results = validate_all_entities(hass, config)
-        diag = results.get("sensor.pv_inverter_power")
+        for ent_id in (
+            "sensor.foxess_pv_power",
+            "sensor.foxess_load_power",
+            "sensor.foxess_grid_import",
+            "sensor.foxess_battery_power",
+        ):
+            diag = results.get(ent_id)
+            self.assertIsNotNone(diag)
+            self.assertEqual(diag["status"], "OK")
+            self.assertIsNone(diag["issue"])
+            self.assertIn("kW → W", diag["note"] or "")
 
-        self.assertIsNotNone(diag)
-        self.assertEqual(diag["status"], "WARNING")
-        self.assertIn("x1000", diag["issue"])
+        self.assertEqual(get_critical_configuration_errors(hass, config), [])
 
     def test_valid_entities_pass_with_status_ok(self) -> None:
         """Test that correctly configured entities pass with status OK."""

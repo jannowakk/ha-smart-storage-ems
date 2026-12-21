@@ -11,7 +11,7 @@
           "invert_battery_power": "Invert Battery Power sensor sign (enable if positive means charging, e.g. Sofar / SolaX)",
           "sensor_pv_power": "Current PV Power Sensor",
           "sensor_load_power": "House Consumption Load Sensor",
-          "sensor_grid_import": "Grid Import Power Sensor in Watts [W] (active power, NOT energy in kWh)",
+          "sensor_grid_import": "Grid Import Power Sensor [W / kW] (active power, NOT energy in kWh)",
           "binary_sensor_offgrid": "Off-Grid / Backup Binary Sensor",
           "invert_grid_import": "Invert Grid Import sensor sign (enable if negative means import from grid, e.g. Sofar active_power_pcc_total / FoxESS Grid CT)",
           "invert_offgrid_sensor": "Invert Off-Grid sensor logic (enable if ON means Grid Connected, e.g. Deye ac_grid_relay)",
