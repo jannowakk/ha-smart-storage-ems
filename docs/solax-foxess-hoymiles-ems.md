@@ -18,7 +18,7 @@ Controlling a hybrid inverter from EMHASS forecasts via ad-hoc automations usual
 | **GoodWe** | Native driver (`eco_charge`, `self_use`/`general`, `eco_discharge` standby) | [GoodWe EMS Guide](goodwe-home-assistant-ems.md) |
 | **Deye** | Native driver (ToU slots, SOC Hold, readback verification) | [Deye Setup Guide](INVERTER_DEYE_SETUP_EN.md) |
 | **SolaX** | Native driver (work mode + charge/discharge power control) | Configured via UI Config Flow |
-| **FoxESS** | Native driver (work mode + power limits in Watts) | Configured via UI Config Flow |
+| **FoxESS** | Native driver (work mode + auto W/kW force charge/discharge & export limit) | See FoxESS section below |
 | **Hoymiles** | Native driver (power/percent conversion, hold, force charge) | Configured via UI Config Flow |
 | **Sofar** | Native driver (hold, self-use, force charge/export in Watts) | Configured via UI Config Flow |
 | **Any other brand** | Generic Inverter YAML / template entity adapter | [Generic Inverter Guide](HOWTO_GENERIC_INVERTER_YAML_EN.md) |
@@ -143,6 +143,23 @@ async def stop_proxy():
     async with lock:
         await _reset_logger()
 ```
+
+## FoxESS H1 / H3 / H3 Smart (`nathanmarlor/foxess_modbus`) Entity Mapping
+
+For FoxESS hybrid inverters integrated locally via [`nathanmarlor/foxess_modbus`](https://github.com/nathanmarlor/foxess_modbus):
+
+| Smart Storage EMS Field | Typical `foxess_modbus` Entity | Notes |
+|---|---|---|
+| **Work Mode (`select`)** | `select.*_work_mode` | Supports `Self Use`, `Feed-in First`, `Back-up`, `Force Charge`, `Force Discharge` (falls back automatically to `Back-up`/`Feed-in First` on models/firmwares without dedicated Force options) |
+| **Force Charge Power (`number`)** | `number.*_force_charge_power` | Unit (`kW` or `W`) and `min`/`max`/`step` bounds are auto-detected |
+| **Force Discharge Power (`number`)** | `number.*_force_discharge_power` | Optional; enables controlled `Force Discharge` arbitrage (auto `kW`/`W`) |
+| **Export Power Limit (`number`)** | `number.*_export_power_limit` | Optional; used with **Minimum Target Export Limit** (typically in `W`) |
+| **Battery Power Sensor** | `sensor.*_inverter_battery_power` | Positive = discharge (leave **Invert Battery Power** unchecked) |
+| **Grid Import Sensor** | `sensor.*_grid_ct` (or `sensor.*_grid_consumption`) | `Grid CT` reports import as negative — enable **Invert Grid Import** (not needed for positive-only `Grid Consumption`) |
+
+Important notes for FoxESS H3 Smart:
+- **Disable Mode Scheduler in the FoxESS app** before leaving Observer (Dry-Run) mode so the inverter's built-in schedule does not override local Modbus commands.
+- **Sensor units (`kW` vs `W`):** `foxess_modbus` exposes power sensors (`PV Power`, `Load Power`, `Inverter Battery Power`, `Grid CT`) in `kW`. If your Home Assistant setup requires `W` sensors for EMHASS / EMS telemetry, convert them with a small template sensor (`* 1000`). Control entities (`force_charge_power`, `force_discharge_power`, `export_power_limit`) handle both `W` and `kW` automatically.
 
 ## Related Documentation
 

@@ -47,6 +47,8 @@ from .const import (
     CONF_SOFAR_SELECT_WORK_MODE,
     CONF_FOXESS_SELECT_WORK_MODE,
     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
+    CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER,
+    CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT,
     CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
     CONF_FOXESS_NUMBER_MIN_SOC,
     CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT,
@@ -360,6 +362,26 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
                     description={"suggested_value": data.get(CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER) or None},
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER,
+                    description={"suggested_value": data.get(CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT,
+                    description={"suggested_value": data.get(CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT) or None},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="number")),
+                vol.Optional(
+                    CONF_MIN_EXPORT_LIMIT,
+                    description={"suggested_value": data.get(CONF_MIN_EXPORT_LIMIT)},
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0,
+                        max=50000,
+                        step=100,
+                        unit_of_measurement="W",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
                 vol.Optional(
                     CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
                     description={"suggested_value": data.get(CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID) or None},
@@ -724,6 +746,8 @@ INVERTER_STEP_FIELDS = [
     CONF_SOFAR_BUTTON_COMMIT,
     CONF_FOXESS_SELECT_WORK_MODE,
     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
+    CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER,
+    CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT,
     CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
     CONF_FOXESS_NUMBER_MIN_SOC,
     CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT,

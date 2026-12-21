@@ -415,12 +415,62 @@ if __name__ == "__main__":
         test_foxess_self_consumption,
         test_foxess_force_charge,
         test_foxess_force_export,
+        test_foxess_unit_conversion_kw_and_w_passthrough,
+        test_foxess_missing_unit_inference_and_legacy_magicmock,
+        test_foxess_unsupported_unit_blocks_writes,
+        test_foxess_bounds_clamping_step_snapping_and_corrupt_bounds,
+        test_foxess_invalid_and_non_positive_power_rejected,
+        test_foxess_kw_deadband_hysteresis,
+        test_foxess_force_charge_priority_order_and_fallback,
+        test_foxess_force_discharge_priority_order_and_fallback,
+        test_foxess_unknown_select_options_no_blind_fallback,
+        test_foxess_case_insensitive_select_deduplication,
+        test_foxess_ensure_export_limit_w_kw_caching_and_unavailable,
+        test_foxess_observer_mode_zero_writes,
+        test_foxess_unavailable_unknown_missing_entities,
+        test_foxess_legacy_config_backward_compatibility,
+        test_foxess_exit_force_discharge_and_is_in_self_consumption,
+        test_foxess_r1_mode_transition_deadlock_fixed,
+        test_foxess_r1_legacy_missing_power_register_mode_fallback,
+        test_foxess_r1_partial_failure_and_zero_snap_abort,
+        test_foxess_r1_decimal_deadband_boundary_alignment,
+        test_foxess_r1_positive_min_val_effective_zero,
+        test_foxess_r1_verified_export_limit_escalation,
+        test_foxess_r1_detect_power_unit_and_mapping_proxy,
+        test_foxess_r1_snap_and_clamp_edge_cases,
+        test_foxess_r1_match_option_blank_and_nonfinite_state,
+        test_foxess_ha_wiring_contracts_config_flow_and_translations,
     )
     test_foxess_hold_battery()
     test_foxess_self_consumption()
     test_foxess_force_charge()
     test_foxess_force_export()
-    print("✓ TestFoxessDriver (hold, self-use, force charge, force export in Watts) passed")
+    test_foxess_unit_conversion_kw_and_w_passthrough()
+    test_foxess_missing_unit_inference_and_legacy_magicmock()
+    test_foxess_unsupported_unit_blocks_writes()
+    test_foxess_bounds_clamping_step_snapping_and_corrupt_bounds()
+    test_foxess_invalid_and_non_positive_power_rejected()
+    test_foxess_kw_deadband_hysteresis()
+    test_foxess_force_charge_priority_order_and_fallback()
+    test_foxess_force_discharge_priority_order_and_fallback()
+    test_foxess_unknown_select_options_no_blind_fallback()
+    test_foxess_case_insensitive_select_deduplication()
+    test_foxess_ensure_export_limit_w_kw_caching_and_unavailable()
+    test_foxess_observer_mode_zero_writes()
+    test_foxess_unavailable_unknown_missing_entities()
+    test_foxess_legacy_config_backward_compatibility()
+    test_foxess_exit_force_discharge_and_is_in_self_consumption()
+    test_foxess_r1_mode_transition_deadlock_fixed()
+    test_foxess_r1_legacy_missing_power_register_mode_fallback()
+    test_foxess_r1_partial_failure_and_zero_snap_abort()
+    test_foxess_r1_decimal_deadband_boundary_alignment()
+    test_foxess_r1_positive_min_val_effective_zero()
+    test_foxess_r1_verified_export_limit_escalation()
+    test_foxess_r1_detect_power_unit_and_mapping_proxy()
+    test_foxess_r1_snap_and_clamp_edge_cases()
+    test_foxess_r1_match_option_blank_and_nonfinite_state()
+    test_foxess_ha_wiring_contracts_config_flow_and_translations()
+    print("✓ TestFoxessDriver (4 legacy + 15 edge-case + 9 Review-1 + HA wiring tests) passed")
 
     from tests.test_solax_driver import (
         test_solax_hold_battery,

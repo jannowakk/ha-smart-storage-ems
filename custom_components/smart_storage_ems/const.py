@@ -102,9 +102,11 @@ CONF_SOFAR_NUMBER_DISCHARGE_POWER = "sofar_number_discharge_power"
 CONF_SOFAR_BUTTON_COMMIT = "sofar_button_commit"
 DEFAULT_SOFAR_MAX_POWER = 3680  # Watts (standard HYD 3600-ES / 3K-6K-EP)
 
-# Configuration Keys - FoxESS Inverter HAL (H1, H3, AIO, KH)
+# Configuration Keys - FoxESS Inverter HAL (H1, H3, H3 Smart, AIO, KH)
 CONF_FOXESS_SELECT_WORK_MODE = "foxess_select_work_mode"
 CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER = "foxess_number_force_charge_power"
+CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER = "foxess_number_force_discharge_power"
+CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT = "foxess_number_export_power_limit"
 CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID = "foxess_number_min_soc_on_grid"
 CONF_FOXESS_NUMBER_MIN_SOC = "foxess_number_min_soc"
 CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT = "foxess_number_max_charge_current"
