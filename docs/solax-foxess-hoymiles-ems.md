@@ -40,7 +40,10 @@ Controlling a hybrid inverter from EMHASS forecasts via ad-hoc automations usual
 | **Work Mode (`select`)** | `select.*_energy_storage_mode` | Driver switches between `Self Use` and `Passive Mode` |
 | **Charge Power (`number`)** | `number.*_passive_maximum_battery_power` | Upper bound of Passive Mode `[min, max]` window |
 | **Discharge Power (`number`)** | `number.*_passive_minimum_battery_power` | Lower bound of Passive Mode `[min, max]` window (auto-detected negative/bidirectional range) |
-| **Commit Button (`button`)** | `button.*_passive_update_battery_charge_discharge` | Optional; sends Passive Mode frame on change and keeps watchdog alive |
+| **Commit Button (`button`)** | `button.*_passive_update_battery_charge_discharge` | Required for `solax_modbus` G3; sends the Passive Mode setpoint frame on change (never map `*timeout*` buttons here — EEPROM protection) |
+
+Important one-time setup for Sofar G3 (`solax_modbus`):
+- **Disable `Passive: Timeout` once before running EMS:** in Home Assistant set `select.*_passive_timeout` to **`Disabled`** and press **`button.*_passive_update_timeout` once**. Simply changing the dropdown does not write to the inverter until the update button is pressed. If a finite timeout (e.g., `5 Hours`) with `Force Standby` remains active, long `Passive Mode` Hold windows will expire into `Force Standby`, causing subsequent grid-charge commands to drop back to `0 W` after ~60 s (if already stuck, switch `Energy Storage Mode` to `Self Use` → `Passive Mode` once after saving `Disabled`).
 
 ### Optional: Using `solax_modbus` Over Factory Solarman Stick (LSW-3) Without RS485
 
