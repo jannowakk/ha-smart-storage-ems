@@ -360,6 +360,11 @@ if __name__ == "__main__":
         test_hoymiles_force_charge,
         test_hoymiles_charge_keeps_user_discharge_limit,
         test_hoymiles_offgrid_restores_remembered_discharge_limit,
+        test_hoymiles_cloud_modes_and_step_quantization,
+        test_hoymiles_cloud_reserve_soc_hold_and_restore,
+        test_hoymiles_esphome_watt_unit_and_clamp,
+        test_hoymiles_unmatched_select_option_no_invalid_write,
+        test_hoymiles_observer_mode_zero_writes,
     )
     test_hoymiles_power_to_percent()
     test_hoymiles_hold_battery()
@@ -367,7 +372,12 @@ if __name__ == "__main__":
     test_hoymiles_force_charge()
     test_hoymiles_charge_keeps_user_discharge_limit()
     test_hoymiles_offgrid_restores_remembered_discharge_limit()
-    print("✓ TestHoymilesDriver (power/percent conversion, hold, self-use, force charge) passed")
+    test_hoymiles_cloud_modes_and_step_quantization()
+    test_hoymiles_cloud_reserve_soc_hold_and_restore()
+    test_hoymiles_esphome_watt_unit_and_clamp()
+    test_hoymiles_unmatched_select_option_no_invalid_write()
+    test_hoymiles_observer_mode_zero_writes()
+    print("✓ TestHoymilesDriver (Modbus + Cloud modes, step/W quantization, Reserve-SoC HOLD, off-grid, observer) passed")
 
     from tests.test_sofar_driver import (
         test_sofar_hold_battery,

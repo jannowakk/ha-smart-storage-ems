@@ -86,12 +86,13 @@ DEFAULT_DEYE_HOLD_MODE = DEYE_HOLD_MODE_DISCHARGE_CURRENT
 DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE = 51.2  # Volts (standard 48V / 16S LiFePO4)
 DEFAULT_DEYE_MAX_CURRENT = 100.0  # Amperes
 
-# Configuration Keys - Hoymiles HIT Inverter HAL
+# Configuration Keys - Hoymiles HIT/HYT Inverter HAL (ESPHome Modbus / Hoymiles Cloud)
 CONF_HOYMILES_SELECT_EMS_MODE = "hoymiles_select_ems_mode"
 CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER = "hoymiles_number_max_charge_power"
 CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER = "hoymiles_number_max_discharge_power"
 CONF_HOYMILES_NUMBER_FORCE_CHARGE_SOC = "hoymiles_number_force_charge_soc"
 CONF_HOYMILES_NUMBER_FORCE_DISCHARGE_SOC = "hoymiles_number_force_discharge_soc"
+CONF_HOYMILES_NUMBER_SELF_USE_RESERVE_SOC = "hoymiles_number_self_use_reserve_soc"
 CONF_HOYMILES_RATED_POWER = "hoymiles_rated_power"
 DEFAULT_HOYMILES_RATED_POWER = 10000  # Watts (standard HIT-10L-G3)
 
