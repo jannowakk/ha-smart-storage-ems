@@ -44,6 +44,9 @@
           "sofar_number_charge_power": "Sofar: Battery Charge Power Command (W, number)",
           "sofar_number_discharge_power": "Sofar: Battery Discharge Power Command (W, number)",
           "sofar_button_commit": "Sofar: Passive Mode Commit Button (optional, solax_modbus)"
+        },
+        "data_description": {
+          "sofar_button_commit": "Use only Passive: Update Battery Charge/Discharge (never *timeout*). Also set Passive: Timeout to Disabled and press Passive: Update Timeout once."
         }
       },
       "emhass": {
@@ -149,6 +152,9 @@
           "solax_number_discharge_current": "SolaX: Battery Discharge Max Current (A, number, optional)",
           "solax_sensor_battery_voltage": "SolaX: Battery Voltage Sensor Entity (V, optional)",
           "solax_battery_nominal_voltage": "SolaX: Battery Nominal Voltage (default: 200.0 V)"
+        },
+        "data_description": {
+          "sofar_button_commit": "Use only Passive: Update Battery Charge/Discharge (never *timeout*). Also set Passive: Timeout to Disabled and press Passive: Update Timeout once."
         }
       }
     },
@@ -231,6 +237,9 @@
           "solax_number_discharge_current": "SolaX: Battery Discharge Max Current (A, number, optional)",
           "solax_sensor_battery_voltage": "SolaX: Battery Voltage Sensor Entity (V, optional)",
           "solax_battery_nominal_voltage": "SolaX: Battery Nominal Voltage (default: 200.0 V)"
+        },
+        "data_description": {
+          "sofar_button_commit": "Use only Passive: Update Battery Charge/Discharge (never *timeout*). Also set Passive: Timeout to Disabled and press Passive: Update Timeout once."
         }
       },
       "emhass": {

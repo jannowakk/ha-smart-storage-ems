@@ -747,6 +747,21 @@ CONTRACT_REGISTRY: list[EntityContract] = [
 ]
 
 
+def _find_sofar_passive_timeout_state(hass: HomeAssistant, config: dict[str, Any]) -> tuple[str, Any] | None:
+    """Locate companion Sofar G3 solax_modbus `select.*_passive_timeout` entity if present."""
+    work_mode_ent = str(config.get(CONF_SOFAR_SELECT_WORK_MODE) or "").strip()
+    if work_mode_ent and "." in work_mode_ent:
+        _, obj_id = work_mode_ent.split(".", 1)
+        for suffix in ("_energy_storage_mode", "_work_mode", "_storage_mode"):
+            if obj_id.endswith(suffix):
+                candidate = f"select.{obj_id[:-len(suffix)]}_passive_timeout"
+                st = hass.states.get(candidate)
+                if st is not None:
+                    return (candidate, st)
+                break
+    return None
+
+
 def validate_all_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Execute contract validation for all configured entities in Smart Storage EMS."""
     results: dict[str, dict[str, Any]] = {}
@@ -783,6 +798,35 @@ def validate_all_entities(hass: HomeAssistant, config: dict[str, Any]) -> dict[s
             "raw_attribute": raw_details,
             "last_updated": res.last_updated,
         }
+
+    if current_inv == INVERTER_TYPE_SOFAR:
+        timeout_match = _find_sofar_passive_timeout_state(hass, config)
+        if timeout_match is not None:
+            timeout_ent_id, timeout_st = timeout_match
+            raw_state = str(getattr(timeout_st, "state", "") or "").strip()
+            if raw_state and raw_state.lower() not in ("unavailable", "unknown"):
+                is_disabled = raw_state.lower() == "disabled"
+                results[timeout_ent_id] = {
+                    "label": "Passive Timeout (Sofar)",
+                    "status": "OK" if is_disabled else "WARNING",
+                    "state": raw_state,
+                    "unit": None,
+                    "device_class": None,
+                    "issue": (
+                        None
+                        if is_disabled
+                        else (
+                            f"Passive: Timeout ustawiony na '{raw_state}' zamiast 'Disabled'. "
+                            "Ustaw 'Disabled' i wciśnij raz przycisk 'Passive: Update Timeout' "
+                            "(inaczej po wygaśnięciu ładowanie spadnie po ~60 s do 0 W)."
+                        )
+                    ),
+                    "note": "Disabled (OK)" if is_disabled else None,
+                    "raw_attribute": None,
+                    "last_updated": getattr(timeout_st, "last_updated", None).isoformat()
+                    if getattr(timeout_st, "last_updated", None) is not None
+                    else None,
+                }
     return results
 
 

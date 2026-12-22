@@ -183,7 +183,8 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       .replace(/^Wartość '([^']+)' nie jest skończoną liczbą!$/, "Value '$1' is not a finite number!")
       .replace(/^Wartość '([^']+)' nie jest poprawną liczbą!$/, "Value '$1' is not a valid number!")
       .replace(/^Encja istnieje, ale brakuje atrybutu '([^']+)'!$/, "Entity exists, but attribute '$1' is missing!")
-      .replace(/^Atrybut '([^']+)' ma tylko (\d+) próbek \(oczekiwano min\. 24\/48\)!$/, "Attribute '$1' has only $2 samples (expected min. 24/48)!");
+      .replace(/^Atrybut '([^']+)' ma tylko (\d+) próbek \(oczekiwano min\. 24\/48\)!$/, "Attribute '$1' has only $2 samples (expected min. 24/48)!")
+      .replace(/^Passive: Timeout ustawiony na '([^']+)' zamiast 'Disabled'\..*$/, "Passive: Timeout is set to '$1' instead of 'Disabled'. Set it to 'Disabled' and press 'Passive: Update Timeout' once (otherwise charging drops to 0 W after ~60 s once timeout expires).");
   }
 
   _translateBackendText(text) {

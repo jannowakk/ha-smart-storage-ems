@@ -44,6 +44,9 @@
           "sofar_number_charge_power": "Sofar: Moc ładowania baterii (W, number)",
           "sofar_number_discharge_power": "Sofar: Moc rozładowania baterii (W, number)",
           "sofar_button_commit": "Sofar: Przycisk zatwierdzania Passive Mode (opcjonalny, solax_modbus)"
+        },
+        "data_description": {
+          "sofar_button_commit": "Wybierz wyłącznie Passive: Update Battery Charge/Discharge (nigdy *timeout*). Jednorazowo ustaw też Passive: Timeout na Disabled i wciśnij raz Passive: Update Timeout."
         }
       },
       "emhass": {
@@ -149,6 +152,9 @@
           "solax_number_discharge_current": "SolaX: Limit prądu rozładowania (Discharge Max Current, A, number)",
           "solax_sensor_battery_voltage": "SolaX: Sensor napięcia baterii (opcjonalny, sensor)",
           "solax_battery_nominal_voltage": "SolaX: Napięcie nominalne baterii (V, domyślnie: 200.0)"
+        },
+        "data_description": {
+          "sofar_button_commit": "Wybierz wyłącznie Passive: Update Battery Charge/Discharge (nigdy *timeout*). Jednorazowo ustaw też Passive: Timeout na Disabled i wciśnij raz Passive: Update Timeout."
         }
       }
     },
@@ -231,6 +237,9 @@
           "solax_number_discharge_current": "SolaX: Limit prądu rozładowania (Discharge Max Current, A, number)",
           "solax_sensor_battery_voltage": "SolaX: Sensor napięcia baterii (opcjonalny, sensor)",
           "solax_battery_nominal_voltage": "SolaX: Napięcie nominalne baterii (V, domyślnie: 200.0)"
+        },
+        "data_description": {
+          "sofar_button_commit": "Wybierz wyłącznie Passive: Update Battery Charge/Discharge (nigdy *timeout*). Jednorazowo ustaw też Passive: Timeout na Disabled i wciśnij raz Passive: Update Timeout."
         }
       },
       "emhass": {

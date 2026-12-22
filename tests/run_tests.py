@@ -391,6 +391,7 @@ if __name__ == "__main__":
         test_invert_grid_import_sign,
         test_sofar_g3_bidirectional_window_charge_export_hold,
         test_sofar_standby_prevention_and_button_contract,
+        test_sofar_passive_timeout_diagnostic_warning,
     )
     test_sofar_hold_battery()
     test_sofar_self_consumption()
@@ -403,6 +404,7 @@ if __name__ == "__main__":
     test_invert_grid_import_sign()
     test_sofar_g3_bidirectional_window_charge_export_hold()
     test_sofar_standby_prevention_and_button_contract()
+    test_sofar_passive_timeout_diagnostic_warning()
     print("✓ TestSofarDriver (hold, self-use, force charge, force export, optional power entities) passed")
 
     from tests.test_dynamic_parser import (

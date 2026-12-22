@@ -491,3 +491,48 @@ def test_sofar_standby_prevention_and_button_contract():
     health = validate_all_entities(hass, config)
     btn_res = health.get("button.sofar_passive_update")
     assert btn_res is not None and btn_res["status"] == "OK", f"Expected OK for unknown button, got: {btn_res}"
+
+
+def test_sofar_passive_timeout_diagnostic_warning():
+    """Diagnostic contracts warn when Sofar G3 select.*_passive_timeout != Disabled without blocking control."""
+    from custom_components.smart_storage_ems.contracts import (
+        get_critical_configuration_errors,
+        validate_all_entities,
+    )
+
+    timeout_state = {"val": "5 Hours"}
+    hass = MagicMock()
+
+    def mock_get(entity_id):
+        if entity_id == "select.sofar_inverter_foto_energy_storage_mode":
+            return MagicMock(state="Passive Mode", attributes={"options": ["Self Use", "Passive Mode"]}, last_updated=None)
+        if entity_id == "select.sofar_inverter_foto_passive_timeout":
+            if timeout_state["val"] is None:
+                return None
+            return MagicMock(state=timeout_state["val"], attributes={"options": ["Disabled", "5 Hours"]}, last_updated=None)
+        return None
+
+    hass.states.get = mock_get
+    config = {
+        "inverter_type": INVERTER_TYPE_SOFAR,
+        CONF_SOFAR_SELECT_WORK_MODE: "select.sofar_inverter_foto_energy_storage_mode",
+    }
+
+    # 1) Non-Disabled timeout -> WARNING in diagnostics, never a critical Safety Halt error
+    health = validate_all_entities(hass, config)
+    t_res = health.get("select.sofar_inverter_foto_passive_timeout")
+    assert t_res is not None and t_res["status"] == "WARNING", f"Expected WARNING, got: {t_res}"
+    assert "5 Hours" in (t_res["issue"] or "") and "Disabled" in (t_res["issue"] or "")
+    crit = get_critical_configuration_errors(hass, config)
+    assert not any(e.get("entity_id") == "select.sofar_inverter_foto_passive_timeout" for e in crit)
+
+    # 2) Disabled timeout -> OK
+    timeout_state["val"] = "Disabled"
+    health_ok = validate_all_entities(hass, config)
+    t_ok = health_ok.get("select.sofar_inverter_foto_passive_timeout")
+    assert t_ok is not None and t_ok["status"] == "OK" and t_ok["issue"] is None, f"Expected OK, got: {t_ok}"
+
+    # 3) Missing entity (non-solax_modbus profile) -> not added
+    timeout_state["val"] = None
+    health_none = validate_all_entities(hass, config)
+    assert "select.sofar_inverter_foto_passive_timeout" not in health_none
