@@ -835,7 +835,6 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const t = this._t();
     if (!this.content) {
       this._card = document.createElement('ha-card');
-      this._card.header = this.config?.title || t.defaultTitle;
       this._card.style.background = 'linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%)';
       this._card.style.border = '1px solid rgba(56, 189, 248, 0.24)';
       this._card.style.borderRadius = '18px';
@@ -843,9 +842,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       this._card.style.boxShadow = '0 10px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.12)';
       this._card.style.overflow = 'hidden';
       this._card.style.overflowAnchor = 'none';
-      this._card.style.setProperty('--ha-card-header-color', '#f8fafc');
       this.content = document.createElement('div');
-      this.content.style.padding = '0 16px 16px 16px';
+      this.content.style.padding = '16px';
       this.content.style.position = 'relative';
       this.content.style.overflowAnchor = 'none';
       this._card.appendChild(this.content);
@@ -856,7 +854,6 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       return;
     } else if (this._lastRenderedLang !== this._lang()) {
       this._lastRenderedLang = this._lang();
-      if (!this.config?.title) this._card.header = t.defaultTitle;
       this._initCanvas();
       this.render(true);
       return;
@@ -1425,9 +1422,36 @@ class SmartStorageChartCard extends _BaseHTMLElement {
           font-size: 0.67rem;
           white-space: normal;
         }
+        /* === CHART TOP BAR (consistent across all 4 cards) === */
+        .chart-top-bar {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          margin-bottom: 12px;
+        }
+        .chart-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .chart-logo {
+          width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+          display: flex; align-items: center; justify-content: center;
+          background: linear-gradient(135deg, #0ea5e9 0%, #22c55e 100%);
+          box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+        .chart-title {
+          font-size: 1.04rem; font-weight: 700; letter-spacing: -0.01em;
+          line-height: 1.2; color: inherit;
+        }
       </style>
 
       <div class="chart-wrapper">
+        <div class="chart-top-bar">
+          <div class="chart-brand">
+            <div class="chart-logo">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 17 9 11 13 15 21 7"/>
+                <polyline points="14 7 21 7 21 14"/>
+              </svg>
+            </div>
+            <span class="chart-title">${escapeHtml(this.config?.title || t.defaultTitle)}</span>
+          </div>
+        </div>
         <!-- 4 KPI Metrics -->
         <div class="kpi-row">
           <div class="kpi-card">
