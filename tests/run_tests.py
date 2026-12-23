@@ -414,6 +414,10 @@ if __name__ == "__main__":
         test_octopus_30min_rates,
         test_nordpool_flat_today_24h,
         test_scalar_fallback,
+        test_rce_pse_15min_prices_start_dtime_and_rce_pln,
+        test_mwh_unit_scales_to_kwh,
+        test_explicit_attr_unit_prod_price_forecasts,
+        test_solcast_tuple_detailed_forecast,
     )
     test_nordpool_raw_today_tomorrow()
     test_entsoe_prices_today()
@@ -421,7 +425,11 @@ if __name__ == "__main__":
     test_octopus_30min_rates()
     test_nordpool_flat_today_24h()
     test_scalar_fallback()
-    print("✓ TestDynamicPriceParser (Nord Pool, ENTSO-E, Tibber, Octopus, flat today/tomorrow, scalar) passed")
+    test_rce_pse_15min_prices_start_dtime_and_rce_pln()
+    test_mwh_unit_scales_to_kwh()
+    test_explicit_attr_unit_prod_price_forecasts()
+    test_solcast_tuple_detailed_forecast()
+    print("✓ TestDynamicPriceParser (Nord Pool, ENTSO-E, Tibber, Octopus, RCE PSE, MWh, tuple Solcast) passed")
     from tests.test_foxess_driver import (
         test_foxess_hold_battery,
         test_foxess_self_consumption,

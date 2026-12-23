@@ -267,14 +267,14 @@ class EntityContract:
             if cand is None and hasattr(st, "attributes"):
                 cand = st.attributes.get("forecasts") or st.attributes.get("list")
 
-            if not isinstance(cand, list):
+            if not isinstance(cand, (list, tuple)):
                 # Attempt to parse json state
                 try:
                     cand = json.loads(val)
                 except (ValueError, TypeError, json.JSONDecodeError):
                     cand = None
 
-            if not isinstance(cand, list):
+            if not isinstance(cand, (list, tuple)):
                 return ent_id, ValidationResult(
                     status="WARNING",
                     issue=f"Encja istnieje, ale nie zawiera atrybutu wektora ani listy JSON (szukano '{attr_name}')!",

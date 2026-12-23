@@ -51,7 +51,7 @@ def build_rolling_pv_forecast(
         state = hass.states.get(custom_entity)
         if state and state.state not in ("unavailable", "unknown"):
             raw_list = state.attributes.get(custom_attr)
-            if isinstance(raw_list, list) and raw_list:
+            if isinstance(raw_list, (list, tuple)) and raw_list:
                 mult = get_power_unit_multiplier(state.attributes)
                 clean_list = []
                 for x in raw_list[:horizon_steps]:
@@ -81,7 +81,7 @@ def build_rolling_pv_forecast(
             continue
 
         detailed = state.attributes.get("detailedForecast") or state.attributes.get("detailedHourly")
-        if not detailed or not isinstance(detailed, list):
+        if not detailed or not isinstance(detailed, (list, tuple)):
             continue
 
         for item in detailed:
@@ -105,7 +105,10 @@ def build_rolling_pv_forecast(
 
             ts = int(dt.timestamp())
             # Solcast pv_estimate is in kW; convert to Watts (* 1000)
-            pv_estimate_kw = float(item.get("pv_estimate", item.get("pv_estimate10", 0.0)) or 0.0)
+            raw_est = item.get("pv_estimate")
+            if raw_est is None:
+                raw_est = item.get("pv_estimate10", 0.0)
+            pv_estimate_kw = float(raw_est or 0.0)
             solcast_data[ts] = max(0.0, pv_estimate_kw * 1000.0)
             solcast_has_data = True
 

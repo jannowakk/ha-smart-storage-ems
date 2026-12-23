@@ -39,8 +39,12 @@ def _extract_dict_entry(item: dict[str, Any], fallback_tz: Any) -> tuple[datetim
         item.get("start")
         or item.get("startsAt")
         or item.get("start_time")
+        or item.get("start_dtime")
         or item.get("time")
         or item.get("date")
+        or item.get("datetime")
+        or item.get("dtime")
+        or item.get("dtime_utc")
         or item.get("timestamp")
         or item.get("from")
     )
@@ -52,6 +56,10 @@ def _extract_dict_entry(item: dict[str, Any], fallback_tz: Any) -> tuple[datetim
         "value_inc_vat",
         "price_per_kwh",
         "per_kwh",
+        "rce_pln",
+        "unit_prod_price",
+        "unit_load_cost",
+        "cena",
         "kwh",
         "spot_price",
         "tariff",
@@ -109,7 +117,7 @@ def _slice_timed_entries(
         # Otherwise find the active interval covering cur_start (e.g. 60-min native steps)
         active_price = None
         for dt, p in entries_sorted:
-            if dt <= cur_start < dt + timedelta(minutes=max(step_minutes, 30)):
+            if dt <= cur_start < dt + timedelta(minutes=step_minutes):
                 active_price = p
                 break
         if active_price is not None:
@@ -155,8 +163,8 @@ def _slice_midnight_float_array(
 
 
 def _parse_list_or_dicts(raw: Any, now_dt: datetime, horizon: int) -> list[float]:
-    """Parse either a list of dicts (with timestamps) or a flat list of numbers."""
-    if not isinstance(raw, list) or not raw:
+    """Parse either a list/tuple of dicts (with timestamps) or a flat list/tuple of numbers."""
+    if not isinstance(raw, (list, tuple)) or not raw:
         return []
     if isinstance(raw[0], dict):
         timed: list[tuple[datetime, float]] = []
@@ -199,12 +207,19 @@ def parse_dynamic_price_sensor(
 
     attrs = getattr(state_obj, "attributes", None) or {}
     attr_clean = (explicit_attr or "").strip()
+    raw_unit = attrs.get("unit_of_measurement")
+    scale = 0.001 if (isinstance(raw_unit, str) and "/mwh" in raw_unit.lower()) else 1.0
+
+    def _apply_scale(vals: list[float]) -> list[float]:
+        if scale == 1.0:
+            return vals
+        return [round(v * scale, 4) for v in vals]
 
     # 1. Explicit attribute requested by user (if not empty / 'auto')
     if attr_clean and attr_clean.lower() != "auto" and attr_clean in attrs:
         parsed = _parse_list_or_dicts(attrs[attr_clean], now_dt, horizon)
         if parsed:
-            return parsed
+            return _apply_scale(parsed)
 
     # 2. Paired today + tomorrow dict attributes (Nord Pool raw_today/raw_tomorrow, ENTSO-E prices_today/prices_tomorrow, Tibber today/tomorrow)
     for today_key, tomorrow_key in (
@@ -214,31 +229,31 @@ def parse_dynamic_price_sensor(
     ):
         t_val = attrs.get(today_key)
         tm_val = attrs.get(tomorrow_key)
-        if isinstance(t_val, list) and t_val:
+        if isinstance(t_val, (list, tuple)) and t_val:
             if isinstance(t_val[0], dict):
-                combined_dicts = list(t_val) + (list(tm_val) if isinstance(tm_val, list) else [])
+                combined_dicts = list(t_val) + (list(tm_val) if isinstance(tm_val, (list, tuple)) else [])
                 parsed = _parse_list_or_dicts(combined_dicts, now_dt, horizon)
                 if parsed:
-                    return parsed
+                    return _apply_scale(parsed)
             else:
                 try:
                     t_floats = [float(x) for x in t_val if x is not None]
-                    tm_floats = [float(x) for x in tm_val if x is not None] if isinstance(tm_val, list) else []
+                    tm_floats = [float(x) for x in tm_val if x is not None] if isinstance(tm_val, (list, tuple)) else []
                     if t_floats:
-                        return _slice_midnight_float_array(t_floats, tm_floats, now_dt, horizon)
+                        return _apply_scale(_slice_midnight_float_array(t_floats, tm_floats, now_dt, horizon))
                 except (ValueError, TypeError):
                     pass
 
-    # 3. Single list/dict attributes (Octopus rates, EPEX data, Amber forecasts, generic list/prices)
+    # 3. Single list/dict attributes (Octopus rates, EPEX data, Amber forecasts, RCE PSE prices, generic list/prices)
     for key in ("rates", "data", "forecasts", "prices", "list", "values"):
-        if key in attrs and isinstance(attrs[key], list) and attrs[key]:
+        if key in attrs and isinstance(attrs[key], (list, tuple)) and attrs[key]:
             parsed = _parse_list_or_dicts(attrs[key], now_dt, horizon)
             if parsed:
-                return parsed
+                return _apply_scale(parsed)
 
     # 4. Fallback to scalar state if numeric
     try:
-        scalar = float(state_obj.state)
+        scalar = float(state_obj.state) * scale
         return [round(scalar, 4)] * horizon
     except (ValueError, TypeError, AttributeError):
         return []
