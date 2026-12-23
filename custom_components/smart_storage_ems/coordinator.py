@@ -2215,14 +2215,18 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "import_guard_active_override": self.import_guard.active_override,
                 "import_guard_trigger_count": getattr(self.import_guard, "_trigger_count", 0),
             },
-            "eeprom_writes": {
-                "total_count": self.inverter_write_count,
-                "last_write_entity": getattr(self.inverter, "last_write_entity", None),
-                "last_write_value": getattr(self.inverter, "last_write_value", None),
-                "last_write_time": getattr(self.inverter, "last_write_time", None),
-                "writes_by_entity": getattr(self.inverter, "writes_by_entity", {}),
-                "recent_writes": getattr(self.inverter, "writes_log", []),
-            },
+            "eeprom_writes": (
+                self.inverter.get_write_stats()
+                if hasattr(self.inverter, "get_write_stats")
+                else {
+                    "total_count": self.inverter_write_count,
+                    "last_write_entity": getattr(self.inverter, "last_write_entity", None),
+                    "last_write_value": getattr(self.inverter, "last_write_value", None),
+                    "last_write_time": getattr(self.inverter, "last_write_time", None),
+                    "writes_by_entity": getattr(self.inverter, "writes_by_entity", {}),
+                    "recent_writes": getattr(self.inverter, "writes_log", []),
+                }
+            ),
             "recent_decisions": list(self._decision_history),
             "recent_logs": recent_logs,
             "energy_ledger": self.get_energy_snapshot(),

@@ -32,6 +32,13 @@ const DIAG_I18N = {
     sec_inverter: 'Odczyt Zwrotny Falownika (Home Assistant)',
     sec_eeprom: 'Pamięć Falownika (Ochrona EEPROM)',
     writes_unit: 'zapisów',
+    per_day_unit: '/ dobę',
+    eeprom_today: 'Dziś',
+    eeprom_month: 'Miesiąc',
+    eeprom_year: 'Rok',
+    eeprom_total: 'Łącznie',
+    eeprom_prev: 'poprz.',
+    eeprom_since: 'od',
     lbl_last_write: 'Ostatni fizyczny zapis:',
     steps_48h: 'kroków (48h)',
     stat_min: 'MIN',
@@ -83,6 +90,13 @@ const DIAG_I18N = {
     sec_inverter: 'Inverter Readback (Home Assistant)',
     sec_eeprom: 'Inverter Memory (EEPROM Protection)',
     writes_unit: 'writes',
+    per_day_unit: '/ day',
+    eeprom_today: 'Today',
+    eeprom_month: 'Month',
+    eeprom_year: 'Year',
+    eeprom_total: 'Total',
+    eeprom_prev: 'prev.',
+    eeprom_since: 'since',
     lbl_last_write: 'Last physical write:',
     steps_48h: 'steps (48h)',
     stat_min: 'MIN',
@@ -525,28 +539,71 @@ class SmartStorageDiagnosticCard extends HTMLElement {
           : (writesSensor && writesSensor.state !== 'unavailable' && writesSensor.state !== 'unknown');
         if (!isEnabled) return '';
         const eeprom = (writesSensor && writesSensor.attributes) || attrs.eeprom_writes || {};
+        const diagEeprom = attrs.eeprom_writes || {};
         const total = (writesSensor && writesSensor.state && !isNaN(parseInt(writesSensor.state)))
           ? parseInt(writesSensor.state)
-          : (eeprom.total_count || 0);
-        const rawEnt = eeprom.last_write_entity || eeprom.ostatni_zapis_encja;
-        const rawVal = eeprom.last_write_value !== undefined ? eeprom.last_write_value : eeprom.ostatnia_wartosc;
+          : (eeprom.total_count ?? diagEeprom.total_count ?? 0);
+        const writesToday = eeprom.writes_today ?? diagEeprom.writes_today ?? null;
+        const writesMonth = eeprom.writes_this_month ?? diagEeprom.writes_this_month ?? null;
+        const writesPrevMonth = eeprom.writes_prev_month ?? diagEeprom.writes_prev_month ?? null;
+        const writesYear = eeprom.writes_this_year ?? diagEeprom.writes_this_year ?? null;
+        const writesPrevYear = eeprom.writes_prev_year ?? diagEeprom.writes_prev_year ?? null;
+        const avgPerDay = eeprom.avg_per_day ?? diagEeprom.avg_per_day ?? null;
+        const trackingSince = eeprom.tracking_since || diagEeprom.tracking_since || null;
+
+        const rawEnt = eeprom.last_write_entity || eeprom.ostatni_zapis_encja || diagEeprom.last_write_entity;
+        const rawVal = eeprom.last_write_value !== undefined ? eeprom.last_write_value : (eeprom.ostatnia_wartosc !== undefined ? eeprom.ostatnia_wartosc : diagEeprom.last_write_value);
         const lastEnt = rawEnt ? `${rawEnt.split('.').pop()} (${rawVal !== undefined ? rawVal : '-'})` : this._t('none');
-        const rawTime = eeprom.last_write_time || eeprom.czas_ostatniego_zapisu;
+        const rawTime = eeprom.last_write_time || eeprom.czas_ostatniego_zapisu || diagEeprom.last_write_time;
         const lastTime = rawTime ? new Date(rawTime).toLocaleTimeString() : '-';
-        const byEnt = eeprom.writes_by_entity || eeprom.zapisy_wedlug_encji || {};
+        const byEnt = eeprom.writes_by_entity || eeprom.zapisy_wedlug_encji || diagEeprom.writes_by_entity || {};
         const breakdown = Object.entries(byEnt).map(([k, v]) => `<span class="dg-eeprom-chip">${escapeHtml(k.split('.').pop())}: <b>${escapeHtml(v)}</b></span>`).join('');
-        const isHigh = total > 200;
+
+        const hasPeriodStats = avgPerDay !== null || writesToday !== null;
+        const isHigh = hasPeriodStats
+          ? ((avgPerDay !== null && Number(avgPerDay) > 25) || (writesToday !== null && Number(writesToday) > 30))
+          : false;
+        const pillText = avgPerDay !== null
+          ? `${Number(avgPerDay).toFixed(1)} ${this._t('per_day_unit')}`
+          : `${total} ${this._t('writes_unit')}`;
+
+        const statsGridHtml = hasPeriodStats ? `
+          <div class="dg-eeprom-grid">
+            <div class="dg-eeprom-stat">
+              <div class="dg-eeprom-stat-lbl">${this._t('eeprom_today')}</div>
+              <div class="dg-eeprom-stat-val">${escapeHtml(writesToday !== null ? writesToday : '—')}</div>
+              <div class="dg-eeprom-stat-sub">&nbsp;</div>
+            </div>
+            <div class="dg-eeprom-stat">
+              <div class="dg-eeprom-stat-lbl">${this._t('eeprom_month')}</div>
+              <div class="dg-eeprom-stat-val">${escapeHtml(writesMonth !== null ? writesMonth : '—')}</div>
+              <div class="dg-eeprom-stat-sub">${this._t('eeprom_prev')} ${escapeHtml(writesPrevMonth !== null ? writesPrevMonth : '—')}</div>
+            </div>
+            <div class="dg-eeprom-stat">
+              <div class="dg-eeprom-stat-lbl">${this._t('eeprom_year')}</div>
+              <div class="dg-eeprom-stat-val">${escapeHtml(writesYear !== null ? writesYear : '—')}</div>
+              <div class="dg-eeprom-stat-sub">${this._t('eeprom_prev')} ${escapeHtml(writesPrevYear !== null ? writesPrevYear : '—')}</div>
+            </div>
+            <div class="dg-eeprom-stat">
+              <div class="dg-eeprom-stat-lbl">${this._t('eeprom_total')}</div>
+              <div class="dg-eeprom-stat-val">${escapeHtml(total)}</div>
+              <div class="dg-eeprom-stat-sub">${trackingSince ? `${this._t('eeprom_since')} ${escapeHtml(trackingSince)}` : '&nbsp;'}</div>
+            </div>
+          </div>
+        ` : '';
+
         return `
           <div class="dg-eeprom-box ${writesSensor ? 'dg-clickable' : ''}" data-more-info="${escapeHtml(writesSensor?.entity_id || '')}">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 10px;">
               <div style="font-weight: 700; font-size: 0.88em; display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.25;">
                 <ha-icon icon="mdi:chip" style="--mdc-icon-size: 18px; flex-shrink: 0; color: ${isHigh ? 'var(--dg-warn)' : 'var(--dg-pos)'};"></ha-icon>
                 <span>${this._t('sec_eeprom')}</span>
               </div>
               <span class="dg-eeprom-pill ${isHigh ? 'warn' : 'ok'}">
-                ${escapeHtml(total)} ${escapeHtml(this._t('writes_unit'))}
+                ${escapeHtml(pillText)}
               </span>
             </div>
+            ${statsGridHtml}
             <div class="dg-eeprom-meta">
               <div style="word-break: break-word;">${this._t('lbl_last_write')} <b>${escapeHtml(lastEnt)}</b> (${escapeHtml(lastTime)})</div>
               ${breakdown ? `<div class="dg-eeprom-chips">${breakdown}</div>` : ''}
@@ -803,6 +860,12 @@ class SmartStorageDiagnosticCard extends HTMLElement {
         .dg-kv-k { color: var(--dg-muted); }
         .dg-kv-v { font-weight: 700; color: var(--dg-text); }
         .dg-eeprom-box { margin-top: 4px; padding: 12px; background: var(--dg-surface); border-radius: 12px; border: 1px solid var(--dg-surface-border); }
+        .dg-eeprom-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+        @media (max-width: 520px) { .dg-eeprom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .dg-eeprom-stat { padding: 7px 8px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); border: 1px solid var(--dg-surface-border); text-align: center; min-width: 0; }
+        .dg-eeprom-stat-lbl { font-size: 0.68rem; color: var(--dg-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+        .dg-eeprom-stat-val { font-size: 1.02rem; font-weight: 800; color: var(--dg-text); line-height: 1.25; margin-top: 2px; }
+        .dg-eeprom-stat-sub { font-size: 0.68rem; color: var(--dg-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dg-eeprom-pill { font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
         .dg-eeprom-pill.ok { background: var(--dg-pos-bg); color: var(--dg-pos); }
         .dg-eeprom-pill.warn { background: var(--dg-warn-bg); color: var(--dg-warn); }

@@ -390,7 +390,9 @@ class SmartStorageEepromWritesSensor(CoordinatorEntity[SmartStorageCoordinator],
         self._attr_icon = "mdi:chip"
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
         self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        self._entry_id: str = entry.entry_id
         self._restored_initial_count: int = 0
+        self._store: Any = None
 
     @property
     def native_unit_of_measurement(self) -> str:
@@ -399,19 +401,44 @@ class SmartStorageEepromWritesSensor(CoordinatorEntity[SmartStorageCoordinator],
         return "zapisów" if (lang and lang.lower().startswith("pl")) else "writes"
 
     async def async_added_to_hass(self) -> None:
-        """Restore previous total writes count across HA restarts and seed the inverter driver."""
+        """Restore persistent EEPROM stats from HA Store (with RestoreEntity fallback) and bind auto-save."""
         await super().async_added_to_hass()
-        last_state = await self.async_get_last_state()
-        if last_state and last_state.state not in (None, "unknown", "unavailable"):
+        from homeassistant.helpers.storage import Store
+        from .const import DOMAIN
+
+        self._store = Store(self.hass, 1, f"{DOMAIN}_eeprom_stats_{self._entry_id}")
+        inverter = getattr(self.coordinator, "inverter", None)
+        stored = await self._store.async_load()
+
+        if isinstance(stored, dict) and stored:
             try:
-                restored_val = int(float(last_state.state))
-                if restored_val > 0:
-                    self._restored_initial_count = restored_val
-                    inverter = getattr(self.coordinator, "inverter", None)
-                    if inverter and getattr(inverter, "total_write_offset", 0) == 0:
-                        inverter.total_write_offset = restored_val
+                self._restored_initial_count = max(0, int(float(stored.get("total_count", 0))))
             except (ValueError, TypeError):
-                pass
+                self._restored_initial_count = 0
+            if inverter and hasattr(inverter, "restore_write_stats"):
+                inverter.restore_write_stats(self._restored_initial_count, stored)
+        else:
+            last_state = await self.async_get_last_state()
+            restored_val = 0
+            last_attrs: dict[str, Any] = {}
+            if last_state and last_state.state not in (None, "unknown", "unavailable"):
+                try:
+                    restored_val = max(0, int(float(last_state.state)))
+                except (ValueError, TypeError):
+                    restored_val = 0
+                if isinstance(last_state.attributes, dict):
+                    last_attrs = dict(last_state.attributes)
+            self._restored_initial_count = restored_val
+            if inverter and hasattr(inverter, "restore_write_stats"):
+                inverter.restore_write_stats(restored_val, last_attrs)
+                await self._store.async_save(inverter.export_write_stats())
+            elif inverter and restored_val > 0 and getattr(inverter, "total_write_offset", 0) == 0:
+                inverter.total_write_offset = restored_val
+
+        if inverter and hasattr(inverter, "export_write_stats"):
+            inverter._on_write_callback = lambda: self._store.async_delay_save(
+                inverter.export_write_stats, 5.0
+            )
 
     @property
     def native_value(self) -> int:
@@ -423,8 +450,20 @@ class SmartStorageEepromWritesSensor(CoordinatorEntity[SmartStorageCoordinator],
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Expose detailed breakdown of inverter writes."""
+        """Expose detailed persistent breakdown of inverter writes."""
         inverter = getattr(self.coordinator, "inverter", None)
+        if inverter and hasattr(inverter, "get_write_stats"):
+            stats = inverter.get_write_stats()
+            return {
+                **stats,
+                "zapisy_w_biezacej_sesji": stats["session_count"],
+                "poprzedni_stan_przed_restartem": self._restored_initial_count,
+                "ostatni_zapis_encja": stats["last_write_entity"],
+                "ostatnia_wartosc": stats["last_write_value"],
+                "czas_ostatniego_zapisu": stats["last_write_time"],
+                "zapisy_wedlug_encji": stats["writes_by_entity"],
+                "historia_zapisow": stats["recent_writes"],
+            }
         session_writes = getattr(inverter, "session_write_count", self.coordinator.inverter_write_count)
         return {
             "zapisy_w_biezacej_sesji": session_writes,
