@@ -352,10 +352,10 @@ class SmartStorageCard extends HTMLElement {
     let battPowerFormatted = `${Math.abs(Math.round(battPower))} W`;
     let battPowerColor = 'var(--ems-muted)';
     if (battPower < -50) {
-      battPowerFormatted = `-${Math.abs(Math.round(battPower))} W (${t.charging})`;
+      battPowerFormatted = `${Math.abs(Math.round(battPower))} W (${t.charging})`;
       battPowerColor = 'var(--ems-pos)';
     } else if (battPower > 50) {
-      battPowerFormatted = `+${Math.round(battPower)} W (${t.discharging})`;
+      battPowerFormatted = `${Math.round(battPower)} W (${t.discharging})`;
       battPowerColor = 'var(--ems-accent)';
     }
 

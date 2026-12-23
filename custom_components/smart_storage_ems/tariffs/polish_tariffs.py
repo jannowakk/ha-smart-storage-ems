@@ -48,12 +48,17 @@ def is_polish_holiday(d: date) -> bool:
     if (d.month, d.day) in fixed_holidays:
         return True
 
+    # Wigilia Bożego Narodzenia — dzień ustawowo wolny od pracy od 2025 r.
+    if d.year >= 2025 and (d.month, d.day) == (12, 24):
+        return True
+
     # Moveable feasts
     easter = get_easter_date(d.year)
     easter_monday = easter + timedelta(days=1)
+    pentecost = easter + timedelta(days=49)  # Zielone Świątki (zawsze niedziela)
     corpus_christi = easter + timedelta(days=60)  # Boże Ciało
 
-    if d in (easter, easter_monday, corpus_christi):
+    if d in (easter, easter_monday, pentecost, corpus_christi):
         return True
 
     return False

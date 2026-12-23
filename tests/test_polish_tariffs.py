@@ -24,7 +24,12 @@ def test_polish_holidays() -> None:
     assert is_polish_holiday(date(2026, 5, 1)) is True   # Święto Pracy
     assert is_polish_holiday(date(2026, 5, 3)) is True   # Konstytucji 3 Maja
     assert is_polish_holiday(date(2026, 11, 11)) is True # Niepodległości
+    assert is_polish_holiday(date(2024, 12, 24)) is False # Wigilia przed 2025 nie była wolna
+    assert is_polish_holiday(date(2025, 12, 24)) is True # Wigilia od 2025 wolna ustawowo
+    assert is_polish_holiday(date(2026, 12, 24)) is True # Wigilia 2026 (czwartek)
+    assert is_free_day(date(2026, 12, 24)) is True       # Wigilia jako dzień wolny w taryfach
     assert is_polish_holiday(date(2026, 12, 25)) is True # Boże Narodzenie
+    assert is_polish_holiday(date(2026, 5, 24)) is True  # Zielone Świątki 2026
 
     # Ordinary weekday (Wednesday, 2026-03-11)
     assert is_polish_holiday(date(2026, 3, 11)) is False
