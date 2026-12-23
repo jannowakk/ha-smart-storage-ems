@@ -684,12 +684,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       `;
     }
 
-    const prevHeight = this.content.offsetHeight;
-    if (prevHeight > 0) {
-      this.content.style.minHeight = `${prevHeight}px`;
-    }
-
-    this.content.innerHTML = `
+    const nextHtml = `
       <style>
         .dg-root {
           --dg-bg: linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%);
@@ -726,6 +721,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
           gap: 12px;
           overflow: hidden;
           overflow-anchor: none;
+          contain: layout style;
         }
         .dg-root.is-light {
           --dg-bg: var(--ha-card-background, var(--card-background-color, #ffffff));
@@ -856,7 +852,26 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       </div>
     `;
 
-    this.content.style.minHeight = '';
+    if (this._lastRenderedHtml === nextHtml) {
+      return;
+    }
+    this._lastRenderedHtml = nextHtml;
+
+    const prevHeight = this.content.offsetHeight;
+    if (prevHeight > 0) {
+      this.content.style.minHeight = `${prevHeight}px`;
+    }
+    this.content.innerHTML = nextHtml;
+
+    if (this._minHeightRaf) {
+      cancelAnimationFrame(this._minHeightRaf);
+    }
+    this._minHeightRaf = requestAnimationFrame(() => {
+      this._minHeightRaf = requestAnimationFrame(() => {
+        this._minHeightRaf = null;
+        if (this.content) this.content.style.minHeight = '';
+      });
+    });
 
     // More-info click handlers on KPI tiles, sensor rows, banner, EEPROM box
     this.content.querySelectorAll('[data-more-info]').forEach((el) => {

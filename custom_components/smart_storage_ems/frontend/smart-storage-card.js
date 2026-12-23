@@ -398,12 +398,13 @@ class SmartStorageCard extends HTMLElement {
       this._hass.states['sensor.smart_storage_ems_diagnostyka']?.attributes?.version ||
       this._hass.states['sensor.smart_storage_ems_diagnostics']?.attributes?.version;
 
-    const prevHeight = this.content.offsetHeight;
-    if (prevHeight > 0) {
-      this.content.style.minHeight = `${prevHeight}px`;
-    }
+    if (!this._domBuilt) {
+      this._domBuilt = true;
+      this._ids = {};
+      this._lastErrorHtml = null;
+      this._lastEconHtml = null;
 
-    this.content.innerHTML = `
+      this.content.innerHTML = `
       <style>
         .ems-container {
           --ems-bg: linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%);
@@ -439,6 +440,7 @@ class SmartStorageCard extends HTMLElement {
           color: var(--ems-text);
           font-variant-numeric: tabular-nums;
           container-type: inline-size;
+          contain: layout style;
           overflow: hidden;
           overflow-anchor: none;
         }
@@ -537,7 +539,7 @@ class SmartStorageCard extends HTMLElement {
           color: var(--ems-err);
         }
         .ems-power-badge {
-          background-color: ${powerBadgeBg};
+          background-color: #64748b;
           color: #ffffff;
           padding: 4px 11px;
           border-radius: 999px;
@@ -608,14 +610,14 @@ class SmartStorageCard extends HTMLElement {
           height: 100%;
           border-radius: 999px;
           background: linear-gradient(90deg, #22c55e 0%, #38bdf8 100%);
-          width: ${Math.min(100, Math.max(0, currentSoc))}%;
+          width: 0%;
           transition: width 0.4s ease-in-out;
         }
         .ems-min-marker {
           position: absolute;
           top: 0;
           bottom: 0;
-          left: ${Math.min(100, Math.max(0, dynamicMinSoc))}%;
+          left: 15%;
           width: 3px;
           background: #f43f5e;
           z-index: 2;
@@ -623,7 +625,7 @@ class SmartStorageCard extends HTMLElement {
         .ems-min-marker-label {
           position: absolute;
           top: -18px;
-          left: ${Math.min(88, Math.max(12, dynamicMinSoc))}%;
+          left: 15%;
           transform: translateX(-50%);
           font-size: 0.72rem;
           color: var(--ems-err);
@@ -780,6 +782,7 @@ class SmartStorageCard extends HTMLElement {
           font-weight: 600;
         }
         .ems-error-sub { margin-top: 6px; font-size: 0.74rem; color: var(--ems-muted); }
+        .ems-slot:empty { display: none; }
 
         @container (max-width: 390px) {
           .ems-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -788,7 +791,7 @@ class SmartStorageCard extends HTMLElement {
         }
       </style>
 
-      <div class="ems-container ${dark ? '' : 'is-light'}">
+      <div class="ems-container" data-el="container">
         <div class="ems-top-bar">
           <div class="ems-brand">
             <div class="ems-logo-badge">
@@ -798,129 +801,196 @@ class SmartStorageCard extends HTMLElement {
                 <path d="M13 8.5L9.8 13h2.4L11 16.5L14.2 12h-2.4L13 8.5z" fill="#ffffff" stroke="none"/>
               </svg>
             </div>
-            <span class="ems-title">${escapeHtml(this.config?.title || 'Smart Storage EMS')}</span>${versionStr ? `<span class="ems-ver">v${escapeHtml(versionStr)}</span>` : ''}
+            <span class="ems-title" data-el="title"></span><span class="ems-ver" data-el="ver" style="display:none;"></span>
           </div>
           <div class="ems-badges-wrap">
-            <span class="ems-status-badge ems-clickable ${hasConfigError ? 'is-err' : ''}" data-more-info="${escapeHtml(statusId || '')}">${escapeHtml(statusVal)}</span>
-            <span class="ems-power-badge" data-more-info="${escapeHtml(powerId || '')}">${escapeHtml(powerLabel)}</span>
+            <span class="ems-status-badge ems-clickable" data-el="statusBadge"></span>
+            <span class="ems-power-badge" data-el="powerBadge"></span>
           </div>
         </div>
 
-        ${configErrorHtml}
+        <div class="ems-slot" data-el="errorSlot"></div>
 
         <div class="ems-metrics-grid">
-          <div class="ems-metric-card ems-clickable" data-more-info="${escapeHtml(pvId || '')}">
-            <div class="ems-metric-label"><ha-icon icon="mdi:solar-power-variant" style="--mdc-icon-size:14px;color:var(--ems-warn);"></ha-icon><span>${t.pvProd}</span></div>
-            <div class="ems-metric-val" style="color: var(--ems-warn); font-size: 1.14rem;">${Math.round(pvPower)} W</div>
+          <div class="ems-metric-card ems-clickable" data-el="pvCard">
+            <div class="ems-metric-label"><ha-icon icon="mdi:solar-power-variant" style="--mdc-icon-size:14px;color:var(--ems-warn);"></ha-icon><span data-el="pvLabel"></span></div>
+            <div class="ems-metric-val" data-el="pvVal" style="color: var(--ems-warn); font-size: 1.14rem;"></div>
           </div>
-          <div class="ems-metric-card ems-clickable" data-more-info="${escapeHtml(loadId || '')}">
-            <div class="ems-metric-label"><ha-icon icon="mdi:home-lightning-bolt-outline" style="--mdc-icon-size:14px;color:var(--ems-accent);"></ha-icon><span>${t.houseLoad}</span></div>
-            <div class="ems-metric-val" style="font-size: 1.14rem;">${Math.round(loadPower)} W</div>
+          <div class="ems-metric-card ems-clickable" data-el="loadCard">
+            <div class="ems-metric-label"><ha-icon icon="mdi:home-lightning-bolt-outline" style="--mdc-icon-size:14px;color:var(--ems-accent);"></ha-icon><span data-el="loadLabel"></span></div>
+            <div class="ems-metric-val" data-el="loadVal" style="font-size: 1.14rem;"></div>
           </div>
-          <div class="ems-metric-card ems-clickable" data-more-info="${escapeHtml(battPowerId || '')}">
-            <div class="ems-metric-label"><ha-icon icon="mdi:battery-charging" style="--mdc-icon-size:14px;color:var(--ems-pos);"></ha-icon><span>${t.battPower}</span></div>
-            <div class="ems-metric-val" style="color: ${battPowerColor}; font-size: 0.98rem;">${battPowerFormatted}</div>
+          <div class="ems-metric-card ems-clickable" data-el="battCard">
+            <div class="ems-metric-label"><ha-icon icon="mdi:battery-charging" style="--mdc-icon-size:14px;color:var(--ems-pos);"></ha-icon><span data-el="battLabel"></span></div>
+            <div class="ems-metric-val" data-el="battVal" style="font-size: 0.98rem;"></div>
           </div>
         </div>
 
-        <div class="ems-battery-box ems-clickable" data-more-info="${escapeHtml(socId || '')}">
+        <div class="ems-battery-box ems-clickable" data-el="socBox">
           <div class="ems-soc-row">
-            <span>${t.socLabel}</span>
-            <span style="font-size: 1.22rem;">${currentSoc.toFixed(1)}%</span>
+            <span data-el="socLabel"></span>
+            <span data-el="socVal" style="font-size: 1.22rem;"></span>
           </div>
           <div style="position: relative;">
-            <div class="ems-min-marker-label" data-more-info-stop="${escapeHtml(minSocId || '')}">Min: ${dynamicMinSoc.toFixed(0)}%</div>
+            <div class="ems-min-marker-label" data-el="minLabel"></div>
             <div class="ems-progress-bg">
-              <div class="ems-min-marker"></div>
-              <div class="ems-progress-fill"></div>
+              <div class="ems-min-marker" data-el="minMarker"></div>
+              <div class="ems-progress-fill" data-el="progressFill"></div>
             </div>
           </div>
         </div>
 
-        ${economicsHtml}
+        <div class="ems-slot" data-el="econSlot"></div>
 
         <div class="ems-actions-grid">
-          <button class="ems-btn ${currentMode === 'auto_mpc' ? 'active' : ''}" data-mode="auto_mpc">${t.btnAuto}</button>
-          <button class="ems-btn ${currentMode === 'hold_standby' ? 'active' : ''}" data-mode="hold_standby">${t.btnStandby}</button>
-          <button class="ems-btn ${currentMode === 'force_charge' ? 'active' : ''}" data-mode="force_charge">${t.btnCharge}</button>
-          <button class="ems-btn ${currentMode === 'self_use' ? 'active' : ''}" data-mode="self_use">${t.btnSelfUse}</button>
+          <button class="ems-btn" data-mode="auto_mpc" data-el="btnAuto"></button>
+          <button class="ems-btn" data-mode="hold_standby" data-el="btnStandby"></button>
+          <button class="ems-btn" data-mode="force_charge" data-el="btnCharge"></button>
+          <button class="ems-btn" data-mode="self_use" data-el="btnSelfUse"></button>
         </div>
 
         <div class="ems-toggles-row">
           <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
             <label class="ems-switch-label">
               <span class="ems-switch">
-                <input type="checkbox" id="guardToggle" ${guardActive ? 'checked' : ''} />
+                <input type="checkbox" id="guardToggle" data-el="guardToggle" />
                 <span class="ems-slider cyan"></span>
               </span>
-              ${t.importGuard}
+              <span data-el="guardLabel"></span>
             </label>
             <label class="ems-switch-label">
               <span class="ems-switch">
-                <input type="checkbox" id="stormToggle" ${stormActive ? 'checked' : ''} />
+                <input type="checkbox" id="stormToggle" data-el="stormToggle" />
                 <span class="ems-slider emerald"></span>
               </span>
-              ${t.stormReserve}
+              <span data-el="stormLabel"></span>
             </label>
           </div>
-          <button class="ems-btn" id="optimizeNowBtn" style="padding: 7px 14px; font-size: 0.78rem;">${t.optimizeNow}</button>
+          <button class="ems-btn" id="optimizeNowBtn" data-el="optBtn" style="padding: 7px 14px; font-size: 0.78rem;"></button>
         </div>
       </div>
     `;
 
-    this.content.style.minHeight = '';
-
-    // More-info click handlers
-    this.content.querySelectorAll('[data-more-info]').forEach((el) => {
-      el.addEventListener('click', () => {
-        this._fireMoreInfo(el.getAttribute('data-more-info'));
+      this._els = {};
+      this.content.querySelectorAll('[data-el]').forEach((el) => {
+        this._els[el.getAttribute('data-el')] = el;
       });
-    });
-    this.content.querySelectorAll('[data-more-info-stop]').forEach((el) => {
-      el.addEventListener('click', (e) => {
+
+      this._els.statusBadge.addEventListener('click', () => this._fireMoreInfo(this._ids.statusId));
+      this._els.powerBadge.addEventListener('click', () => this._fireMoreInfo(this._ids.powerId));
+      this._els.pvCard.addEventListener('click', () => this._fireMoreInfo(this._ids.pvId));
+      this._els.loadCard.addEventListener('click', () => this._fireMoreInfo(this._ids.loadId));
+      this._els.battCard.addEventListener('click', () => this._fireMoreInfo(this._ids.battPowerId));
+      this._els.socBox.addEventListener('click', () => this._fireMoreInfo(this._ids.socId));
+      this._els.minLabel.addEventListener('click', (e) => {
         e.stopPropagation();
-        this._fireMoreInfo(el.getAttribute('data-more-info-stop'));
+        this._fireMoreInfo(this._ids.minSocId);
       });
-    });
+      this._els.econSlot.addEventListener('click', () => this._fireMoreInfo(this._ids.statusId));
 
-    // Control handlers
-    this.content.querySelectorAll('.ems-btn[data-mode]').forEach((btn) => {
-      btn.onclick = (e) => {
-        const mode = e.currentTarget.getAttribute('data-mode');
-        this._hass.callService('select', 'select_option', {
-          entity_id: modeId,
-          option: mode,
+      this.content.querySelectorAll('.ems-btn[data-mode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const mode = e.currentTarget.getAttribute('data-mode');
+          if (this._hass && this._ids.modeId) {
+            this._hass.callService('select', 'select_option', {
+              entity_id: this._ids.modeId,
+              option: mode,
+            });
+          }
         });
-      };
-    });
+      });
 
-    const guardToggle = this.content.querySelector('#guardToggle');
-    if (guardToggle) {
-      guardToggle.onchange = (e) => {
-        this._hass.callService('switch', e.target.checked ? 'turn_on' : 'turn_off', {
-          entity_id: guardId,
-        });
-      };
+      this._els.guardToggle.addEventListener('change', (e) => {
+        if (this._hass && this._ids.guardId) {
+          this._hass.callService('switch', e.target.checked ? 'turn_on' : 'turn_off', {
+            entity_id: this._ids.guardId,
+          });
+        }
+      });
+
+      this._els.stormToggle.addEventListener('change', (e) => {
+        if (this._hass && this._ids.stormId) {
+          this._hass.callService('switch', e.target.checked ? 'turn_on' : 'turn_off', {
+            entity_id: this._ids.stormId,
+          });
+        }
+      });
+
+      this._els.optBtn.addEventListener('click', () => {
+        const curT = this._t();
+        this._els.optBtn.textContent = curT.calculating;
+        if (this._hass && this._ids.optBtnId) {
+          this._hass.callService('button', 'press', {
+            entity_id: this._ids.optBtnId,
+          });
+        }
+        clearTimeout(this._optResetTimer);
+        this._optResetTimer = setTimeout(() => {
+          this._optResetTimer = null;
+          if (this._els?.optBtn) {
+            this._els.optBtn.textContent = this._t().optimizeNow;
+          }
+        }, 2000);
+      });
     }
 
-    const stormToggle = this.content.querySelector('#stormToggle');
-    if (stormToggle) {
-      stormToggle.onchange = (e) => {
-        this._hass.callService('switch', e.target.checked ? 'turn_on' : 'turn_off', {
-          entity_id: stormId,
-        });
-      };
+    this._ids = { statusId, powerId, minSocId, modeId, guardId, stormId, optBtnId, socId, pvId, loadId, battPowerId };
+    const els = this._els;
+
+    els.container.classList.toggle('is-light', !dark);
+    els.title.textContent = this.config?.title || 'Smart Storage EMS';
+    if (versionStr) {
+      els.ver.textContent = `v${versionStr}`;
+      els.ver.style.display = '';
+    } else {
+      els.ver.style.display = 'none';
     }
 
-    const optBtn = this.content.querySelector('#optimizeNowBtn');
-    if (optBtn) {
-      optBtn.onclick = () => {
-        optBtn.textContent = t.calculating;
-        this._hass.callService('button', 'press', {
-          entity_id: optBtnId,
-        });
-        setTimeout(() => { optBtn.textContent = t.optimizeNow; }, 2000);
-      };
+    els.statusBadge.textContent = statusVal;
+    els.statusBadge.classList.toggle('is-err', hasConfigError);
+    els.powerBadge.textContent = powerLabel;
+    els.powerBadge.style.backgroundColor = powerBadgeBg;
+
+    if (this._lastErrorHtml !== configErrorHtml) {
+      this._lastErrorHtml = configErrorHtml;
+      els.errorSlot.innerHTML = configErrorHtml;
+    }
+
+    els.pvLabel.textContent = t.pvProd;
+    els.pvVal.textContent = `${Math.round(pvPower)} W`;
+    els.loadLabel.textContent = t.houseLoad;
+    els.loadVal.textContent = `${Math.round(loadPower)} W`;
+    els.battLabel.textContent = t.battPower;
+    els.battVal.textContent = battPowerFormatted;
+    els.battVal.style.color = battPowerColor;
+
+    els.socLabel.textContent = t.socLabel;
+    els.socVal.textContent = `${currentSoc.toFixed(1)}%`;
+    els.minLabel.textContent = `Min: ${dynamicMinSoc.toFixed(0)}%`;
+    els.minLabel.style.left = `${Math.min(88, Math.max(12, dynamicMinSoc))}%`;
+    els.minMarker.style.left = `${Math.min(100, Math.max(0, dynamicMinSoc))}%`;
+    els.progressFill.style.width = `${Math.min(100, Math.max(0, currentSoc))}%`;
+
+    if (this._lastEconHtml !== economicsHtml) {
+      this._lastEconHtml = economicsHtml;
+      els.econSlot.innerHTML = economicsHtml;
+    }
+
+    els.btnAuto.textContent = t.btnAuto;
+    els.btnAuto.classList.toggle('active', currentMode === 'auto_mpc');
+    els.btnStandby.textContent = t.btnStandby;
+    els.btnStandby.classList.toggle('active', currentMode === 'hold_standby');
+    els.btnCharge.textContent = t.btnCharge;
+    els.btnCharge.classList.toggle('active', currentMode === 'force_charge');
+    els.btnSelfUse.textContent = t.btnSelfUse;
+    els.btnSelfUse.classList.toggle('active', currentMode === 'self_use');
+
+    els.guardToggle.checked = guardActive;
+    els.guardLabel.textContent = t.importGuard;
+    els.stormToggle.checked = stormActive;
+    els.stormLabel.textContent = t.stormReserve;
+    if (!this._optResetTimer) {
+      els.optBtn.textContent = t.optimizeNow;
     }
   }
 }
