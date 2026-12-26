@@ -191,7 +191,15 @@ class SmartStorageLedgerCard extends HTMLElement {
     const suffixes = LEDGER_SUFFIXES[key] || [];
     const keys = Object.keys(this._hass.states);
     for (const suf of suffixes) {
-      const match = keys.find((k) => k.startsWith("sensor.smart_storage_ems") && k.endsWith(suf));
+      const exact = keys.find((k) => k.startsWith("sensor.smart_storage_ems") && k.endsWith(suf));
+      if (exact) {
+        this._resolvedCache[key] = exact;
+        return exact;
+      }
+    }
+    for (const suf of suffixes) {
+      const re = new RegExp(`_${suf}(_\\d+)?$`);
+      const match = keys.find((k) => k.startsWith("sensor.") && re.test(k));
       if (match) {
         this._resolvedCache[key] = match;
         return match;

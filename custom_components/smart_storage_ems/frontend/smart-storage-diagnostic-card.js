@@ -315,13 +315,85 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     if (this.config && this.config[configKey]) {
       return this.config[configKey];
     }
-    if (!this._hass) return candidates[0];
+    if (!this._hass || !this._hass.states) return null;
     for (const id of candidates) {
-      if (this._hass.states[id]) {
+      if (id && this._hass.states[id]) {
         return id;
       }
     }
-    return candidates[0];
+    return null;
+  }
+
+  _resolveStatusEntity() {
+    if (this.config && this.config.status) {
+      return this.config.status;
+    }
+    if (!this._hass || !this._hass.states) return null;
+    if (this._hass.states['sensor.smart_storage_ems_status']) {
+      return 'sensor.smart_storage_ems_status';
+    }
+    for (const [id, st] of Object.entries(this._hass.states)) {
+      if (!id.startsWith('sensor.') || !st || !st.attributes) continue;
+      const attrs = st.attributes;
+      if (
+        attrs.configured_entities &&
+        typeof attrs.configured_entities === 'object' &&
+        (attrs.decision_economics !== undefined ||
+          attrs.tariff_mode !== undefined ||
+          attrs.buy_prices !== undefined ||
+          attrs.version !== undefined)
+      ) {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  _buildSiblingCandidates(baseId, domain, slugs) {
+    const candidates = [];
+    const match = typeof baseId === 'string'
+      ? baseId.match(/^sensor\.(.+)_(?:status|diagnostyka|diagnostics)(_\d+)?$/)
+      : null;
+    if (match) {
+      const prefix = match[1];
+      const numSuffix = match[2] || '';
+      if (numSuffix) {
+        for (const slug of slugs) {
+          candidates.push(`${domain}.${prefix}_${slug}${numSuffix}`);
+        }
+      }
+      for (const slug of slugs) {
+        candidates.push(`${domain}.${prefix}_${slug}`);
+      }
+    }
+    for (const slug of slugs) {
+      candidates.push(`${domain}.smart_storage_ems_${slug}`);
+    }
+    return [...new Set(candidates)];
+  }
+
+  _resolveDiagEntity(statusEntityId) {
+    const fromSibling = this._resolveEntity(
+      'diagnostic_sensor',
+      this._buildSiblingCandidates(statusEntityId, 'sensor', ['diagnostyka', 'diagnostics'])
+    );
+    if (fromSibling) return fromSibling;
+    if (this._hass && this._hass.states) {
+      for (const [id, st] of Object.entries(this._hass.states)) {
+        if (!id.startsWith('sensor.') || !st || !st.attributes) continue;
+        const attrs = st.attributes;
+        if (
+          attrs.entities_health &&
+          typeof attrs.entities_health === 'object' &&
+          (attrs.recent_logs !== undefined ||
+            attrs.ostatnie_decyzje !== undefined ||
+            attrs.emhass_summary !== undefined)
+        ) {
+          return id;
+        }
+      }
+    }
+    return 'sensor.smart_storage_ems_diagnostyka';
   }
 
   _downloadJson(data, filename = 'smart_storage_diagnostics.json') {
@@ -360,24 +432,23 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     const dark = this._isDark();
     const currency = this._currency();
 
-    const diagEntityId = this._resolveEntity('diagnostic_sensor', [
-      'sensor.smart_storage_ems_diagnostyka',
-      'sensor.smart_storage_ems_diagnostics',
-    ]);
+    const statusEntityId = this._resolveStatusEntity();
+    const diagEntityId = this._resolveDiagEntity(statusEntityId);
     const diagState = this._hass.states[diagEntityId];
+    const baseEntityId = statusEntityId || diagEntityId;
+    this._baseEntityId = baseEntityId;
 
-    const statusEntityId = this._resolveEntity('status', [
-      'sensor.smart_storage_ems_status',
-    ]);
-    const minSocEntityId = this._resolveEntity('dynamic_min_soc', [
-      'sensor.smart_storage_ems_dynamiczny_min_soc',
-      'sensor.smart_storage_ems_dynamic_min_soc',
-    ]);
+    const minSocEntityId = this._resolveEntity(
+      'dynamic_min_soc',
+      this._buildSiblingCandidates(baseEntityId, 'sensor', ['dynamiczny_min_soc', 'dynamic_min_soc'])
+    );
     const writesCandidates = [
       this.config?.writes_sensor,
-      'sensor.smart_storage_ems_licznik_zapisow_falownika',
-      'sensor.smart_storage_ems_inverter_write_counter',
-      'sensor.smart_storage_ems_inverter_writes',
+      ...this._buildSiblingCandidates(baseEntityId, 'sensor', [
+        'licznik_zapisow_falownika',
+        'inverter_write_counter',
+        'inverter_writes',
+      ]),
       'sensor.smart_storage_ems_licznik_zapisow_falownika_2',
       'sensor.smart_storage_ems_inverter_write_counter_2',
     ].filter(Boolean);
@@ -441,7 +512,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
 
     const emsVersion =
       attrs.version ||
-      this._hass.states['sensor.smart_storage_ems_status']?.attributes?.version ||
+      (statusEntityId ? this._hass.states[statusEntityId]?.attributes?.version : '') ||
       '';
 
     const tabsHtml = `
@@ -974,11 +1045,13 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     if (btnOpt) {
       btnOpt.onclick = () => {
         btnOpt.textContent = this._t('btn_recalc_running');
-        const optBtnId = this._resolveEntity('optimize_now', [
-          'button.smart_storage_ems_przelicz_mpc_teraz',
-          'button.smart_storage_ems_optimize_now',
-        ]);
-        this._hass.callService('button', 'press', { entity_id: optBtnId });
+        const optBtnId = this._resolveEntity(
+          'optimize_now',
+          this._buildSiblingCandidates(this._baseEntityId, 'button', ['przelicz_mpc_teraz', 'optimize_now'])
+        );
+        if (optBtnId) {
+          this._hass.callService('button', 'press', { entity_id: optBtnId });
+        }
         setTimeout(() => { btnOpt.innerHTML = `<ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 15px;"></ha-icon> ${this._t('btn_recalc')}`; }, 2500);
       };
     }

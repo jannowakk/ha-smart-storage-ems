@@ -861,25 +861,77 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     this.render(false);
   }
 
+  _resolveStatusEntity() {
+    if (this.config && this.config.status) {
+      return this.config.status;
+    }
+    const s = this._hass?.states;
+    if (!s) return null;
+    if (s['sensor.smart_storage_ems_status']) {
+      return 'sensor.smart_storage_ems_status';
+    }
+    for (const [id, st] of Object.entries(s)) {
+      if (!id.startsWith('sensor.') || !st || !st.attributes) continue;
+      const attrs = st.attributes;
+      if (
+        attrs.configured_entities &&
+        typeof attrs.configured_entities === 'object' &&
+        (attrs.decision_economics !== undefined ||
+          attrs.tariff_mode !== undefined ||
+          attrs.buy_prices !== undefined ||
+          attrs.version !== undefined)
+      ) {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  _resolveSiblingSensor(statusId, configKey, slugs) {
+    if (this.config && this.config[configKey]) {
+      return this.config[configKey];
+    }
+    const s = this._hass?.states;
+    if (!s) return null;
+    const candidates = [];
+    const match = typeof statusId === 'string'
+      ? statusId.match(/^sensor\.(.+)_status(_\d+)?$/)
+      : null;
+    if (match) {
+      const prefix = match[1];
+      const numSuffix = match[2] || '';
+      if (numSuffix) {
+        for (const slug of slugs) candidates.push(`sensor.${prefix}_${slug}${numSuffix}`);
+      }
+      for (const slug of slugs) candidates.push(`sensor.${prefix}_${slug}`);
+    }
+    for (const slug of slugs) candidates.push(`sensor.smart_storage_ems_${slug}`);
+    for (const id of [...new Set(candidates)]) {
+      if (s[id]) return id;
+    }
+    return null;
+  }
+
   _computeDataSignature() {
     if (!this._hass) return '';
     const s = this._hass.states;
+    const statusId = this._resolveStatusEntity();
+    const minSocId = this._resolveSiblingSensor(statusId, 'dynamic_min_soc', ['dynamiczny_min_soc', 'dynamic_min_soc']);
     const keys = [
       'sensor.p_batt_forecast',
       'sensor.soc_batt_forecast',
       'sensor.p_pv_forecast',
       'sensor.p_load_forecast',
       'sensor.p_grid_forecast',
-      'sensor.smart_storage_ems_dynamiczny_min_soc',
-      'sensor.smart_storage_ems_dynamic_min_soc',
-      'sensor.smart_storage_ems_status',
-    ];
+      minSocId,
+      statusId,
+    ].filter(Boolean);
     let sig = `${this._zoomToday ? 1 : 0}|${this._viewTab || ''}|`;
     for (let i = 0; i < keys.length; i++) {
       const ent = s[keys[i]];
       if (ent) sig += `${i}:${ent.last_updated || ent.state}|`;
     }
-    const statusEnt = s['sensor.smart_storage_ems_status'];
+    const statusEnt = statusId ? s[statusId] : null;
     const socEntityId = statusEnt?.attributes?.configured_entities?.battery_soc || statusEnt?.attributes?.sensors?.battery_soc;
     if (socEntityId && s[socEntityId]) {
       const roundedSoc = Math.round(parseFloat(s[socEntityId].state) || 0);
@@ -1610,9 +1662,10 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const pvForecastEntity = this._hass.states['sensor.p_pv_forecast'];
     const loadForecastEntity = this._hass.states['sensor.p_load_forecast'];
     const gridForecastEntity = this._hass.states['sensor.p_grid_forecast'];
-    const minSocEntity = this._hass.states['sensor.smart_storage_ems_dynamiczny_min_soc']
-      || this._hass.states['sensor.smart_storage_ems_dynamic_min_soc'];
-    const statusEntity = this._hass.states['sensor.smart_storage_ems_status'];
+    const statusId = this._resolveStatusEntity();
+    const minSocId = this._resolveSiblingSensor(statusId, 'dynamic_min_soc', ['dynamiczny_min_soc', 'dynamic_min_soc']);
+    const minSocEntity = minSocId ? this._hass.states[minSocId] : null;
+    const statusEntity = statusId ? this._hass.states[statusId] : null;
 
     const battList = battForecastEntity?.attributes?.forecasts || battForecastEntity?.attributes?.battery_scheduled_power || [];
     const socList = socForecastEntity?.attributes?.forecasts || socForecastEntity?.attributes?.battery_scheduled_soc || [];
@@ -2119,9 +2172,10 @@ class SmartStorageChartCard extends _BaseHTMLElement {
 
     const versionFooter = this.content.querySelector('#emsVersionFooter');
     if (versionFooter) {
-      const emsVer = this._hass.states['sensor.smart_storage_ems_status']?.attributes?.version
-        || this._hass.states['sensor.smart_storage_ems_diagnostyka']?.attributes?.version
-        || this._hass.states['sensor.smart_storage_ems_diagnostics']?.attributes?.version
+      const statusId = this._resolveStatusEntity();
+      const diagId = this._resolveSiblingSensor(statusId, 'diagnostic_sensor', ['diagnostyka', 'diagnostics']);
+      const emsVer = (statusId ? this._hass.states[statusId]?.attributes?.version : null)
+        || (diagId ? this._hass.states[diagId]?.attributes?.version : null)
         || '';
       versionFooter.textContent = emsVer ? `v${emsVer}` : '';
     }
