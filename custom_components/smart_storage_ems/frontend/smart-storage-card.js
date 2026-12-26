@@ -176,13 +176,61 @@ class SmartStorageCard extends HTMLElement {
     if (this.config && this.config[configKey]) {
       return this.config[configKey];
     }
-    if (!this._hass) return null;
+    if (!this._hass || !this._hass.states) return null;
     for (const id of candidates) {
-      if (this._hass.states[id]) {
+      if (id && this._hass.states[id]) {
         return id;
       }
     }
-    return candidates[0];
+    return null;
+  }
+
+  _resolveStatusEntity() {
+    if (this.config && this.config.status) {
+      return this.config.status;
+    }
+    if (!this._hass || !this._hass.states) return null;
+    if (this._hass.states['sensor.smart_storage_ems_status']) {
+      return 'sensor.smart_storage_ems_status';
+    }
+    for (const [id, st] of Object.entries(this._hass.states)) {
+      if (!id.startsWith('sensor.') || !st || !st.attributes) continue;
+      const attrs = st.attributes;
+      if (
+        attrs.configured_entities &&
+        typeof attrs.configured_entities === 'object' &&
+        (attrs.decision_economics !== undefined ||
+          attrs.tariff_mode !== undefined ||
+          attrs.buy_prices !== undefined ||
+          attrs.version !== undefined)
+      ) {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  _buildSiblingCandidates(statusId, domain, slugs) {
+    const candidates = [];
+    const match = typeof statusId === 'string'
+      ? statusId.match(/^sensor\.(.+)_status(_\d+)?$/)
+      : null;
+    if (match) {
+      const prefix = match[1];
+      const numSuffix = match[2] || '';
+      if (numSuffix) {
+        for (const slug of slugs) {
+          candidates.push(`${domain}.${prefix}_${slug}${numSuffix}`);
+        }
+      }
+      for (const slug of slugs) {
+        candidates.push(`${domain}.${prefix}_${slug}`);
+      }
+    }
+    for (const slug of slugs) {
+      candidates.push(`${domain}.smart_storage_ems_${slug}`);
+    }
+    return [...new Set(candidates)];
   }
 
   updateCard() {
@@ -190,58 +238,40 @@ class SmartStorageCard extends HTMLElement {
     const t = this._t();
     const dark = this._isDark();
 
-    const statusId = this._resolveEntity('status', [
-      'sensor.smart_storage_ems_status',
-    ]);
-    const powerId = this._resolveEntity('target_power', [
-      'sensor.smart_storage_ems_moc_zadana',
-      'sensor.smart_storage_ems_target_power',
-    ]);
-    const minSocId = this._resolveEntity('dynamic_min_soc', [
-      'sensor.smart_storage_ems_dynamiczny_min_soc',
-      'sensor.smart_storage_ems_dynamic_min_soc',
-    ]);
-    const modeId = this._resolveEntity('operation_mode', [
-      'select.smart_storage_ems_tryb_pracy',
-      'select.smart_storage_ems_operation_mode',
-    ]);
-    const guardId = this._resolveEntity('import_guard', [
-      'switch.smart_storage_ems_straznik_importu',
-      'switch.smart_storage_ems_import_guard',
-    ]);
-    const stormId = this._resolveEntity('storm_reserve', [
-      'switch.smart_storage_ems_rezerwa_burzowa',
-      'switch.smart_storage_ems_storm_reserve',
-    ]);
-    const optBtnId = this._resolveEntity('optimize_now', [
-      'button.smart_storage_ems_przelicz_mpc_teraz',
-      'button.smart_storage_ems_optimize_now',
-    ]);
+    const statusId = this._resolveStatusEntity();
+    const powerId = this._resolveEntity(
+      'target_power',
+      this._buildSiblingCandidates(statusId, 'sensor', ['moc_zadana', 'target_power'])
+    );
+    const minSocId = this._resolveEntity(
+      'dynamic_min_soc',
+      this._buildSiblingCandidates(statusId, 'sensor', ['dynamiczny_min_soc', 'dynamic_min_soc'])
+    );
+    const modeId = this._resolveEntity(
+      'operation_mode',
+      this._buildSiblingCandidates(statusId, 'select', ['tryb_pracy', 'operation_mode'])
+    );
+    const guardId = this._resolveEntity(
+      'import_guard',
+      this._buildSiblingCandidates(statusId, 'switch', ['straznik_importu', 'import_guard'])
+    );
+    const stormId = this._resolveEntity(
+      'storm_reserve',
+      this._buildSiblingCandidates(statusId, 'switch', ['rezerwa_burzowa', 'storm_reserve'])
+    );
+    const optBtnId = this._resolveEntity(
+      'optimize_now',
+      this._buildSiblingCandidates(statusId, 'button', ['przelicz_mpc_teraz', 'optimize_now'])
+    );
 
     const statusState = this._getState(statusId);
     const statusVal = statusState ? this._translateStatus(statusState.state) : t.activeFallback;
     const cfgEntities = statusState?.attributes?.configured_entities || {};
 
-    const socId = this._resolveEntity('battery_soc', [
-      cfgEntities.battery_soc,
-      'sensor.goodwe_battery_state_of_charge',
-      'sensor.battery_state_of_charge',
-    ].filter(Boolean));
-    const pvId = this._resolveEntity('pv_power', [
-      cfgEntities.pv_power,
-      'sensor.goodwe_pv_power',
-      'sensor.pv_power',
-    ].filter(Boolean));
-    const loadId = this._resolveEntity('load_power', [
-      cfgEntities.load_power,
-      'sensor.goodwe_house_consumption',
-      'sensor.house_consumption',
-    ].filter(Boolean));
-    const battPowerId = this._resolveEntity('battery_power', [
-      cfgEntities.battery_power,
-      'sensor.goodwe_battery_power',
-      'sensor.battery_power',
-    ].filter(Boolean));
+    const socId = this._resolveEntity('battery_soc', [cfgEntities.battery_soc]);
+    const pvId = this._resolveEntity('pv_power', [cfgEntities.pv_power]);
+    const loadId = this._resolveEntity('load_power', [cfgEntities.load_power]);
+    const battPowerId = this._resolveEntity('battery_power', [cfgEntities.battery_power]);
 
     const trackedIds = [statusId, powerId, minSocId, modeId, guardId, stormId, optBtnId, socId, pvId, loadId, battPowerId];
     const renderKey = [
