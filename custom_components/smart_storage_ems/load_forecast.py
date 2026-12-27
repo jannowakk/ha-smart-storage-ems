@@ -20,7 +20,24 @@ import logging
 import math
 from typing import TYPE_CHECKING, Any
 
-from .power_units import get_power_unit_multiplier
+from .power_units import (
+    ENERGY_UNITS,
+    get_list_unit,
+    get_vector_power_unit_multiplier,
+)
+
+_PRICE_UNIT_TOKENS: tuple[str, ...] = (
+    "pln",
+    "zł",
+    "zl",
+    "eur",
+    "usd",
+    "gbp",
+    "czk",
+    "/kwh",
+    "/mwh",
+    "/wh",
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -119,17 +136,34 @@ def build_rolling_load_forecast(
     if custom_entity and hass:
         st = hass.states.get(custom_entity)
         if st is not None and st.state not in ("unavailable", "unknown") and st.attributes is not None:
-            unit = str(st.attributes.get("unit_of_measurement") or "").lower()
-            device_class = str(st.attributes.get("device_class") or "").lower()
+            unit = str(st.attributes.get("unit_of_measurement") or "").strip().lower()
+            device_class = str(st.attributes.get("device_class") or "").strip().lower()
+            list_unit = get_list_unit(st.attributes)
 
-            # Active Domain Guard: reject monetary, price, or energy (kWh) sensors in load forecast
-            if device_class in ("monetary", "energy") or any(c in unit for c in ("pln", "zł", "zl", "eur", "usd", "/kwh", "/mwh", "kwh", "mwh")):
+            # Active Domain Guard: reject monetary/price sensors in load forecast.
+            # Main state may legitimately report total forecast energy in kWh while the
+            # forecast vector attribute holds power values in W or kW.
+            if device_class == "monetary" or any(c in unit for c in _PRICE_UNIT_TOKENS):
                 _LOGGER.warning(
                     "Odrzucono sensor zużycia %s: wykryto dane cenowe/walutowe (unit='%s', device_class='%s'). "
                     "Aktywowano wbudowany Smart Auto-Profile.",
                     custom_entity,
                     unit,
                     device_class,
+                )
+            elif list_unit and any(c in list_unit for c in _PRICE_UNIT_TOKENS):
+                _LOGGER.warning(
+                    "Odrzucono sensor zużycia %s: atrybut listy zawiera dane cenowe/walutowe (list_unit='%s'). "
+                    "Aktywowano wbudowany Smart Auto-Profile.",
+                    custom_entity,
+                    list_unit,
+                )
+            elif list_unit in ENERGY_UNITS:
+                _LOGGER.warning(
+                    "Odrzucono sensor zużycia %s: atrybut listy ma jednostkę energii '%s' zamiast mocy (W/kW). "
+                    "Aktywowano wbudowany Smart Auto-Profile.",
+                    custom_entity,
+                    list_unit,
                 )
             else:
                 cand = st.attributes.get(custom_attr or "list") or st.attributes.get("forecasts")
@@ -142,7 +176,7 @@ def build_rolling_load_forecast(
 
                 if isinstance(cand, list) and len(cand) >= 24:
                     try:
-                        mult = get_power_unit_multiplier(st.attributes)
+                        mult = get_vector_power_unit_multiplier(st.attributes)
                         parsed = []
                         for x in cand:
                             if x is None or isinstance(x, bool):

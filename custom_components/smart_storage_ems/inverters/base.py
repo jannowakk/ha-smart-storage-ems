@@ -315,3 +315,7 @@ class BaseInverter(ABC):
     async def async_on_offgrid(self) -> None:
         """Optional safety hook invoked when Off-Grid / blackout is detected before pausing EMS."""
         return None
+
+    async def async_apply_standby_prevention(self) -> None:
+        """Optional periodic watchdog hook (no-op on drivers that do not need keepalive)."""
+        return None

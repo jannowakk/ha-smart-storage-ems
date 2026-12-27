@@ -13,7 +13,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .power_units import get_power_unit_multiplier
+from .power_units import get_vector_power_unit_multiplier
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def build_rolling_pv_forecast(
         if state and state.state not in ("unavailable", "unknown"):
             raw_list = state.attributes.get(custom_attr)
             if isinstance(raw_list, (list, tuple)) and raw_list:
-                mult = get_power_unit_multiplier(state.attributes)
+                mult = get_vector_power_unit_multiplier(state.attributes)
                 clean_list = []
                 for x in raw_list[:horizon_steps]:
                     if x is None or isinstance(x, bool):

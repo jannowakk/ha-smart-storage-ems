@@ -1286,15 +1286,16 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Passive mode watchdog keepalive (no-op on drivers that do not need it; keeps Sofar G3 Passive Mode alive)
         inverter = getattr(self, "inverter", None)
         inverter_lock = getattr(self, "_inverter_lock", None)
+        standby_fn = getattr(inverter, "async_apply_standby_prevention", None)
         if (
-            inverter is not None
+            callable(standby_fn)
             and inverter_lock is not None
             and self._config_error is None
             and not getattr(self, "observer_only_mode", False)
             and not getattr(self, "_is_offgrid_emergency", False)
         ):
             async with inverter_lock:
-                res = inverter.async_apply_standby_prevention()
+                res = standby_fn()
                 if asyncio.iscoroutine(res):
                     await res
 

@@ -16,7 +16,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .power_units import KW_UNITS, W_UNITS
+from .power_units import ENERGY_UNITS, KW_UNITS, W_UNITS, get_list_unit
 from .const import (
     CONF_BINARY_SENSOR_OFFGRID,
     CONF_INVERT_OFFGRID_SENSOR,
@@ -223,7 +223,35 @@ class EntityContract:
         # 5. Allowed unit enforcement & automatic kW -> W scaling note for power domains
         is_kw_scaled = False
         info_note: str | None = None
-        if self.domain_type in (DomainType.POWER, DomainType.VECTOR_POWER) and unit_str in KW_UNITS:
+        list_unit = get_list_unit(st.attributes) if self.domain_type == DomainType.VECTOR_POWER else None
+        if self.domain_type == DomainType.VECTOR_POWER and list_unit is not None:
+            for forbidden_sub in self.forbidden_unit_substrings:
+                if forbidden_sub.lower() in list_unit:
+                    return ent_id, ValidationResult(
+                        status="CRITICAL",
+                        issue=(
+                            f"Niezgodność jednostki listy! Atrybut listy raportuje '{list_unit}', co wskazuje na dane "
+                            f"niezgodne z domeną '{self.domain_type.value}' (np. waluta zamiast mocy)."
+                        ),
+                        unit=unit,
+                        state=val,
+                        device_class=device_class,
+                    )
+            if list_unit in ENERGY_UNITS:
+                return ent_id, ValidationResult(
+                    status="CRITICAL",
+                    issue=(
+                        f"Niezgodność jednostki listy! Atrybut listy raportuje energię ('{list_unit}') "
+                        f"zamiast mocy (W/kW) dla domeny '{self.domain_type.value}'."
+                    ),
+                    unit=unit,
+                    state=val,
+                    device_class=device_class,
+                )
+            if list_unit in KW_UNITS:
+                is_kw_scaled = True
+                info_note = "Auto kW → W (×1000)"
+        elif self.domain_type in (DomainType.POWER, DomainType.VECTOR_POWER) and unit_str in KW_UNITS:
             is_kw_scaled = True
             info_note = "Auto kW → W (×1000)"
 
@@ -494,9 +522,9 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_vector=True,
         min_vector_len=24,
         plausible_vector_max_min=15.0,
-        allowed_units=["W", "kW", "VA"],
-        forbidden_device_classes=["monetary", "energy"],
-        forbidden_unit_substrings=["pln", "zł", "eur", "usd", "/kwh", "kwh"],
+        allowed_units=["W", "kW", "VA", "Wh", "kWh", "MWh"],
+        forbidden_device_classes=["monetary"],
+        forbidden_unit_substrings=["pln", "zł", "zl", "eur", "usd", "/kwh", "/mwh"],
         collision_keywords=["price", "cena", "taryfa", "rce", "cost", "g13_standard", "g12_standard"],
     ),
     # 9. Wektor Prognozy Zużycia (House Load)
@@ -509,9 +537,9 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         is_vector=True,
         min_vector_len=24,
         plausible_vector_max_min=15.0,  # Max load in vector must be >= 15 W (not prices like 0.35 - 1.5 zł)
-        allowed_units=["W", "kW", "VA"],
-        forbidden_device_classes=["monetary", "energy"],
-        forbidden_unit_substrings=["pln", "zł", "eur", "usd", "/kwh", "kwh"],
+        allowed_units=["W", "kW", "VA", "Wh", "kWh", "MWh"],
+        forbidden_device_classes=["monetary"],
+        forbidden_unit_substrings=["pln", "zł", "zl", "eur", "usd", "/kwh", "/mwh"],
         collision_keywords=["price", "cena", "ceny", "taryfa", "taryfy", "rce", "cost", "koszt", "g13_standard", "g12_standard"],
     ),
     # 10. Ceny Zakupu (Buy Price)

@@ -109,8 +109,7 @@ def test_inverter_hardware_gate_blocks_all_driver_writes_in_observer_mode():
                 await inv.async_charge_battery(2000)
                 await inv.async_export_to_grid(2000)
                 await inv.async_ensure_export_limit(10000)
-                if hasattr(inv, "async_apply_standby_prevention"):
-                    await inv.async_apply_standby_prevention()
+                await inv.async_apply_standby_prevention()
                 for helper in ("_safe_set_number", "_safe_select_option", "_async_set_number", "_async_set_switch", "_async_set_select"):
                     fn = getattr(inv, helper, None)
                     if fn is None:

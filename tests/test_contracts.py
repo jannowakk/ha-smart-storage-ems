@@ -1,7 +1,7 @@
 """Tests for generic semantic contracts and domain validation in Smart Storage EMS."""
 
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
 
 from custom_components.smart_storage_ems.const import (
@@ -300,6 +300,118 @@ class TestContracts(unittest.TestCase):
             config = {CONF_BUY_PRICE_ENTITY: "sensor.wrong_energy", CONF_BUY_PRICE_ATTR: "list"}
             res = validate_all_entities(hass, config)
             self.assertEqual(res["sensor.wrong_energy"]["status"], "CRITICAL", f"Should reject {bad_unit}")
+
+    def test_load_forecast_kwh_summary_with_power_list_accepted(self) -> None:
+        """Issue #14: kWh summary state with W/kW forecast list must pass; energy/price list_unit rejected."""
+        # 1. Exact repro from Issue #14: state in kWh, list in W, jednostka_listy='W'
+        hass = MagicMock()
+        st = MagicMock()
+        st.state = "41.2"
+        st.attributes = {
+            "unit_of_measurement": "kWh",
+            "device_class": "",
+            "jednostka_listy": "W",
+            "interwal_min": "30",
+            "horyzont_h": "48",
+            "list": [1311, 1169, 1177, 1114, 910, 1048, 1012, 862] * 12,
+        }
+        hass.states.get.return_value = st
+        config = {
+            CONF_LOAD_FORECAST_ENTITY: "sensor.ems_load_forecast_48h",
+            CONF_LOAD_FORECAST_ATTR: "list",
+        }
+
+        res = validate_all_entities(hass, config)
+        self.assertEqual(res["sensor.ems_load_forecast_48h"]["status"], "OK")
+        self.assertIsNone(res["sensor.ems_load_forecast_48h"]["note"])
+
+        forecast, source = build_rolling_load_forecast(
+            hass=hass,
+            now_dt=datetime(2026, 12, 27, 14, 0),
+            custom_entity="sensor.ems_load_forecast_48h",
+            custom_attr="list",
+            current_load_w=1250.0,
+            horizon_steps=96,
+        )
+        self.assertEqual(source, "Własny sensor (sensor.ems_load_forecast_48h)")
+        self.assertEqual(len(forecast), 96)
+        self.assertEqual(forecast[0], 1250.0)
+        self.assertEqual(forecast[1], 1169.0)
+        self.assertEqual(forecast[2], 1177.0)
+
+        # 2. kWh + device_class='energy' summary state with kW list (jednostka_listy='kW') -> auto x1000
+        st_kw = MagicMock()
+        st_kw.state = "41.2"
+        st_kw.attributes = {
+            "unit_of_measurement": "kWh",
+            "device_class": "energy",
+            "jednostka_listy": "kW",
+            "list": [1.311, 1.169, 1.177, 1.114] * 24,
+        }
+        hass.states.get.return_value = st_kw
+        res_kw = validate_all_entities(hass, config)
+        self.assertEqual(res_kw["sensor.ems_load_forecast_48h"]["status"], "OK")
+        self.assertEqual(res_kw["sensor.ems_load_forecast_48h"]["note"], "Auto kW → W (×1000)")
+
+        fc_kw, src_kw = build_rolling_load_forecast(
+            hass=hass,
+            now_dt=datetime(2026, 12, 27, 14, 0),
+            custom_entity="sensor.ems_load_forecast_48h",
+            custom_attr="list",
+            horizon_steps=48,
+        )
+        self.assertEqual(src_kw, "Własny sensor (sensor.ems_load_forecast_48h)")
+        self.assertEqual(fc_kw[0], 1311.0)
+        self.assertEqual(fc_kw[1], 1169.0)
+
+        # 3. Explicit energy/price jednostka_listy MUST be rejected as CRITICAL and fall back to Auto-Profile
+        for bad_list_unit in ("kWh", "MWh", "PLN/kWh", "zł/kWh"):
+            st_bad = MagicMock()
+            st_bad.state = "41.2"
+            st_bad.attributes = {
+                "unit_of_measurement": "kWh",
+                "jednostka_listy": bad_list_unit,
+                "list": [1311, 1169, 1177, 1114] * 24,
+            }
+            hass.states.get.return_value = st_bad
+            res_bad = validate_all_entities(hass, config)
+            self.assertEqual(
+                res_bad["sensor.ems_load_forecast_48h"]["status"],
+                "CRITICAL",
+                f"Expected CRITICAL for list unit {bad_list_unit}",
+            )
+            _, src_bad = build_rolling_load_forecast(
+                hass=hass,
+                now_dt=datetime(2026, 12, 27, 14, 0),
+                custom_entity="sensor.ems_load_forecast_48h",
+                custom_attr="list",
+                horizon_steps=48,
+            )
+            self.assertNotIn("Własny sensor", src_bad)
+
+    def test_goodwe_watchdog_tick_standby_prevention_no_attribute_error(self) -> None:
+        """Issue #13: GoodWeInverter inherits BaseInverter.async_apply_standby_prevention without crashing watchdog."""
+        import asyncio
+        from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+        from custom_components.smart_storage_ems.inverters.goodwe import GoodWeInverter
+        from custom_components.smart_storage_ems.inverters.deye import DeyeInverter
+        from custom_components.smart_storage_ems.inverters.generic import GenericInverter
+
+        hass = MagicMock()
+        hass.states.get.return_value = None
+        hass.services.async_call = AsyncMock()
+
+        for cls in (GoodWeInverter, DeyeInverter, GenericInverter):
+            inv = cls(hass, {})
+            self.assertTrue(callable(getattr(inv, "async_apply_standby_prevention", None)))
+            asyncio.run(inv.async_apply_standby_prevention())
+
+        coord = SmartStorageCoordinator(hass, {})
+        coord.inverter = GoodWeInverter(hass, {})
+        coord._config_error = None
+        coord.observer_only_mode = False
+        coord._is_offgrid_emergency = False
+        asyncio.run(coord._async_enforce_plan_tick(datetime(2026, 12, 27, 14, 0)))
 
 
 if __name__ == "__main__":

@@ -521,7 +521,9 @@ if __name__ == "__main__":
     tc.test_load_forecast_active_failsafe_rejects_price_vector()
     tc.test_critical_entity_error_engages_safety_halt()
     tc.test_monetary_per_kwh_unit_passes_price_contract()
-    print("✓ TestContracts (all 8 contract, PLN/kWh price unit, active fail-safe & safety halt tests) passed")
+    tc.test_load_forecast_kwh_summary_with_power_list_accepted()
+    tc.test_goodwe_watchdog_tick_standby_prevention_no_attribute_error()
+    print("✓ TestContracts (all 10 contract, PLN/kWh price unit, kWh summary forecast, standby prevention & safety halt tests) passed")
 
     from tests.test_load_observer import (
         test_calculate_percentile_basic,
