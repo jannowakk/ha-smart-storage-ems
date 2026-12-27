@@ -79,6 +79,27 @@ def _extract_dict_entry(item: dict[str, Any], fallback_tz: Any) -> tuple[datetim
     return dt, price
 
 
+def _lookup_slot_price(
+    entries_sorted: list[tuple[datetime, float]],
+    target_start: datetime,
+    step_minutes: int,
+) -> float | None:
+    """Find the price covering the 30-minute slot starting at target_start."""
+    target_end = target_start + timedelta(minutes=30)
+
+    # Collect entries that fall inside [target_start, target_end) (for 15-min or 30-min native steps)
+    in_slot = [p for dt, p in entries_sorted if target_start <= dt < target_end]
+    if in_slot:
+        return round(sum(in_slot) / len(in_slot), 4)
+
+    # Otherwise find the active interval covering target_start (e.g. 60-min native steps)
+    for dt, p in entries_sorted:
+        if dt <= target_start < dt + timedelta(minutes=step_minutes):
+            return round(p, 4)
+
+    return None
+
+
 def _slice_timed_entries(
     entries: list[tuple[datetime, float]],
     now_dt: datetime,
@@ -106,22 +127,24 @@ def _slice_timed_entries(
     result: list[float] = []
     for i in range(horizon):
         cur_start = slot_start + timedelta(minutes=30 * i)
-        cur_end = cur_start + timedelta(minutes=30)
+        price = _lookup_slot_price(entries_sorted, cur_start, step_minutes)
 
-        # Collect entries that fall inside [cur_start, cur_end) (for 15-min or 30-min native steps)
-        in_slot = [p for dt, p in entries_sorted if cur_start <= dt < cur_end]
-        if in_slot:
-            result.append(round(sum(in_slot) / len(in_slot), 4))
-            continue
+        # When horizon extends beyond published day-ahead prices (e.g. D+2 or unpublished D+1),
+        # mirror the same time-of-day profile from the most recent available day instead of
+        # flat-filling with the last 23:30 night price.
+        if price is None:
+            for day_back in (1, 2):
+                mirrored = _lookup_slot_price(
+                    entries_sorted,
+                    cur_start - timedelta(days=day_back),
+                    step_minutes,
+                )
+                if mirrored is not None:
+                    price = mirrored
+                    break
 
-        # Otherwise find the active interval covering cur_start (e.g. 60-min native steps)
-        active_price = None
-        for dt, p in entries_sorted:
-            if dt <= cur_start < dt + timedelta(minutes=step_minutes):
-                active_price = p
-                break
-        if active_price is not None:
-            result.append(round(active_price, 4))
+        if price is not None:
+            result.append(price)
         elif result:
             result.append(result[-1])
 
@@ -156,6 +179,10 @@ def _slice_midnight_float_array(
     combined = day0 + day1
 
     slot_idx = now_dt.hour * 2 + (1 if now_dt.minute >= 30 else 0)
+    # Mirror D+1 profile into D+2+ so rolling 48h horizon never flat-fills with 23:30 price
+    if day1:
+        while len(combined) < slot_idx + horizon:
+            combined.extend(day1)
     sliced = combined[slot_idx : slot_idx + horizon]
     if sliced and len(sliced) < horizon:
         sliced.extend([sliced[-1]] * (horizon - len(sliced)))
