@@ -2424,6 +2424,56 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if batt_power_now is not None and config_summary["invert_battery_power"]:
             batt_power_now = -batt_power_now
 
+        # 8b. Additional Support Checks (readback drift, battery power sign, tariff/day context, 24h mini-timeline)
+        from .support_diagnostics import (
+            build_plan_timeline,
+            build_tariff_day_context,
+            check_battery_power_sign,
+            check_readback_drift,
+        )
+        from .tariffs.polish_tariffs import is_free_day
+
+        from collections import deque as _deque
+        if not hasattr(self, "_soc_power_samples"):
+            self._soc_power_samples = _deque(maxlen=16)
+        if soc is not None and batt_power_now is not None:
+            now_ts = datetime.now().timestamp()
+            if not self._soc_power_samples or (now_ts - self._soc_power_samples[-1][0]) >= 120.0:
+                self._soc_power_samples.append((now_ts, float(soc), float(batt_power_now)))
+
+        sign_chk = check_battery_power_sign(list(self._soc_power_samples), config_summary["invert_battery_power"])
+        if sign_chk:
+            auto_checks.append(sign_chk)
+        drift_chk = check_readback_drift(self._last_ems_action, inverter_readback, self.observer_only_mode)
+        if drift_chk:
+            auto_checks.append(drift_chk)
+
+        tariff_context = build_tariff_day_context(
+            now_dt=datetime.now(),
+            tariff_mode=self._tariff_mode,
+            buy_prices=self._buy_prices,
+            sell_prices=self._sell_prices,
+            is_free_day_fn=is_free_day,
+            schedule_archetype=getattr(getattr(self, "_schedule_today", None), "archetype", None),
+        )
+        plan_timeline: list[str] = []
+        try:
+            b_fc_list = []
+            s_fc_list = []
+            if isinstance(batt_rows, list):
+                b_fc_list = [float(r["p_batt_forecast"]) for r in batt_rows if isinstance(r, dict) and "p_batt_forecast" in r]
+            if isinstance(soc_rows, list):
+                s_fc_list = [float(r["soc_batt_forecast"]) for r in soc_rows if isinstance(r, dict) and "soc_batt_forecast" in r]
+            if b_fc_list:
+                plan_timeline = build_plan_timeline(
+                    p_batt_list=b_fc_list,
+                    soc_list=s_fc_list or None,
+                    start_dt=datetime.now().replace(minute=0 if datetime.now().minute < 30 else 30, second=0, microsecond=0),
+                    dt_hours=step_hours,
+                )
+        except Exception:  # noqa: BLE001
+            pass
+
         return {
             "version": "1.8.5",
             "timestamp": datetime.now().isoformat(),
@@ -2454,6 +2504,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "inverter_readback": inverter_readback,
             "offgrid_diagnostics": offgrid_diagnostics,
             "plan_summary": plan_summary,
+            "plan_timeline": plan_timeline,
+            "tariff_context": tariff_context,
             "config_summary": config_summary,
             "auto_checks": auto_checks,
             "emhass": {

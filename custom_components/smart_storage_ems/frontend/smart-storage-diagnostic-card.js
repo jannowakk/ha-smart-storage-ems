@@ -21,6 +21,7 @@ const DIAG_I18N = {
     btn_recalc_running: 'Przeliczam...',
     btn_copy_support: 'Kopiuj dla supportu',
     btn_copied: 'Skopiowano! Wklej na czat',
+    btn_copy_support_hint: 'Zanonimizowany — bezpieczny na FB',
     btn_report: 'JSON',
     sec_auto_checks: 'Wykryte ostrzeżenia konfiguracji',
     kpi_emhass: 'EMHASS MPC',
@@ -82,6 +83,7 @@ const DIAG_I18N = {
     btn_recalc_running: 'Running...',
     btn_copy_support: 'Copy for Support',
     btn_copied: 'Copied! Paste in chat',
+    btn_copy_support_hint: 'Anonymized — safe to share',
     btn_report: 'JSON',
     sec_auto_checks: 'Detected Configuration Warnings',
     kpi_emhass: 'EMHASS MPC',
@@ -516,6 +518,15 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     return result;
   }
 
+  _anonymizeSupportText(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/g, '<LAN_IP>')
+      .replace(/(Bearer\s+)[A-Za-z0-9._\-+/=]{8,}/gi, '$1<REDACTED>')
+      .replace(/((?:api_token|license_token|token|password|passwd|secret|api_key)\s*[=:]\s*)['"]?[^\s,'"\}\]]+['"]?/gi, '$1<REDACTED>')
+      .replace(/(https?:\/\/)([^:@/\s]+):([^@/\s]+)@/g, '$1<USER>:<PASS>@');
+  }
+
   _buildSupportBundle(diagState, attrs) {
     const siblings = this._collectInverterSiblings(attrs);
     return {
@@ -524,10 +535,13 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       ha_language: this._hass?.language || null,
       state: diagState.state,
       config_summary: attrs.config_summary || {},
+      tariff_context: attrs.tariff_context || {},
+      engine_status: attrs.engine_status || {},
       auto_checks: attrs.auto_checks || [],
       offgrid_diagnostics: attrs.offgrid_diagnostics || {},
       live_sensors: attrs.live_sensors || {},
       plan_summary: attrs.plan_summary || {},
+      plan_timeline: attrs.plan_timeline || [],
       emhass_summary: attrs.emhass_summary || {},
       emhass_status: attrs.status_emhass || attrs.status_optymalizatora || null,
       emhass_last_run: attrs.ostatnie_przeliczenie_mpc || null,
@@ -551,27 +565,36 @@ class SmartStorageDiagnosticCard extends HTMLElement {
   _formatSupportMarkdown(bundle) {
     const lines = [];
     const cfg = bundle.config_summary || {};
+    const tc = bundle.tariff_context || {};
+    const eng = bundle.engine_status || {};
     const live = bundle.live_sensors || {};
     const plan = bundle.plan_summary || {};
     const og = bundle.offgrid_diagnostics || {};
     const eeprom = bundle.eeprom_writes || {};
 
     const fmtBool = (v) => (v === true ? 'TAK' : v === false ? 'NIE' : '?');
-    const tariffStr = cfg.tariff_mode || bundle.tariff_fallback || '?';
-    lines.push(`=== Smart Storage EMS Support Report ===`);
+    const tariffStr = tc.tariff || cfg.tariff_mode || bundle.tariff_fallback || '?';
+    lines.push(`=== Smart Storage EMS Support Report (zanonimizowany) ===`);
     lines.push(`Wersja: v${bundle.ems_version || '?'} | Data: ${bundle.generated_at} | Stan: ${bundle.state}`);
-    lines.push(`Falownik: ${cfg.inverter_type || '?'} | Taryfa: ${tariffStr}${cfg.sell_price_mode ? ` (sell: ${cfg.sell_price_mode})` : ''} | Obserwator: ${fmtBool(cfg.observer_only_mode)}`);
+    lines.push(`Falownik: ${cfg.inverter_type || '?'} | Taryfa: ${tariffStr}${tc.day_type ? ` [${tc.day_type}, strefa=${tc.zone || '?'}]` : ''}${tc.buy_now_pln != null ? ` | buy=${tc.buy_now_pln} sell=${tc.sell_now_pln ?? '?'} PLN` : ''}${cfg.sell_price_mode ? ` (sell: ${cfg.sell_price_mode})` : ''} | Obserwator: ${fmtBool(cfg.observer_only_mode)}`);
+    if (eng && Object.keys(eng).length > 0) {
+      lines.push(`Silnik: backend=${eng.backend || '?'} | license=${eng.license_tier || '?'}/${eng.license_status || '?'} | binding=${eng.binding_mode || eng.binding_source || '?'} | fallback=${fmtBool(eng.fallback_active)}${eng.last_error ? ` | err=${eng.last_error}` : ''}`);
+    }
     lines.push(`MinSoC: dyn=${bundle.dynamic_min_soc_fallback ?? '?'}% (base=${cfg.base_min_soc_pct ?? '?'}% / winter=${cfg.winter_min_soc_pct ?? '?'}%) | PriceGuard: ${fmtBool(cfg.enable_price_guard)} | BattExport: ${fmtBool(cfg.allow_battery_export)}`);
     if (cfg.inverter_type === 'deye') {
       lines.push(`Deye: hold=${cfg.deye_hold_mode || '?'} | maxGridChgA=${cfg.deye_max_grid_charge_current ?? 'auto'} | maxDischA=${cfg.deye_max_discharge_current ?? 'auto'} | nomV=${cfg.deye_nominal_voltage ?? '?'}V`);
     }
     lines.push(`Live: SoC=${live.battery_soc_pct ?? '?'}% | Batt=${live.battery_power_w ?? '?'}W (inv=${fmtBool(cfg.invert_battery_power)}) | PV=${live.pv_power_w ?? '?'}W | Load=${live.load_power_w ?? '?'}W | GridImp=${live.grid_import_w ?? '?'}W (inv=${fmtBool(cfg.invert_grid_import)})`);
-    lines.push(`EMHASS: ${bundle.emhass_status || '?'} (optim=${plan.optim_status || '?'}, last=${bundle.emhass_last_run || '?'}) | PV=${bundle.forecasts_sources?.pv || '?'} | Load=${bundle.forecasts_sources?.load || '?'}`);
+    lines.push(`Optymalizator: ${bundle.emhass_status || '?'} (optim=${plan.optim_status || '?'}, last=${bundle.emhass_last_run || '?'}) | PV=${bundle.forecasts_sources?.pv || '?'} | Load=${bundle.forecasts_sources?.load || '?'}`);
     if (bundle.emhass_last_error) {
-      lines.push(`EMHASS ERROR: ${JSON.stringify(bundle.emhass_last_error)}`);
+      lines.push(`OPTIMIZER ERROR: ${JSON.stringify(bundle.emhass_last_error)}`);
     }
     if (Object.keys(plan).length > 0) {
       lines.push(`Plan 48h: maxChg=${plan.max_charge_w ?? '?'}W | maxDisch=${plan.max_discharge_w ?? '?'}W | maxGridImp=${plan.max_grid_import_w ?? '?'}W | SoC=${plan.min_soc_pct ?? '?'}%..${plan.max_soc_pct ?? '?'}% | chg=${plan.charge_kwh ?? '?'}kWh / disch=${plan.discharge_kwh ?? '?'}kWh`);
+    }
+    if (Array.isArray(bundle.plan_timeline) && bundle.plan_timeline.length > 0) {
+      lines.push(`\n--- PLAN 24H (MINI-TIMELINE) ---`);
+      bundle.plan_timeline.forEach(p => lines.push(`- ${p}`));
     }
     if (og.entity_id) {
       lines.push(`Off-Grid: ${og.entity_id} raw=${og.raw_state} invert=${og.invert} => active=${og.is_offgrid} (zdarzen w logu: ${og.events_in_log_buffer ?? 0})`);
@@ -629,7 +652,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       });
     }
 
-    return lines.join('\n');
+    return this._anonymizeSupportText(lines.join('\n'));
   }
 
   updateCard() {
@@ -759,7 +782,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
           <button id="btn-opt" class="dg-btn-sec">
             <ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_recalc'))}
           </button>
-          <button id="btn-copy-support" class="dg-btn-pri">
+          <button id="btn-copy-support" class="dg-btn-pri" title="${escapeHtml(this._t('btn_copy_support_hint'))}">
             <ha-icon icon="mdi:content-copy" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_copy_support'))}
           </button>
           <button id="btn-download" class="dg-btn-sec">
@@ -767,6 +790,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
           </button>
         </div>
       </div>
+      <div style="font-size:0.72rem;opacity:0.72;text-align:right;margin-top:4px;">🔒 ${escapeHtml(this._t('btn_copy_support_hint'))}</div>
       <div id="dg-copy-fallback" style="display:none;margin-top:8px;">
         <textarea id="dg-copy-textarea" readonly style="width:100%;height:140px;font-family:monospace;font-size:0.74rem;background:var(--dg-surface);color:var(--dg-text);border:1px solid var(--dg-accent);border-radius:8px;padding:8px;box-sizing:border-box;"></textarea>
       </div>
