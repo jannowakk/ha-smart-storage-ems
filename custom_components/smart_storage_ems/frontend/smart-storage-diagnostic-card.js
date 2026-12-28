@@ -19,7 +19,10 @@ const DIAG_I18N = {
     status_label: 'Status:',
     btn_recalc: 'Przelicz MPC',
     btn_recalc_running: 'Przeliczam...',
-    btn_report: 'Raport JSON',
+    btn_copy_support: 'Kopiuj dla supportu',
+    btn_copied: 'Skopiowano! Wklej na czat',
+    btn_report: 'JSON',
+    sec_auto_checks: 'Wykryte ostrzeżenia konfiguracji',
     kpi_emhass: 'EMHASS MPC',
     kpi_tariff: 'Aktywna Taryfa',
     kpi_min_soc: 'Dynamiczny Min SoC',
@@ -77,7 +80,10 @@ const DIAG_I18N = {
     status_label: 'Status:',
     btn_recalc: 'Run MPC Now',
     btn_recalc_running: 'Running...',
-    btn_report: 'JSON Report',
+    btn_copy_support: 'Copy for Support',
+    btn_copied: 'Copied! Paste in chat',
+    btn_report: 'JSON',
+    sec_auto_checks: 'Detected Configuration Warnings',
     kpi_emhass: 'EMHASS MPC',
     kpi_tariff: 'Active Tariff',
     kpi_min_soc: 'Dynamic Min SoC',
@@ -409,6 +415,223 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     URL.revokeObjectURL(url);
   }
 
+  async _copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {
+      // Fallback for LAN HTTP (e.g. http://192.168.x.x:8123)
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _collectInverterSiblings(attrs) {
+    const states = this._hass?.states || {};
+    const invType = String(attrs?.config_summary?.inverter_type || '').toLowerCase();
+    const prefixes = new Set();
+    if (invType && invType !== 'generic') prefixes.add(invType);
+
+    // Infer device prefix from configured inverter_readback, entities_health, and eeprom last write
+    const knownIds = [
+      ...Object.keys(attrs?.inverter_readback || {}),
+      ...Object.values(attrs?.entities_health || {}).map(e => e?.entity_id).filter(Boolean),
+      attrs?.eeprom_writes?.last_write_entity,
+      ...Object.keys(attrs?.eeprom_writes?.writes_by_entity || {}),
+    ].filter(Boolean);
+    const genericPrefixes = new Set(['smart', 'p', 'soc', 'optim', 'solcast', 'open', 'rce', 'pse', 'tauron', 'energa', 'pge', 'enea', 'dev', 'prod', 'sensor', 'moc', 'tryb', 'licznik']);
+    for (const eid of knownIds) {
+      const obj = String(eid).split('.')[1] || '';
+      const toks = obj.toLowerCase().split('_').filter(Boolean);
+      for (const tok of toks.slice(0, 2)) {
+        if (tok.length >= 2 && !genericPrefixes.has(tok) && !/^\d+$/.test(tok)) {
+          prefixes.add(tok);
+          break;
+        }
+      }
+    }
+
+    // Tier 1: critical fault/config/control entities (EN + PL)
+    const tier1 = [
+      'fault', 'alarm', 'error', 'blad', 'diag', 'work_mode', 'grid_mode', 'tryb',
+      'peak_shav', 'energy_pattern', 'low_batt', 'shutdown', 'tou', 'time_of_use',
+      'bms', 'passive', 'timeout', 'relay', 'eps', 'offgrid', 'off_grid', 'deye_energy_manager',
+    ];
+    // Tier 2: live electrical telemetry (EN + PL)
+    const tier2 = [
+      'grid', 'siec', 'voltage', 'napiecie', 'freq', 'czestotliwosc',
+      'charge', 'discharge', 'ladowan', 'rozladowan', 'export', 'sell', 'sprzedaz', 'limit',
+    ];
+    // Skip cumulative energy counters & privacy-sensitive entities
+    const skipWords = [
+      'token', 'password', 'secret', 'api_key', 'serial', 'mac_address', 'ssid', 'ip_address',
+      'host', 'url', 'latitude', 'longitude', 'location', 'email',
+      'total_energy', 'today_energy', 'daily_energy', 'monthly_energy', 'yearly_energy',
+      'total_battery', 'today_battery', 'lifetime', 'meter_2_',
+    ];
+    const allowedDomains = new Set(['sensor', 'binary_sensor', 'select', 'switch', 'number']);
+    const t1Items = [];
+    const t2Items = [];
+
+    for (const [eid, st] of Object.entries(states)) {
+      const [domain, obj] = eid.split('.');
+      if (!allowedDomains.has(domain) || !obj) continue;
+      const low = obj.toLowerCase();
+      if (low.startsWith('smart_storage_ems')) continue;
+      if (skipWords.some(w => low.includes(w))) continue;
+
+      // Always flag conflicting parallel managers (e.g. Deye Energy Manager) even if prefix differs
+      const isConflict = low.includes('deye_energy_manager') || low.includes('predbat');
+      const matchesPrefix = isConflict || [...prefixes].some(p => low.startsWith(`${p}_`) || low.includes(`_${p}_`));
+      if (!matchesPrefix) continue;
+
+      const u = st.attributes?.unit_of_measurement;
+      const val = u ? `${st.state} ${u}` : st.state;
+      if (tier1.some(k => low.includes(k))) {
+        t1Items.push([eid, val]);
+      } else if (tier2.some(k => low.includes(k))) {
+        t2Items.push([eid, val]);
+      }
+    }
+
+    const result = {};
+    for (const [eid, val] of [...t1Items, ...t2Items].slice(0, 35)) {
+      result[eid] = val;
+    }
+    return result;
+  }
+
+  _buildSupportBundle(diagState, attrs) {
+    const siblings = this._collectInverterSiblings(attrs);
+    return {
+      generated_at: new Date().toISOString(),
+      ems_version: attrs.version || null,
+      ha_language: this._hass?.language || null,
+      state: diagState.state,
+      config_summary: attrs.config_summary || {},
+      auto_checks: attrs.auto_checks || [],
+      offgrid_diagnostics: attrs.offgrid_diagnostics || {},
+      live_sensors: attrs.live_sensors || {},
+      plan_summary: attrs.plan_summary || {},
+      emhass_summary: attrs.emhass_summary || {},
+      emhass_status: attrs.status_emhass || attrs.status_optymalizatora || null,
+      emhass_last_run: attrs.ostatnie_przeliczenie_mpc || null,
+      emhass_last_error: attrs.blad_emhass || attrs.blad_optymalizatora || null,
+      tariff_fallback: attrs.taryfa || null,
+      dynamic_min_soc_fallback: attrs.dynamiczny_min_soc ?? null,
+      forecasts_sources: {
+        pv: attrs.zrodlo_prognozy_pv || null,
+        load: attrs.zrodlo_prognozy_zuzycia || null,
+      },
+      guards: attrs.guards || {},
+      eeprom_writes: attrs.eeprom_writes || {},
+      inverter_readback: attrs.inverter_readback || attrs.odczyt_falownika || {},
+      inverter_siblings_snapshot: siblings,
+      entities_health: attrs.entities_health || {},
+      recent_decisions: (attrs.ostatnie_decyzje || []).slice(0, 12),
+      recent_logs: (attrs.recent_logs || []).slice(-30),
+    };
+  }
+
+  _formatSupportMarkdown(bundle) {
+    const lines = [];
+    const cfg = bundle.config_summary || {};
+    const live = bundle.live_sensors || {};
+    const plan = bundle.plan_summary || {};
+    const og = bundle.offgrid_diagnostics || {};
+    const eeprom = bundle.eeprom_writes || {};
+
+    const fmtBool = (v) => (v === true ? 'TAK' : v === false ? 'NIE' : '?');
+    const tariffStr = cfg.tariff_mode || bundle.tariff_fallback || '?';
+    lines.push(`=== Smart Storage EMS Support Report ===`);
+    lines.push(`Wersja: v${bundle.ems_version || '?'} | Data: ${bundle.generated_at} | Stan: ${bundle.state}`);
+    lines.push(`Falownik: ${cfg.inverter_type || '?'} | Taryfa: ${tariffStr}${cfg.sell_price_mode ? ` (sell: ${cfg.sell_price_mode})` : ''} | Obserwator: ${fmtBool(cfg.observer_only_mode)}`);
+    lines.push(`MinSoC: dyn=${bundle.dynamic_min_soc_fallback ?? '?'}% (base=${cfg.base_min_soc_pct ?? '?'}% / winter=${cfg.winter_min_soc_pct ?? '?'}%) | PriceGuard: ${fmtBool(cfg.enable_price_guard)} | BattExport: ${fmtBool(cfg.allow_battery_export)}`);
+    if (cfg.inverter_type === 'deye') {
+      lines.push(`Deye: hold=${cfg.deye_hold_mode || '?'} | maxGridChgA=${cfg.deye_max_grid_charge_current ?? 'auto'} | maxDischA=${cfg.deye_max_discharge_current ?? 'auto'} | nomV=${cfg.deye_nominal_voltage ?? '?'}V`);
+    }
+    lines.push(`Live: SoC=${live.battery_soc_pct ?? '?'}% | Batt=${live.battery_power_w ?? '?'}W (inv=${fmtBool(cfg.invert_battery_power)}) | PV=${live.pv_power_w ?? '?'}W | Load=${live.load_power_w ?? '?'}W | GridImp=${live.grid_import_w ?? '?'}W (inv=${fmtBool(cfg.invert_grid_import)})`);
+    lines.push(`EMHASS: ${bundle.emhass_status || '?'} (optim=${plan.optim_status || '?'}, last=${bundle.emhass_last_run || '?'}) | PV=${bundle.forecasts_sources?.pv || '?'} | Load=${bundle.forecasts_sources?.load || '?'}`);
+    if (bundle.emhass_last_error) {
+      lines.push(`EMHASS ERROR: ${JSON.stringify(bundle.emhass_last_error)}`);
+    }
+    if (Object.keys(plan).length > 0) {
+      lines.push(`Plan 48h: maxChg=${plan.max_charge_w ?? '?'}W | maxDisch=${plan.max_discharge_w ?? '?'}W | maxGridImp=${plan.max_grid_import_w ?? '?'}W | SoC=${plan.min_soc_pct ?? '?'}%..${plan.max_soc_pct ?? '?'}% | chg=${plan.charge_kwh ?? '?'}kWh / disch=${plan.discharge_kwh ?? '?'}kWh`);
+    }
+    if (og.entity_id) {
+      lines.push(`Off-Grid: ${og.entity_id} raw=${og.raw_state} invert=${og.invert} => active=${og.is_offgrid} (zdarzen w logu: ${og.events_in_log_buffer ?? 0})`);
+    }
+    lines.push(`EEPROM: today=${eeprom.writes_today ?? '?'} total=${eeprom.total_count ?? '?'} last=${eeprom.last_write_entity || '-'}=${eeprom.last_write_value ?? '-'}`);
+
+    if (Array.isArray(bundle.auto_checks) && bundle.auto_checks.length > 0) {
+      lines.push(`\n--- ALERTY AUTOMATYCZNE ---`);
+      bundle.auto_checks.forEach(c => lines.push(`[${String(c.severity || 'info').toUpperCase()}] ${c.id}: ${c.detail}`));
+    }
+
+    const healthIssues = Object.values(bundle.entities_health || {}).filter(e => e && e.issue);
+    if (healthIssues.length > 0) {
+      lines.push(`\n--- PROBLEMY ENCJI ---`);
+      healthIssues.forEach(e => lines.push(`- ${e.label} (${e.entity_id}): ${e.value} -> ${e.issue}`));
+    }
+
+    const rbEntries = Object.entries(bundle.inverter_readback || {});
+    if (rbEntries.length > 0) {
+      lines.push(`\n--- ODCZYT FALOWNIKA (STEROWANIE) ---`);
+      for (const [eid, info] of rbEntries) {
+        if (info && typeof info === 'object') {
+          const extras = [];
+          if (info.unit) extras.push(info.unit);
+          if (info.min !== undefined || info.max !== undefined) extras.push(`range=${info.min ?? '?'}..${info.max ?? '?'}`);
+          if (Array.isArray(info.options) && info.options.length > 0) extras.push(`opts=[${info.options.join(', ')}]`);
+          lines.push(`- ${info.label || eid} (${eid}): ${info.state}${extras.length ? ` (${extras.join(', ')})` : ''}`);
+        } else {
+          lines.push(`- ${eid}: ${info}`);
+        }
+      }
+    }
+
+    const sibEntries = Object.entries(bundle.inverter_siblings_snapshot || {});
+    if (sibEntries.length > 0) {
+      lines.push(`\n--- POKREWNE ENCJE FALOWNIKA (AUTO) ---`);
+      for (const [eid, val] of sibEntries) {
+        lines.push(`- ${eid}: ${val}`);
+      }
+    }
+
+    if (Array.isArray(bundle.recent_decisions) && bundle.recent_decisions.length > 0) {
+      lines.push(`\n--- OSTATNIE DECYZJE (max 8) ---`);
+      bundle.recent_decisions.slice(0, 8).forEach(d => {
+        const ts = d.timestamp ? String(d.timestamp).split(' ')[1] || d.timestamp : '';
+        lines.push(`- [${ts}] ${d.trigger} -> ${d.action}: ${d.reason}`);
+      });
+    }
+
+    if (Array.isArray(bundle.recent_logs) && bundle.recent_logs.length > 0) {
+      lines.push(`\n--- OSTATNIE LOGI (max 20) ---`);
+      bundle.recent_logs.slice(-20).forEach(l => {
+        const ts = l.timestamp ? String(l.timestamp).split(' ')[1] || l.timestamp : '';
+        lines.push(`[${ts}] [${l.level}] [${l.logger}] ${l.message}`);
+      });
+    }
+
+    return lines.join('\n');
+  }
+
   updateCard() {
     if (!this._hass || !this.content) return;
 
@@ -536,11 +759,28 @@ class SmartStorageDiagnosticCard extends HTMLElement {
           <button id="btn-opt" class="dg-btn-sec">
             <ha-icon icon="mdi:calculator-variant" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_recalc'))}
           </button>
-          <button id="btn-download" class="dg-btn-pri">
+          <button id="btn-copy-support" class="dg-btn-pri">
+            <ha-icon icon="mdi:content-copy" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_copy_support'))}
+          </button>
+          <button id="btn-download" class="dg-btn-sec">
             <ha-icon icon="mdi:download" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_report'))}
           </button>
         </div>
       </div>
+      <div id="dg-copy-fallback" style="display:none;margin-top:8px;">
+        <textarea id="dg-copy-textarea" readonly style="width:100%;height:140px;font-family:monospace;font-size:0.74rem;background:var(--dg-surface);color:var(--dg-text);border:1px solid var(--dg-accent);border-radius:8px;padding:8px;box-sizing:border-box;"></textarea>
+      </div>
+      ${Array.isArray(attrs.auto_checks) && attrs.auto_checks.length > 0 ? `
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${attrs.auto_checks.map(chk => {
+            const isErr = chk.severity === 'error';
+            const isWarn = chk.severity === 'warning';
+            const cls = isErr ? 'dg-status-strip err' : (isWarn ? 'dg-status-strip warn' : 'dg-status-strip ok');
+            const ic = isErr ? 'mdi:alert-octagon' : (isWarn ? 'mdi:alert' : 'mdi:information');
+            return `<div class="${cls}"><div class="dg-strip-head"><ha-icon icon="${ic}" style="--mdc-icon-size:16px;"></ha-icon><span>${escapeHtml(chk.detail || '')}</span></div></div>`;
+          }).join('')}
+        </div>
+      ` : ''}
 
       <div class="dg-kpi-grid">
         <div class="dg-kpi dg-clickable" data-more-info="${escapeHtml(diagEntityId)}">
@@ -949,6 +1189,7 @@ class SmartStorageDiagnosticCard extends HTMLElement {
         .dg-vec-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; gap: 6px; }
         .dg-status-strip { padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; }
         .dg-status-strip.ok { background: var(--dg-pos-bg); border-left: 3px solid var(--dg-pos); color: var(--dg-pos); font-weight: 600; }
+        .dg-status-strip.warn { background: var(--dg-warn-bg); border-left: 3px solid var(--dg-warn); color: var(--dg-warn); }
         .dg-status-strip.err { background: var(--dg-err-bg); border-left: 3px solid var(--dg-err); color: var(--dg-err); }
         .dg-strip-head { display: flex; align-items: center; gap: 6px; font-weight: 700; }
         .dg-decision { padding: 8px 10px; border-left: 3px solid var(--dg-accent); background: var(--dg-surface); border-radius: 0 10px 10px 0; font-size: 0.82rem; margin-bottom: 6px; }
@@ -1056,14 +1297,34 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       };
     }
 
+    const btnCopySupport = this.content.querySelector('#btn-copy-support');
+    if (btnCopySupport) {
+      btnCopySupport.onclick = async () => {
+        const bundle = this._buildSupportBundle(diagState, attrs);
+        const md = this._formatSupportMarkdown(bundle);
+        const ok = await this._copyToClipboard(md);
+        if (ok) {
+          btnCopySupport.innerHTML = `<ha-icon icon="mdi:check" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_copied'))}`;
+          setTimeout(() => {
+            btnCopySupport.innerHTML = `<ha-icon icon="mdi:content-copy" style="--mdc-icon-size: 15px;"></ha-icon> ${escapeHtml(this._t('btn_copy_support'))}`;
+          }, 2600);
+        } else {
+          const box = this.content.querySelector('#dg-copy-fallback');
+          const ta = this.content.querySelector('#dg-copy-textarea');
+          if (box && ta) {
+            ta.value = md;
+            box.style.display = 'block';
+            ta.focus();
+            ta.select();
+          }
+        }
+      };
+    }
+
     const btnDownload = this.content.querySelector('#btn-download');
     if (btnDownload) {
       btnDownload.onclick = () => {
-        const fullReport = {
-          timestamp: new Date().toISOString(),
-          state: diagState.state,
-          attributes: attrs,
-        };
+        const fullReport = this._buildSupportBundle(diagState, attrs);
         this._downloadJson(fullReport, `ems_diagnostics_${new Date().toISOString().slice(0,10)}.json`);
       };
     }

@@ -60,6 +60,8 @@ from .const import (
     CONF_G13S_PRICE_NIGHT,
     CONF_G13S_PRICE_PEAK,
     CONF_HORIZON_STEPS,
+    CONF_STEP_MINUTES,
+    DEFAULT_STEP_MINUTES,
     CONF_IMPORT_GUARD_DURATION,
     CONF_IMPORT_GUARD_THRESHOLD,
     DEFAULT_IMPORT_GUARD_DURATION,
@@ -84,14 +86,45 @@ from .const import (
     CONF_PSE_RCE_MULTIPLIER,
     CONF_SELECT_EMS_MODE,
     CONF_SELECT_INVERTER_MODE,
+    CONF_INVERTER_TYPE,
+    CONF_INVERT_BATTERY_POWER,
+    DEFAULT_INVERT_BATTERY_POWER,
+    CONF_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    CONF_DEYE_HOLD_MODE,
+    CONF_DEYE_MAX_DISCHARGE_CURRENT,
+    CONF_DEYE_MAX_GRID_CHARGE_CURRENT,
+    CONF_DEYE_NUMBER_CHARGE_CURRENT,
+    CONF_DEYE_NUMBER_DISCHARGE_CURRENT,
+    CONF_DEYE_NUMBER_TOU_SOC,
+    CONF_DEYE_SELECT_WORK_MODE,
+    CONF_DEYE_SENSOR_BATTERY_VOLTAGE,
+    CONF_DEYE_SWITCH_GRID_CHARGE,
+    CONF_DEYE_SWITCH_SELL_SOLAR,
+    DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE,
+    DEFAULT_DEYE_HOLD_MODE,
+    DEYE_HOLD_MODE_DISCHARGE_CURRENT,
+    CONF_HOYMILES_NUMBER_FORCE_CHARGE_SOC,
+    CONF_HOYMILES_NUMBER_FORCE_DISCHARGE_SOC,
+    CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER,
+    CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER,
+    CONF_HOYMILES_NUMBER_SELF_USE_RESERVE_SOC,
+    CONF_HOYMILES_SELECT_EMS_MODE,
     CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT,
     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
     CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER,
+    CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT,
+    CONF_FOXESS_NUMBER_MIN_SOC,
+    CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID,
     CONF_FOXESS_SELECT_WORK_MODE,
     CONF_SOFAR_BUTTON_COMMIT,
     CONF_SOFAR_NUMBER_CHARGE_POWER,
     CONF_SOFAR_NUMBER_DISCHARGE_POWER,
     CONF_SOFAR_SELECT_WORK_MODE,
+    CONF_SOLAX_NUMBER_CHARGE_CURRENT,
+    CONF_SOLAX_NUMBER_DISCHARGE_CURRENT,
+    CONF_SOLAX_SELECT_CHARGER_USE_MODE,
+    CONF_SOLAX_SELECT_MANUAL_MODE,
+    CONF_SOLAX_SENSOR_BATTERY_VOLTAGE,
     CONF_SELL_PRICE_ATTR,
     CONF_SELL_PRICE_ENTITY,
     CONF_SELL_PRICE_MODE,
@@ -2073,20 +2106,47 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # 1. Semantic Entity Contracts & Deep Domain Validation
         entities_health = validate_all_entities(self.hass, self.config)
 
-        # 2. Inverter Readback State (Control Entities in HA)
+        # 2. Inverter Readback State (Control Entities in HA — all 6 inverter drivers)
         inverter_ctrl_keys = [
-            (CONF_SELECT_EMS_MODE, "Tryb EMS"),
-            (CONF_SELECT_INVERTER_MODE, "Tryb Inwertera"),
-            (CONF_NUMBER_EMS_POWER_LIMIT, "Limit Mocy EMS"),
-            (CONF_NUMBER_EXPORT_LIMIT, "Limit Eksportu"),
+            # GoodWe
+            (CONF_SELECT_EMS_MODE, "Tryb EMS (GoodWe)"),
+            (CONF_SELECT_INVERTER_MODE, "Tryb Inwertera (GoodWe)"),
+            (CONF_NUMBER_EMS_POWER_LIMIT, "Limit Mocy EMS (GoodWe)"),
+            (CONF_NUMBER_EXPORT_LIMIT, "Limit Eksportu (GoodWe)"),
+            # Deye / SunSynk
+            (CONF_DEYE_SELECT_WORK_MODE, "Tryb Pracy (Deye)"),
+            (CONF_DEYE_SWITCH_GRID_CHARGE, "Ładowanie z sieci (Deye)"),
+            (CONF_DEYE_SWITCH_SELL_SOLAR, "Sprzedaż energii (Deye)"),
+            (CONF_DEYE_NUMBER_CHARGE_CURRENT, "Prąd ładowania z sieci (Deye)"),
+            (CONF_DEYE_NUMBER_DISCHARGE_CURRENT, "Prąd rozładowania (Deye)"),
+            (CONF_DEYE_NUMBER_TOU_SOC, "Time of Use SOC (Deye)"),
+            (CONF_DEYE_SENSOR_BATTERY_VOLTAGE, "Napięcie baterii (Deye)"),
+            # Hoymiles
+            (CONF_HOYMILES_SELECT_EMS_MODE, "Tryb EMS (Hoymiles)"),
+            (CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER, "Max moc ładowania (Hoymiles)"),
+            (CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER, "Max moc rozładowania (Hoymiles)"),
+            (CONF_HOYMILES_NUMBER_FORCE_CHARGE_SOC, "Force Charge SOC (Hoymiles)"),
+            (CONF_HOYMILES_NUMBER_FORCE_DISCHARGE_SOC, "Force Discharge SOC (Hoymiles)"),
+            (CONF_HOYMILES_NUMBER_SELF_USE_RESERVE_SOC, "Self-Use Reserve SOC (Hoymiles)"),
+            # Sofar
             (CONF_SOFAR_SELECT_WORK_MODE, "Tryb Pracy (Sofar)"),
             (CONF_SOFAR_NUMBER_CHARGE_POWER, "Moc Ładowania (Sofar)"),
             (CONF_SOFAR_NUMBER_DISCHARGE_POWER, "Moc Rozładowania (Sofar)"),
             (CONF_SOFAR_BUTTON_COMMIT, "Zatwierdzenie Passive Mode (Sofar)"),
+            # FoxESS
             (CONF_FOXESS_SELECT_WORK_MODE, "Tryb Pracy (FoxESS)"),
             (CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER, "Moc Ładowania Wymuszonego (FoxESS)"),
             (CONF_FOXESS_NUMBER_FORCE_DISCHARGE_POWER, "Moc Rozładowania Wymuszonego (FoxESS)"),
             (CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT, "Limit Mocy Eksportu (FoxESS)"),
+            (CONF_FOXESS_NUMBER_MIN_SOC_ON_GRID, "Min SoC On-Grid (FoxESS)"),
+            (CONF_FOXESS_NUMBER_MIN_SOC, "Min SoC (FoxESS)"),
+            (CONF_FOXESS_NUMBER_MAX_CHARGE_CURRENT, "Max prąd ładowania (FoxESS)"),
+            # SolaX
+            (CONF_SOLAX_SELECT_CHARGER_USE_MODE, "Tryb ładowarki (SolaX)"),
+            (CONF_SOLAX_SELECT_MANUAL_MODE, "Tryb ręczny (SolaX)"),
+            (CONF_SOLAX_NUMBER_CHARGE_CURRENT, "Prąd ładowania (SolaX)"),
+            (CONF_SOLAX_NUMBER_DISCHARGE_CURRENT, "Prąd rozładowania (SolaX)"),
+            (CONF_SOLAX_SENSOR_BATTERY_VOLTAGE, "Napięcie baterii (SolaX)"),
         ]
         inverter_readback: dict[str, Any] = {}
         for conf_key, label in inverter_ctrl_keys:
@@ -2102,12 +2162,22 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "issue": f"Encja sterująca {ent_id} nie istnieje w Home Assistant!",
                 }
             else:
-                inverter_readback[ent_id] = {
+                st_attrs = st.attributes if isinstance(st.attributes, dict) else {}
+                entry: dict[str, Any] = {
                     "label": label,
                     "status": "OK",
                     "state": st.state,
                     "last_updated": st.last_updated.isoformat() if st.last_updated else None,
                 }
+                if st_attrs.get("unit_of_measurement") is not None:
+                    entry["unit"] = st_attrs.get("unit_of_measurement")
+                if st_attrs.get("min") is not None:
+                    entry["min"] = st_attrs.get("min")
+                if st_attrs.get("max") is not None:
+                    entry["max"] = st_attrs.get("max")
+                if isinstance(st_attrs.get("options"), list):
+                    entry["options"] = st_attrs.get("options")[:12]
+                inverter_readback[ent_id] = entry
 
         # 3. EMHASS Status & Errors
         last_emhass_err = getattr(self.emhass, "_last_error", None)
@@ -2155,6 +2225,205 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # 4. Recent Logs
         recent_logs = list(self._log_handler.buffer) if hasattr(self, "_log_handler") else []
 
+        # 5. EMHASS Forecast Plan Summary (max charge/discharge/grid import W, kWh totals, SoC range)
+        plan_summary: dict[str, Any] = {}
+        try:
+            step_hours = max(0.05, float(self.config.get(CONF_STEP_MINUTES, DEFAULT_STEP_MINUTES)) / 60.0)
+            optim_st = self.hass.states.get("sensor.optim_status")
+            if optim_st:
+                plan_summary["optim_status"] = optim_st.state
+
+            grid_fc_st = self.hass.states.get("sensor.p_grid_forecast")
+            soc_fc_st = self.hass.states.get("sensor.soc_batt_forecast")
+
+            batt_rows = (
+                batt_fc_st.attributes.get("battery_scheduled_power")
+                if batt_fc_st and isinstance(batt_fc_st.attributes, dict)
+                else None
+            )
+            grid_rows = (
+                grid_fc_st.attributes.get("forecasts")
+                if grid_fc_st and isinstance(grid_fc_st.attributes, dict)
+                else None
+            )
+            soc_rows = (
+                soc_fc_st.attributes.get("battery_scheduled_soc")
+                if soc_fc_st and isinstance(soc_fc_st.attributes, dict)
+                else None
+            )
+            if isinstance(batt_rows, list) and batt_rows:
+                b_vals = []
+                for row in batt_rows:
+                    if isinstance(row, dict) and "p_batt_forecast" in row:
+                        try:
+                            b_vals.append(float(row["p_batt_forecast"]))
+                        except (ValueError, TypeError):
+                            pass
+                if b_vals:
+                    plan_summary["slots"] = len(b_vals)
+                    plan_summary["step_min"] = int(round(step_hours * 60))
+                    plan_summary["max_charge_w"] = round(max(0.0, -min(b_vals)), 0)
+                    plan_summary["max_discharge_w"] = round(max(0.0, max(b_vals)), 0)
+                    plan_summary["charge_kwh"] = round(sum(max(0.0, -v) for v in b_vals) * step_hours / 1000.0, 2)
+                    plan_summary["discharge_kwh"] = round(sum(max(0.0, v) for v in b_vals) * step_hours / 1000.0, 2)
+            if isinstance(grid_rows, list) and grid_rows:
+                g_vals = []
+                for row in grid_rows:
+                    if isinstance(row, dict) and "p_grid_forecast" in row:
+                        try:
+                            g_vals.append(float(row["p_grid_forecast"]))
+                        except (ValueError, TypeError):
+                            pass
+                if g_vals:
+                    plan_summary["max_grid_import_w"] = round(max(0.0, max(g_vals)), 0)
+                    plan_summary["grid_import_kwh"] = round(sum(max(0.0, v) for v in g_vals) * step_hours / 1000.0, 2)
+                    plan_summary["grid_export_kwh"] = round(sum(max(0.0, -v) for v in g_vals) * step_hours / 1000.0, 2)
+            if isinstance(soc_rows, list) and soc_rows:
+                s_vals = []
+                for row in soc_rows:
+                    if isinstance(row, dict) and "soc_batt_forecast" in row:
+                        try:
+                            s_vals.append(float(row["soc_batt_forecast"]))
+                        except (ValueError, TypeError):
+                            pass
+                if s_vals:
+                    plan_summary["min_soc_pct"] = round(min(s_vals), 1)
+                    plan_summary["max_soc_pct"] = round(max(s_vals), 1)
+        except Exception:  # noqa: BLE001
+            pass
+
+        # 6. Off-Grid Diagnostics (polarity + flapping counter)
+        offgrid_ent = self.config.get(CONF_BINARY_SENSOR_OFFGRID)
+        invert_offgrid = bool(self.config.get(CONF_INVERT_OFFGRID_SENSOR, DEFAULT_INVERT_OFFGRID_SENSOR))
+        offgrid_raw = None
+        offgrid_active = False
+        if offgrid_ent:
+            og_st = self.hass.states.get(offgrid_ent)
+            if og_st:
+                offgrid_raw = og_st.state
+                if offgrid_raw not in ("unknown", "unavailable"):
+                    rs = str(offgrid_raw).lower()
+                    offgrid_active = (rs in ("off", "false", "0")) if invert_offgrid else (rs in ("on", "true", "1"))
+        offgrid_events_in_log = sum(
+            1 for entry in recent_logs
+            if isinstance(entry, dict) and "grid loss detected" in str(entry.get("message", "")).lower()
+        )
+        offgrid_diagnostics = {
+            "entity_id": offgrid_ent,
+            "raw_state": offgrid_raw,
+            "invert": invert_offgrid,
+            "is_offgrid": offgrid_active,
+            "events_in_log_buffer": offgrid_events_in_log,
+        }
+
+        # 7. Compact Secret-Free Config Summary (safe to expose in sensor attributes & support paste)
+        inv_type = str(self.config.get(CONF_INVERTER_TYPE, "goodwe")).lower()
+        config_summary: dict[str, Any] = {
+            "inverter_type": inv_type,
+            "observer_only_mode": bool(self.observer_only_mode),
+            "tariff_mode": self._tariff_mode,
+            "sell_price_mode": self.config.get(CONF_SELL_PRICE_MODE, "pse_rce"),
+            "cost_function": self.config.get(CONF_COST_FUNCTION, DEFAULT_COST_FUNCTION),
+            "base_min_soc_pct": round(float(self.config.get(CONF_BASE_MIN_SOC, DEFAULT_BASE_MIN_SOC)) * 100, 1),
+            "winter_min_soc_pct": round(float(self.config.get(CONF_WINTER_MIN_SOC, DEFAULT_WINTER_MIN_SOC)) * 100, 1),
+            "allow_battery_export": bool(self.config.get(CONF_ALLOW_BATTERY_EXPORT, DEFAULT_ALLOW_BATTERY_EXPORT)),
+            "enable_price_guard": bool(self.config.get(CONF_ENABLE_PRICE_GUARD, DEFAULT_ENABLE_PRICE_GUARD)),
+            "invert_battery_power": bool(self.config.get(CONF_INVERT_BATTERY_POWER, DEFAULT_INVERT_BATTERY_POWER)),
+            "invert_grid_import": bool(self.config.get(CONF_INVERT_GRID_IMPORT, DEFAULT_INVERT_GRID_IMPORT)),
+            "binary_sensor_offgrid": offgrid_ent,
+            "invert_offgrid_sensor": invert_offgrid,
+        }
+        if inv_type == "deye":
+            config_summary["deye_hold_mode"] = self.config.get(CONF_DEYE_HOLD_MODE, DEFAULT_DEYE_HOLD_MODE)
+            config_summary["deye_max_grid_charge_current"] = self.config.get(CONF_DEYE_MAX_GRID_CHARGE_CURRENT)
+            config_summary["deye_max_discharge_current"] = self.config.get(CONF_DEYE_MAX_DISCHARGE_CURRENT)
+            config_summary["deye_nominal_voltage"] = self.config.get(
+                CONF_DEYE_BATTERY_NOMINAL_VOLTAGE, DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE
+            )
+
+        # 8. Automatic Support Trap Checks (distilled from real historical support cases)
+        auto_checks: list[dict[str, str]] = []
+        if self.observer_only_mode:
+            auto_checks.append({
+                "id": "observer_mode_active",
+                "severity": "info",
+                "detail": "Tryb Obserwatora aktywny — EMS nie wysyła komend zapisu do falownika.",
+            })
+        if offgrid_events_in_log >= 3:
+            auto_checks.append({
+                "id": "offgrid_flapping",
+                "severity": "error",
+                "detail": f"Sensor Off-Grid ({offgrid_ent}) wyzwolił zanik sieci {offgrid_events_in_log}x w buforze logów — sprawdź stabilność komunikacji falownika, fazy AC lub polaryzację sensora.",
+            })
+        if any(isinstance(v, str) and "deye_energy_manager" in v.lower() for v in self.config.values()):
+            auto_checks.append({
+                "id": "deye_dem_conflict",
+                "severity": "error",
+                "detail": "Wykryto encję Deye Energy Manager (DEM) — równoległe sterowanie DEM powoduje konflikty rejestrów. Użyj natywnych encji Modbus/Solarman.",
+            })
+        if inv_type == "deye":
+            if config_summary.get("deye_hold_mode") == DEYE_HOLD_MODE_DISCHARGE_CURRENT:
+                auto_checks.append({
+                    "id": "deye_legacy_0a_hold",
+                    "severity": "warning",
+                    "detail": "Deye używa trybu HOLD Legacy (0A). Dla domów na EPS/LOAD zalecany jest tryb Time of Use SOC.",
+                })
+            raw_cap_a = config_summary.get("deye_max_grid_charge_current")
+            try:
+                cap_a = float(raw_cap_a) if raw_cap_a not in (None, "") else 0.0
+            except (ValueError, TypeError):
+                cap_a = 0.0
+            max_plan_chg = float(plan_summary.get("max_charge_w") or 0.0)
+            max_plan_imp = float(plan_summary.get("max_grid_import_w") or 0.0)
+            nom_v = float(config_summary.get("deye_nominal_voltage") or DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE)
+            if cap_a > 0 and max_plan_chg > (cap_a * nom_v * 1.15):
+                auto_checks.append({
+                    "id": "deye_emhass_charge_mismatch",
+                    "severity": "warning",
+                    "detail": f"EMHASS planuje ładowanie do {int(max_plan_chg)}W, a limit Deye to {cap_a:.0f}A (~{int(cap_a * nom_v)}W) — obniż battery_charge_power_max w EMHASS, aby solver zachował zapas.",
+                })
+            elif cap_a <= 0 and max_plan_imp >= 9000:
+                auto_checks.append({
+                    "id": "deye_high_grid_import_unbounded",
+                    "severity": "warning",
+                    "detail": f"Brak limitu prądu ładowania z sieci Deye (auto), a planowany pobór z sieci sięga {int(max_plan_imp)}W — sprawdź bezpieczniki AC i Grid Peak Shaving.",
+                })
+            tou_ent = self.config.get(CONF_DEYE_NUMBER_TOU_SOC)
+            if tou_ent and tou_ent in inverter_readback:
+                try:
+                    tou_val = float(inverter_readback[tou_ent].get("state"))
+                    if tou_val >= 99.0 and "Autokonsumpcja" in str(self._last_ems_action):
+                        auto_checks.append({
+                            "id": "deye_tou_soc_stuck_100",
+                            "severity": "warning",
+                            "detail": f"ToU SOC ({tou_ent}) wynosi {tou_val:.0f}% podczas trybu Autokonsumpcji — falownik może blokować rozładowanie baterii na dom.",
+                        })
+                except (ValueError, TypeError):
+                    pass
+
+        if inv_type == "sofar" and not self.config.get(CONF_SOFAR_BUTTON_COMMIT):
+            auto_checks.append({
+                "id": "sofar_missing_commit_button",
+                "severity": "warning",
+                "detail": "Sofar G3 wymaga podpięcia przycisku zatwierdzania Passive Mode (button_commit) oraz ustawienia Passive Timeout = Disabled w falowniku.",
+            })
+        if plan_summary.get("optim_status") and str(plan_summary["optim_status"]).lower() not in ("optimal", "optymalny"):
+            auto_checks.append({
+                "id": "emhass_non_optimal",
+                "severity": "error",
+                "detail": f"EMHASS zwrócił status solvera '{plan_summary['optim_status']}' zamiast Optimal — sprawdź limity mocy/SoC w konfiguracji dodatku EMHASS.",
+            })
+        if payload_summary and isinstance(payload_summary.get("buy_price_stats"), dict):
+            if float(payload_summary["buy_price_stats"].get("max") or 0.0) <= 0.0:
+                auto_checks.append({
+                    "id": "buy_price_zero",
+                    "severity": "error",
+                    "detail": "Wektor cen zakupu (buy_price) ma maksimum <= 0 — sprawdź konfigurację taryfy lub encji cen dynamicznych.",
+                })
+        batt_power_now = self._get_power_w(self.config.get(CONF_SENSOR_BATTERY_POWER), None)
+        if batt_power_now is not None and config_summary["invert_battery_power"]:
+            batt_power_now = -batt_power_now
+
         return {
             "version": "1.8.5",
             "timestamp": datetime.now().isoformat(),
@@ -2175,6 +2444,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "is_grid_charging": self._is_grid_charging,
             "live_sensors": {
                 "battery_soc_pct": soc,
+                "battery_power_w": batt_power_now,
                 "pv_power_w": pv_now,
                 "load_power_w": load_now,
                 "grid_import_w": grid_import_now,
@@ -2182,6 +2452,10 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             },
             "entities_health": entities_health,
             "inverter_readback": inverter_readback,
+            "offgrid_diagnostics": offgrid_diagnostics,
+            "plan_summary": plan_summary,
+            "config_summary": config_summary,
+            "auto_checks": auto_checks,
             "emhass": {
                 "url": self.config.get(CONF_EMHASS_URL, DEFAULT_EMHASS_URL),
                 "last_mpc_run": self._last_mpc_run.isoformat() if self._last_mpc_run else None,

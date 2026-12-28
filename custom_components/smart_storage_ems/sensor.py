@@ -362,6 +362,11 @@ class SmartStorageDiagnosticSensor(CoordinatorEntity[SmartStorageCoordinator], S
                 item["label"]: item["state"]
                 for item in diag.get("inverter_readback", {}).values()
             },
+            "inverter_readback": diag.get("inverter_readback", {}),
+            "plan_summary": diag.get("plan_summary", {}),
+            "offgrid_diagnostics": diag.get("offgrid_diagnostics", {}),
+            "config_summary": diag.get("config_summary", {}),
+            "auto_checks": diag.get("auto_checks", []),
             "blad_emhass": diag.get("emhass", {}).get("last_error"),
             "zrodlo_prognozy_pv": diag.get("forecasts", {}).get("pv_source"),
             "zrodlo_prognozy_zuzycia": diag.get("forecasts", {}).get("load_source"),
