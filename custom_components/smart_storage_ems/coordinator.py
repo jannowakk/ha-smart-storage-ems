@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .power_units import get_power_unit_multiplier, power_state_to_watts
 from .const import (
+    VERSION,
     LCOS_PLN_PER_KWH,
     ROUND_TRIP_EFFICIENCY,
     ACTION_EXPORT_PV,
@@ -2543,7 +2544,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             pass
 
         return {
-            "version": "1.9.0",
+            "version": VERSION,
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,

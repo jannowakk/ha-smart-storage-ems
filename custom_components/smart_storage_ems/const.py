@@ -1,7 +1,21 @@
 """Constants for Smart Storage EMS."""
 
+import json
+from pathlib import Path
+
 DOMAIN = "smart_storage_ems"
-VERSION = "1.8.1"
+
+
+def _read_manifest_version() -> str:
+    """Read integration version from manifest.json as single source of truth."""
+    try:
+        data = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))
+        return str(data.get("version", "1.9.0"))
+    except Exception:
+        return "1.9.0"
+
+
+VERSION = _read_manifest_version()
 
 # Configuration Keys - EMHASS
 CONF_EMHASS_URL = "emhass_url"
