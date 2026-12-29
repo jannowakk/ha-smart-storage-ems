@@ -951,7 +951,6 @@ class SmartStorageCard extends HTMLElement {
     if (versionStr) {
       els.ver.textContent = `v${versionStr}`;
       els.ver.style.display = '';
-      this._syncDocumentTitle(versionStr);
     } else {
       els.ver.style.display = 'none';
     }
@@ -999,41 +998,6 @@ class SmartStorageCard extends HTMLElement {
     els.stormLabel.textContent = t.stormReserve;
     if (!this._optResetTimer) {
       els.optBtn.textContent = t.optimizeNow;
-    }
-  }
-
-  _syncDocumentTitle(versionStr) {
-    if (!versionStr || !this.isConnected) return;
-    this._appliedTitleVersion = String(versionStr);
-    const apply = () => {
-      if (!this.isConnected || !this._appliedTitleVersion) return;
-      const prefix = `v${this._appliedTitleVersion} – `;
-      const cur = document.title || '';
-      if (cur.startsWith(prefix)) return;
-      const clean = cur.replace(/^v\d+\.\d+\.\d+[^\s]*\s+[–-]\s+/, '');
-      document.title = clean ? `${prefix}${clean}` : `v${this._appliedTitleVersion}`;
-    };
-    apply();
-    if (!this._titleObserver) {
-      const titleEl = document.querySelector('title');
-      if (titleEl) {
-        this._titleObserver = new MutationObserver(apply);
-        this._titleObserver.observe(titleEl, { childList: true, characterData: true, subtree: true });
-      }
-    }
-  }
-
-  disconnectedCallback() {
-    if (this._titleObserver) {
-      this._titleObserver.disconnect();
-      this._titleObserver = null;
-    }
-    if (this._appliedTitleVersion) {
-      const prefix = `v${this._appliedTitleVersion} – `;
-      if ((document.title || '').startsWith(prefix)) {
-        document.title = document.title.slice(prefix.length);
-      }
-      this._appliedTitleVersion = null;
     }
   }
 }
