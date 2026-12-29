@@ -117,3 +117,54 @@ def test_build_mpc_payload_omits_unset_optional_limits() -> None:
     assert "battery_maximum_state_of_charge" not in payload
     assert "optimization_time_step" not in payload
     assert payload["set_nodischarge_to_grid"] is False
+
+
+def test_coordinator_resolve_emhass_battery_limits() -> None:
+    """Test _resolve_emhass_battery_limits with explicit W, Deye A*V, and Hoymiles rated_power."""
+    from custom_components.smart_storage_ems.coordinator import SmartStorageCoordinator
+
+    class _DummyCoord:
+        _resolve_emhass_battery_limits = SmartStorageCoordinator._resolve_emhass_battery_limits
+
+        def __init__(self, cfg: dict):
+            self.config = cfg
+
+        def _get_float_state(self, entity_id, default=0.0):
+            return 52.0 if entity_id == "sensor.batt_v" else default
+
+    # Explicit W overrides inverter fallback
+    c1 = _DummyCoord({
+        "inverter_type": "deye",
+        "max_charge_power_w": 4000,
+        "max_discharge_power_w": 4500,
+        "battery_capacity_kwh": 10.24,
+        "battery_max_soc": 95,
+        "allow_battery_export": False,
+        "step_minutes": 30,
+    })
+    r1 = c1._resolve_emhass_battery_limits()
+    assert r1["battery_charge_power_max"] == 4000.0
+    assert r1["battery_discharge_power_max"] == 4500.0
+    assert r1["battery_capacity_kwh"] == 10.24
+    assert r1["battery_max_soc"] == 95.0
+    assert r1["allow_battery_export"] is False
+    assert r1["optimization_time_step"] == 30
+
+    # Deye auto A*V fallback
+    c2 = _DummyCoord({
+        "inverter_type": "deye",
+        "deye_sensor_battery_voltage": "sensor.batt_v",
+        "deye_max_grid_charge_current": 50,
+        "deye_max_discharge_current": 80,
+    })
+    r2 = c2._resolve_emhass_battery_limits()
+    assert r2["battery_charge_power_max"] == 2600.0
+    assert r2["battery_discharge_power_max"] == 4160.0
+
+    # GoodWe / empty defaults (no NameError on DEFAULT_INVERTER_TYPE)
+    c3 = _DummyCoord({})
+    r3 = c3._resolve_emhass_battery_limits()
+    assert r3["battery_charge_power_max"] is None
+    assert r3["battery_discharge_power_max"] is None
+    assert r3["allow_battery_export"] is True
+    assert r3["optimization_time_step"] == 30

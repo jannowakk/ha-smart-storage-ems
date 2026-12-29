@@ -129,6 +129,7 @@ from tests.test_emhass_payload import (
     test_emhass_client_headers,
     test_build_mpc_payload_battery_and_emhass_sync_params,
     test_build_mpc_payload_omits_unset_optional_limits,
+    test_coordinator_resolve_emhass_battery_limits,
 )
 from tests.test_import_guard import (
     test_import_guard_triggers_when_exceeding_threshold,
@@ -197,6 +198,9 @@ if __name__ == "__main__":
 
     test_build_mpc_payload_omits_unset_optional_limits()
     print("✓ test_build_mpc_payload_omits_unset_optional_limits passed")
+
+    test_coordinator_resolve_emhass_battery_limits()
+    print("✓ test_coordinator_resolve_emhass_battery_limits passed")
 
     test_import_guard_triggers_when_exceeding_threshold()
     print("✓ test_import_guard_triggers_when_exceeding_threshold passed")
