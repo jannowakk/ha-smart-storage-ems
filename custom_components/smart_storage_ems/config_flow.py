@@ -70,6 +70,10 @@ from .const import (
     DEFAULT_OBSERVER_ONLY_MODE,
     CONF_ALLOW_BATTERY_EXPORT,
     DEFAULT_ALLOW_BATTERY_EXPORT,
+    CONF_BATTERY_CAPACITY_KWH,
+    CONF_BATTERY_MAX_SOC,
+    CONF_MAX_CHARGE_POWER_W,
+    CONF_MAX_DISCHARGE_POWER_W,
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     DEFAULT_ENABLE_PRICE_GUARD,
@@ -556,6 +560,42 @@ class SmartStorageConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Optional(CONF_BATTERY_CAPACITY_KWH): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0.5,
+                        max=200.0,
+                        step=0.1,
+                        unit_of_measurement="kWh",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(CONF_BATTERY_MAX_SOC): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=50,
+                        max=100,
+                        step=1,
+                        unit_of_measurement="%",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(CONF_MAX_CHARGE_POWER_W): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=100,
+                        max=50000,
+                        step=100,
+                        unit_of_measurement="W",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(CONF_MAX_DISCHARGE_POWER_W): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=100,
+                        max=50000,
+                        step=100,
+                        unit_of_measurement="W",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
             }
         )
         return self.async_show_form(step_id="emhass", data_schema=schema)
@@ -770,6 +810,10 @@ EMHASS_STEP_FIELDS = [
     CONF_EMHASS_TOKEN,
     CONF_HORIZON_STEPS,
     CONF_COST_FUNCTION,
+    CONF_BATTERY_CAPACITY_KWH,
+    CONF_BATTERY_MAX_SOC,
+    CONF_MAX_CHARGE_POWER_W,
+    CONF_MAX_DISCHARGE_POWER_W,
 ]
 
 PRICES_STEP_FIELDS = [
@@ -997,6 +1041,54 @@ class SmartStorageOptionsFlow(config_entries.OptionsFlow):
                             {"value": "self-consumption", "label": "self-consumption (Autokonsumpcja PV)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BATTERY_CAPACITY_KWH,
+                    description={"suggested_value": data.get(CONF_BATTERY_CAPACITY_KWH)},
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0.5,
+                        max=200.0,
+                        step=0.1,
+                        unit_of_measurement="kWh",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BATTERY_MAX_SOC,
+                    description={"suggested_value": data.get(CONF_BATTERY_MAX_SOC)},
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=50,
+                        max=100,
+                        step=1,
+                        unit_of_measurement="%",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_MAX_CHARGE_POWER_W,
+                    description={"suggested_value": data.get(CONF_MAX_CHARGE_POWER_W)},
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=100,
+                        max=50000,
+                        step=100,
+                        unit_of_measurement="W",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_MAX_DISCHARGE_POWER_W,
+                    description={"suggested_value": data.get(CONF_MAX_DISCHARGE_POWER_W)},
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=100,
+                        max=50000,
+                        step=100,
+                        unit_of_measurement="W",
+                        mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
             }

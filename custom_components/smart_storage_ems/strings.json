@@ -56,7 +56,11 @@
           "emhass_url": "EMHASS Server URL",
           "emhass_api_token": "EMHASS API Token (Bearer Token)",
           "horizon_steps": "Prediction Horizon (number of steps, e.g. 96 = 48h)",
-          "cost_function": "Cost Function (auto / cost / profit / self-consumption)"
+          "cost_function": "Cost Function (auto / cost / profit / self-consumption)",
+          "battery_capacity_kwh": "Battery Nominal Capacity (kWh — optional, overrides EMHASS)",
+          "battery_max_soc": "Battery Maximum SoC (% — optional, overrides EMHASS)",
+          "max_charge_power_w": "Max Battery Charge Power (W — optional, auto from inverter or EMHASS)",
+          "max_discharge_power_w": "Max Battery Discharge Power (W — optional, auto from inverter or EMHASS)"
         }
       },
       "forecasts": {
@@ -249,7 +253,11 @@
           "emhass_url": "EMHASS Server URL",
           "emhass_api_token": "EMHASS API Token (Bearer Token)",
           "horizon_steps": "Prediction Horizon (steps)",
-          "cost_function": "Cost Function (auto / cost / profit / self-consumption)"
+          "cost_function": "Cost Function (auto / cost / profit / self-consumption)",
+          "battery_capacity_kwh": "Battery Nominal Capacity (kWh — optional, overrides EMHASS)",
+          "battery_max_soc": "Battery Maximum SoC (% — optional, overrides EMHASS)",
+          "max_charge_power_w": "Max Battery Charge Power (W — optional, auto from inverter or EMHASS)",
+          "max_discharge_power_w": "Max Battery Discharge Power (W — optional, auto from inverter or EMHASS)"
         }
       },
       "prices": {

@@ -9,6 +9,10 @@ CONF_EMHASS_TOKEN = "emhass_api_token"
 CONF_HORIZON_STEPS = "horizon_steps"
 CONF_STEP_MINUTES = "step_minutes"
 CONF_COST_FUNCTION = "cost_function"
+CONF_BATTERY_CAPACITY_KWH = "battery_capacity_kwh"
+CONF_BATTERY_MAX_SOC = "battery_max_soc"
+CONF_MAX_CHARGE_POWER_W = "max_charge_power_w"
+CONF_MAX_DISCHARGE_POWER_W = "max_discharge_power_w"
 
 # Configuration Keys - Inverter Hardware / Common
 CONF_INVERTER_TYPE = "inverter_type"

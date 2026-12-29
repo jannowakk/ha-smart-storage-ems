@@ -122,6 +122,12 @@ class EmhassClient:
         cost_function: str = "cost",
         soc_deficit_cost: float = 0.4,
         battery_stress_cost: float = LCOS_PLN_PER_KWH,
+        battery_charge_power_max: float | None = None,
+        battery_discharge_power_max: float | None = None,
+        battery_nominal_energy_capacity_kwh: float | None = None,
+        battery_max_soc: float | None = None,
+        allow_battery_export: bool | None = None,
+        optimization_time_step: int | None = None,
     ) -> dict[str, Any]:
         """Build standard MPC payload for EMHASS."""
         # Trim or pad lists to match horizon
@@ -142,14 +148,26 @@ class EmhassClient:
         if load_list:
             load_list[0] = round(load_now, 2)
 
-        return {
+        norm_max_soc: float | None = None
+        if battery_max_soc is not None:
+            raw_max = float(battery_max_soc)
+            if raw_max > 1.0:
+                raw_max /= 100.0
+            if raw_max > 0.0:
+                norm_max_soc = max(max(min_soc, 0.50), min(1.0, raw_max))
+
+        effective_soc_final = soc_final
+        if norm_max_soc is not None and effective_soc_final > norm_max_soc:
+            effective_soc_final = norm_max_soc
+
+        payload: dict[str, Any] = {
             "pv_forecast_method": "list",
             "pv_power_forecast": pv_list,
             "load_power_forecast": load_list,
             "prod_price_forecast": sell_list,
             "load_cost_forecast": buy_list,
             "soc_init": round(soc_init, 2),
-            "soc_final": round(soc_final, 2),
+            "soc_final": round(effective_soc_final, 2),
             "prediction_horizon": horizon,
             "weight_battery_charge": 0.0,
             "weight_battery_discharge": 0.0,
@@ -163,3 +181,20 @@ class EmhassClient:
             "load_now": round(load_now, 2),
             "battery_minimum_state_of_charge": round(min_soc, 2),
         }
+
+        if battery_charge_power_max is not None and float(battery_charge_power_max) > 0:
+            payload["battery_charge_power_max"] = int(round(float(battery_charge_power_max)))
+        if battery_discharge_power_max is not None and float(battery_discharge_power_max) > 0:
+            payload["battery_discharge_power_max"] = int(round(float(battery_discharge_power_max)))
+        if battery_nominal_energy_capacity_kwh is not None and float(battery_nominal_energy_capacity_kwh) > 0:
+            payload["battery_nominal_energy_capacity"] = int(
+                round(float(battery_nominal_energy_capacity_kwh) * 1000.0)
+            )
+        if norm_max_soc is not None:
+            payload["battery_maximum_state_of_charge"] = round(norm_max_soc, 2)
+        if allow_battery_export is not None:
+            payload["set_nodischarge_to_grid"] = not bool(allow_battery_export)
+        if optimization_time_step is not None and int(optimization_time_step) > 0:
+            payload["optimization_time_step"] = int(optimization_time_step)
+
+        return payload

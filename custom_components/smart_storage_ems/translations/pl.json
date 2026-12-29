@@ -56,7 +56,11 @@
           "emhass_url": "Adres URL EMHASS",
           "emhass_api_token": "Token API EMHASS (dowolny ciąg znaków, ten sam co w dodatku EMHASS)",
           "horizon_steps": "Horyzont optymalizacji (liczba kroków, np. 96 = 48h)",
-          "cost_function": "Funkcja celu (auto / cost / profit / self-consumption)"
+          "cost_function": "Funkcja celu (auto / cost / profit / self-consumption)",
+          "battery_capacity_kwh": "Pojemność nominalna baterii (kWh — opcjonalnie, nadpisuje EMHASS)",
+          "battery_max_soc": "Maksymalny poziom SoC baterii (% — opcjonalnie, nadpisuje EMHASS)",
+          "max_charge_power_w": "Maks. moc ładowania baterii (W — opcjonalnie, puste = auto z falownika / EMHASS)",
+          "max_discharge_power_w": "Maks. moc rozładowania baterii (W — opcjonalnie, puste = auto z falownika / EMHASS)"
         }
       },
       "forecasts": {
@@ -249,7 +253,11 @@
           "emhass_url": "Adres URL EMHASS",
           "emhass_api_token": "Token API EMHASS (dowolny ciąg znaków, ten sam co w dodatku EMHASS)",
           "horizon_steps": "Horyzont optymalizacji (liczba kroków)",
-          "cost_function": "Funkcja celu (auto / cost / profit / self-consumption)"
+          "cost_function": "Funkcja celu (auto / cost / profit / self-consumption)",
+          "battery_capacity_kwh": "Pojemność nominalna baterii (kWh — opcjonalnie, nadpisuje EMHASS)",
+          "battery_max_soc": "Maksymalny poziom SoC baterii (% — opcjonalnie, nadpisuje EMHASS)",
+          "max_charge_power_w": "Maks. moc ładowania baterii (W — opcjonalnie, puste = auto z falownika / EMHASS)",
+          "max_discharge_power_w": "Maks. moc rozładowania baterii (W — opcjonalnie, puste = auto z falownika / EMHASS)"
         }
       },
       "prices": {

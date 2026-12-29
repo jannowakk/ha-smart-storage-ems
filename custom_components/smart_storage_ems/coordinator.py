@@ -45,6 +45,10 @@ from .const import (
     DEFAULT_OBSERVER_ONLY_MODE,
     CONF_ALLOW_BATTERY_EXPORT,
     DEFAULT_ALLOW_BATTERY_EXPORT,
+    CONF_BATTERY_CAPACITY_KWH,
+    CONF_BATTERY_MAX_SOC,
+    CONF_MAX_CHARGE_POWER_W,
+    CONF_MAX_DISCHARGE_POWER_W,
     CONF_ENABLE_IMPORT_GUARD,
     CONF_ENABLE_PRICE_GUARD,
     DEFAULT_ENABLE_PRICE_GUARD,
@@ -108,6 +112,7 @@ from .const import (
     CONF_HOYMILES_NUMBER_MAX_CHARGE_POWER,
     CONF_HOYMILES_NUMBER_MAX_DISCHARGE_POWER,
     CONF_HOYMILES_NUMBER_SELF_USE_RESERVE_SOC,
+    CONF_HOYMILES_RATED_POWER,
     CONF_HOYMILES_SELECT_EMS_MODE,
     CONF_FOXESS_NUMBER_EXPORT_POWER_LIMIT,
     CONF_FOXESS_NUMBER_FORCE_CHARGE_POWER,
@@ -1149,6 +1154,8 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             final_soc = min_soc if is_winter else max(min_soc, min(0.80, soc))
             deficit_cost = 1.0 if is_winter else 0.40
 
+            emhass_limits = self._resolve_emhass_battery_limits()
+
             payload = EmhassClient.build_mpc_payload(
                 pv_forecast=pv_forecast,
                 load_forecast=load_forecast,
@@ -1162,6 +1169,12 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 horizon=horizon,
                 cost_function=cost_func,
                 soc_deficit_cost=deficit_cost,
+                battery_charge_power_max=emhass_limits["battery_charge_power_max"],
+                battery_discharge_power_max=emhass_limits["battery_discharge_power_max"],
+                battery_nominal_energy_capacity_kwh=emhass_limits["battery_capacity_kwh"],
+                battery_max_soc=emhass_limits["battery_max_soc"],
+                allow_battery_export=emhass_limits["allow_battery_export"],
+                optimization_time_step=emhass_limits["optimization_time_step"],
             )
 
             _LOGGER.info("Starting EMHASS MPC optimization cycle (horizon: %d steps)", horizon)
@@ -1337,6 +1350,60 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._recommended_action = action
         self._recommended_reason = reason
         self._recommended_power_w = float(power_w)
+
+    def _resolve_emhass_battery_limits(self) -> dict[str, Any]:
+        """Resolve battery & inverter limits from config to keep EMHASS synchronized with SSE."""
+        def _pos_float(val: Any) -> float | None:
+            if val in (None, ""):
+                return None
+            try:
+                f = float(val)
+                return f if f > 0 else None
+            except (ValueError, TypeError):
+                return None
+
+        inv_type = str(self.config.get(CONF_INVERTER_TYPE, DEFAULT_INVERTER_TYPE)).lower()
+        charge_w = _pos_float(self.config.get(CONF_MAX_CHARGE_POWER_W))
+        discharge_w = _pos_float(self.config.get(CONF_MAX_DISCHARGE_POWER_W))
+
+        if inv_type == "deye":
+            volt_ent = self.config.get(CONF_DEYE_SENSOR_BATTERY_VOLTAGE)
+            nom_v = _pos_float(self.config.get(CONF_DEYE_BATTERY_NOMINAL_VOLTAGE)) or DEFAULT_DEYE_BATTERY_NOMINAL_VOLTAGE
+            volt = self._get_float_state(volt_ent, nom_v) if volt_ent else nom_v
+            if volt <= 0:
+                volt = nom_v
+            if charge_w is None:
+                cap_chg_a = _pos_float(self.config.get(CONF_DEYE_MAX_GRID_CHARGE_CURRENT))
+                if cap_chg_a is not None:
+                    charge_w = round(cap_chg_a * volt, 0)
+            if discharge_w is None:
+                cap_dis_a = _pos_float(self.config.get(CONF_DEYE_MAX_DISCHARGE_CURRENT))
+                if cap_dis_a is not None:
+                    discharge_w = round(cap_dis_a * volt, 0)
+        elif inv_type == "hoymiles":
+            rated_w = _pos_float(self.config.get(CONF_HOYMILES_RATED_POWER))
+            if rated_w is not None:
+                if charge_w is None:
+                    charge_w = rated_w
+                if discharge_w is None:
+                    discharge_w = rated_w
+
+        cap_kwh = _pos_float(self.config.get(CONF_BATTERY_CAPACITY_KWH))
+        max_soc = _pos_float(self.config.get(CONF_BATTERY_MAX_SOC))
+        allow_export = bool(self.config.get(CONF_ALLOW_BATTERY_EXPORT, DEFAULT_ALLOW_BATTERY_EXPORT))
+        try:
+            step_min = int(self.config.get(CONF_STEP_MINUTES, DEFAULT_STEP_MINUTES))
+        except (ValueError, TypeError):
+            step_min = DEFAULT_STEP_MINUTES
+
+        return {
+            "battery_charge_power_max": charge_w,
+            "battery_discharge_power_max": discharge_w,
+            "battery_capacity_kwh": cap_kwh,
+            "battery_max_soc": max_soc,
+            "allow_battery_export": allow_export,
+            "optimization_time_step": step_min if step_min > 0 else DEFAULT_STEP_MINUTES,
+        }
 
     async def async_enforce_plan(self) -> None:
         """Translate MPC forecast sensors into concrete inverter actions (blocked in observer mode)."""

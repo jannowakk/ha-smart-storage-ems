@@ -127,6 +127,8 @@ sys.path.insert(0, ".")
 from tests.test_emhass_payload import (
     test_build_mpc_payload_length_and_types,
     test_emhass_client_headers,
+    test_build_mpc_payload_battery_and_emhass_sync_params,
+    test_build_mpc_payload_omits_unset_optional_limits,
 )
 from tests.test_import_guard import (
     test_import_guard_triggers_when_exceeding_threshold,
@@ -189,6 +191,12 @@ if __name__ == "__main__":
 
     test_emhass_client_headers()
     print("✓ test_emhass_client_headers passed")
+
+    test_build_mpc_payload_battery_and_emhass_sync_params()
+    print("✓ test_build_mpc_payload_battery_and_emhass_sync_params passed")
+
+    test_build_mpc_payload_omits_unset_optional_limits()
+    print("✓ test_build_mpc_payload_omits_unset_optional_limits passed")
 
     test_import_guard_triggers_when_exceeding_threshold()
     print("✓ test_import_guard_triggers_when_exceeding_threshold passed")
