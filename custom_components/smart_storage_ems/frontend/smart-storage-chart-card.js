@@ -1266,6 +1266,12 @@ class SmartStorageChartCard extends _BaseHTMLElement {
           text-align: center;
           min-width: 0;
           box-sizing: border-box;
+          cursor: pointer;
+          transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .kpi-card:hover {
+          background: rgba(30, 41, 59, 0.8);
+          border-color: rgba(56, 189, 248, 0.45);
         }
         .kpi-label {
           font-size: 0.68rem;
@@ -1653,7 +1659,34 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     this._canvas.ontouchend = hidePointer;
     this._canvas.ontouchcancel = hidePointer;
 
+    const bindKpiClick = (valId, candidates) => {
+      const cardEl = this.content.querySelector(`#${valId}`)?.closest('.kpi-card');
+      if (!cardEl) return;
+      cardEl.onclick = () => {
+        const states = this._hass?.states || {};
+        const target = candidates.find((id) => id && states[id]);
+        if (target) this._fireMoreInfo(target);
+      };
+    };
+    bindKpiClick('kpiCharge', ['sensor.p_batt_forecast_next', 'sensor.p_batt_forecast']);
+    bindKpiClick('kpiDischarge', ['sensor.soc_batt_forecast_next', 'sensor.soc_batt_forecast']);
+    bindKpiClick('kpiSolar', ['sensor.p_pv_forecast_next', 'sensor.smart_storage_ems_solarsonar_48h_prognoza_pv', 'sensor.p_pv_forecast']);
+    bindKpiClick('kpiMinSoc', [
+      'sensor.smart_storage_ems_dynamiczny_min_soc_2',
+      'sensor.smart_storage_ems_next_dynamiczny_min_soc',
+      'sensor.smart_storage_ems_dynamiczny_min_soc',
+    ]);
+
     syncLegendUI();
+  }
+
+  _fireMoreInfo(entityId) {
+    if (!entityId) return;
+    this.dispatchEvent(new CustomEvent('hass-more-info', {
+      bubbles: true,
+      composed: true,
+      detail: { entityId },
+    }));
   }
 
   _extractData() {
