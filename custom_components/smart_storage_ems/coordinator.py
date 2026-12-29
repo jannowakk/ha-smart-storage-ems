@@ -2543,7 +2543,7 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             pass
 
         return {
-            "version": "1.8.5",
+            "version": "1.9.0",
             "timestamp": datetime.now().isoformat(),
             "operation_mode": self.operation_mode,
             "recommended_action": self._recommended_action,
