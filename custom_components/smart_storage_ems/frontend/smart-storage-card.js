@@ -360,25 +360,6 @@ class SmartStorageCard extends HTMLElement {
     const stormState = this._getState(stormId);
     const stormActive = stormState ? stormState.state === 'on' : false;
 
-    let powerBadgeBg = '#64748b';
-    let powerLabel = t.standby;
-
-    if (targetPower < -50) {
-      powerBadgeBg = '#16a34a';
-      powerLabel = `${t.charging} (${Math.abs(Math.round(targetPower))} W)`;
-    } else if (targetPower > 50) {
-      powerBadgeBg = '#0284c7';
-      powerLabel = `${t.selfUse} (${Math.round(targetPower)} W)`;
-    } else if (/auto|autokonsumpcja|self/i.test(String(statusVal || ''))) {
-      if (battPower > 50) {
-        powerBadgeBg = '#0284c7';
-        powerLabel = `${t.selfUse} (${Math.round(battPower)} W)`;
-      } else if (battPower < -50) {
-        powerBadgeBg = '#16a34a';
-        powerLabel = `${t.charging} (${Math.abs(Math.round(battPower))} W)`;
-      }
-    }
-
     let battPowerFormatted = `${Math.abs(Math.round(battPower))} W`;
     let battPowerColor = 'var(--ems-muted)';
     if (battPower < -50) {
@@ -835,7 +816,6 @@ class SmartStorageCard extends HTMLElement {
           </div>
           <div class="ems-badges-wrap">
             <span class="ems-status-badge ems-clickable" data-el="statusBadge"></span>
-            <span class="ems-power-badge" data-el="powerBadge"></span>
           </div>
         </div>
 
@@ -907,7 +887,6 @@ class SmartStorageCard extends HTMLElement {
       });
 
       this._els.statusBadge.addEventListener('click', () => this._fireMoreInfo(this._ids.statusId));
-      this._els.powerBadge.addEventListener('click', () => this._fireMoreInfo(this._ids.powerId));
       this._els.pvCard.addEventListener('click', () => this._fireMoreInfo(this._ids.pvId));
       this._els.loadCard.addEventListener('click', () => this._fireMoreInfo(this._ids.loadId));
       this._els.battCard.addEventListener('click', () => this._fireMoreInfo(this._ids.battPowerId));
@@ -972,14 +951,13 @@ class SmartStorageCard extends HTMLElement {
     if (versionStr) {
       els.ver.textContent = `v${versionStr}`;
       els.ver.style.display = '';
+      this._syncDocumentTitle(versionStr);
     } else {
       els.ver.style.display = 'none';
     }
 
     els.statusBadge.textContent = statusVal;
     els.statusBadge.classList.toggle('is-err', hasConfigError);
-    els.powerBadge.textContent = powerLabel;
-    els.powerBadge.style.backgroundColor = powerBadgeBg;
 
     if (this._lastErrorHtml !== configErrorHtml) {
       this._lastErrorHtml = configErrorHtml;
@@ -1021,6 +999,41 @@ class SmartStorageCard extends HTMLElement {
     els.stormLabel.textContent = t.stormReserve;
     if (!this._optResetTimer) {
       els.optBtn.textContent = t.optimizeNow;
+    }
+  }
+
+  _syncDocumentTitle(versionStr) {
+    if (!versionStr || !this.isConnected) return;
+    this._appliedTitleVersion = String(versionStr);
+    const apply = () => {
+      if (!this.isConnected || !this._appliedTitleVersion) return;
+      const prefix = `v${this._appliedTitleVersion} – `;
+      const cur = document.title || '';
+      if (cur.startsWith(prefix)) return;
+      const clean = cur.replace(/^v\d+\.\d+\.\d+[^\s]*\s+[–-]\s+/, '');
+      document.title = clean ? `${prefix}${clean}` : `v${this._appliedTitleVersion}`;
+    };
+    apply();
+    if (!this._titleObserver) {
+      const titleEl = document.querySelector('title');
+      if (titleEl) {
+        this._titleObserver = new MutationObserver(apply);
+        this._titleObserver.observe(titleEl, { childList: true, characterData: true, subtree: true });
+      }
+    }
+  }
+
+  disconnectedCallback() {
+    if (this._titleObserver) {
+      this._titleObserver.disconnect();
+      this._titleObserver = null;
+    }
+    if (this._appliedTitleVersion) {
+      const prefix = `v${this._appliedTitleVersion} – `;
+      if ((document.title || '').startsWith(prefix)) {
+        document.title = document.title.slice(prefix.length);
+      }
+      this._appliedTitleVersion = null;
     }
   }
 }

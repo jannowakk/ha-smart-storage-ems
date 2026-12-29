@@ -946,7 +946,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
   setConfig(config) {
     this.config = config || {};
     this._horizonHours = this.config.horizon_hours || 48;
-    this._viewTab = this.config.default_view || 'battery'; // 'battery', 'solar', 'prices', 'all'
+    this._viewTab = this.config.default_view || 'all'; // 'battery', 'solar', 'prices', 'all'
     this._zoomToday = false; // default false (full 48h horizon)
     this._applyTabVisibility(this._viewTab);
   }
@@ -1527,10 +1527,10 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         <!-- Tab Selection (Clean Views) & Zoom 24h -->
         <div class="tabs-row">
           <div class="tab-pills">
-            <button class="tab-btn active" data-tab="battery">${t.tabBattery}</button>
-            <button class="tab-btn" data-tab="solar">${t.tabSolar}</button>
-            <button class="tab-btn" data-tab="prices">${t.tabPrices}</button>
-            <button class="tab-btn" data-tab="all">${t.tabAll}</button>
+            <button class="tab-btn${this._viewTab === 'battery' ? ' active' : ''}" data-tab="battery">${t.tabBattery}</button>
+            <button class="tab-btn${this._viewTab === 'solar' ? ' active' : ''}" data-tab="solar">${t.tabSolar}</button>
+            <button class="tab-btn${this._viewTab === 'prices' ? ' active' : ''}" data-tab="prices">${t.tabPrices}</button>
+            <button class="tab-btn${this._viewTab === 'all' ? ' active' : ''}" data-tab="all">${t.tabAll}</button>
           </div>
           <div class="right-controls">
             <button class="zoom-btn" id="zoomToggleBtn" title="Przełącz widok 24h / 48h">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
