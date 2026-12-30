@@ -2704,7 +2704,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const vis = this._visibleSeries || {};
     const sync = !!this._syncTooltip;
     const showSoc = !sync || vis.soc || vis.min_soc;
-    const showBatt = !sync || vis.charging || vis.self_use || vis.export;
+    const showBatt = !sync || vis.charging || vis.self_use;
     const showGrid = !sync || vis.grid_import || vis.export || vis.expensive_import;
     const showPv = !sync || vis.pv;
     const showLoad = !sync || vis.load;
@@ -2712,7 +2712,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const showZoneTag = !sync || vis.tariff_zones;
     const showPeakTag = !sync || vis.expensive_import || vis.tariff_zones;
     const showRce = !sync || vis.rce;
-    const showReason = !sync || vis.charging || vis.self_use || vis.export || vis.soc;
+    const showReason = !sync || vis.charging || vis.self_use || vis.soc;
 
     let battVal = '0 W';
     let battColor = '#94a3b8';
