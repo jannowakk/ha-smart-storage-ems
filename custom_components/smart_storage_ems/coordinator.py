@@ -2476,12 +2476,21 @@ class SmartStorageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "severity": "warning",
                 "detail": "Sofar G3 wymaga podpięcia przycisku zatwierdzania Passive Mode (button_commit) oraz ustawienia Passive Timeout = Disabled w falowniku.",
             })
-        if plan_summary.get("optim_status") and str(plan_summary["optim_status"]).lower() not in ("optimal", "optymalny"):
-            auto_checks.append({
-                "id": "emhass_non_optimal",
-                "severity": "error",
-                "detail": f"EMHASS zwrócił status solvera '{plan_summary['optim_status']}' zamiast Optimal — sprawdź limity mocy/SoC w konfiguracji dodatku EMHASS.",
-            })
+        optim_status_raw = plan_summary.get("optim_status")
+        if optim_status_raw:
+            optim_status_low = str(optim_status_raw).strip().lower()
+            if optim_status_low == "optimal (relaxed)":
+                auto_checks.append({
+                    "id": "emhass_relaxed_optimal",
+                    "severity": "warning",
+                    "detail": f"EMHASS zwrócił status '{optim_status_raw}' (plan zrelaksowany po przekroczeniu limitu czasu solvera) — rozważ zwiększenie lp_solver_timeout w konfiguracji dodatku EMHASS.",
+                })
+            elif optim_status_low not in ("optimal", "optymalny", "optimal (incumbent)", "optimal_inaccurate"):
+                auto_checks.append({
+                    "id": "emhass_non_optimal",
+                    "severity": "error",
+                    "detail": f"EMHASS zwrócił status solvera '{optim_status_raw}' zamiast Optimal — sprawdź limity mocy/SoC w konfiguracji dodatku EMHASS.",
+                })
         if payload_summary and isinstance(payload_summary.get("buy_price_stats"), dict):
             if float(payload_summary["buy_price_stats"].get("max") or 0.0) <= 0.0:
                 auto_checks.append({
