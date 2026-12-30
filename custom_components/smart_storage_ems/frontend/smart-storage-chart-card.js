@@ -81,7 +81,7 @@ const CHART_I18N = {
     reasonHoldPeak: 'Trzyma baterię na droższy szczyt',
     reasonHoldPeakLowLoad: 'Pobór z sieci przy małej mocy — zachowuje baterię na większe obciążenie',
     reasonHoldReserve: 'Oszczędza zapas baterii',
-    reasonDischargeAvoid: 'Unika drogiego zakupu z sieci',
+    reasonDischargeAvoid: 'Unika drogiego zakupu',
     reasonDischargeForPv: 'Robi miejsce na nadwyżkę PV',
     reasonDischargeSelfUse: 'Autokonsumpcja (tania strefa)',
     reasonExportProfit: 'Sprzedaż z zyskiem (RCE > koszt)',
@@ -1133,6 +1133,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
           display: flex;
           align-items: center;
           gap: 6px;
+          flex-wrap: wrap;
         }
         .reason-badge {
           font-size: 0.68rem;
@@ -1178,29 +1179,33 @@ class SmartStorageChartCard extends _BaseHTMLElement {
           font-size: 0.66rem;
           color: #94a3b8;
         }
-        /* Two-bar price comparison for HOLD_FOR_PEAK */
+        /* Compact price comparison strip for HOLD_FOR_PEAK */
         .price-cmp {
           display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-        .price-cmp-row {
-          display: grid;
-          grid-template-columns: 96px 1fr 78px;
           align-items: center;
-          gap: 8px;
-          font-size: 0.69rem;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 6px 14px;
+          padding-top: 6px;
+          border-top: 1px solid rgba(148, 163, 184, 0.12);
+          font-size: 0.72rem;
+          font-variant-numeric: tabular-nums;
         }
-        .price-cmp-track {
-          height: 8px;
-          border-radius: 4px;
-          background: rgba(51, 65, 85, 0.75);
-          overflow: hidden;
+        .price-cmp-flow {
+          display: inline-flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
         }
-        .price-cmp-fill {
-          height: 100%;
-          border-radius: 4px;
-        }
+        .price-cmp-lbl { color: #94a3b8; }
+        .price-cmp-val { font-weight: 600; color: #e2e8f0; }
+        .price-cmp-arrow { color: #64748b; }
+        .price-cmp-peak { font-weight: 700; color: #fda4af; }
+        .price-cmp-save { font-weight: 600; color: #86efac; white-space: nowrap; }
+        .chart-wrapper.is-light .price-cmp-lbl { color: #64748b; }
+        .chart-wrapper.is-light .price-cmp-val { color: #0f172a; }
+        .chart-wrapper.is-light .price-cmp-peak { color: #dc2626; }
+        .chart-wrapper.is-light .price-cmp-save { color: #16a34a; }
         /* Health Pills Row above Chart */
         .health-pills-row {
           display: flex;
@@ -1886,6 +1891,13 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     }
   }
 
+  _formatPhasePower(ph) {
+    if (!ph || !['CHARGE', 'DISCHARGE', 'EXPORT'].includes(ph.type)) return '';
+    const avgW = ph.avgPowerW || 0;
+    if (avgW < 50) return '';
+    return avgW >= 1000 ? `${(avgW / 1000).toFixed(1)} kW` : `${Math.round(avgW)} W`;
+  }
+
   _formatReasonSummary(ph) {
     const t = this._t();
     const lang = this._lang();
@@ -1928,7 +1940,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       case 'DISCHARGE_AVOID_COST':
         return {
           text: m.estSaved !== null && m.estSaved !== undefined
-            ? `${t.reasonDischargeAvoid} (~${m.estSaved.toFixed(2)} ${curr})`
+            ? `${t.reasonDischargeAvoid} (${lang === 'en' ? 'saves' : 'oszczędność'} ~${m.estSaved.toFixed(2)} ${curr})`
             : t.reasonDischargeAvoid,
           tone: 'info',
         };
@@ -1995,6 +2007,91 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     }
   }
 
+  _renderPhaseDetailRow(ph) {
+    const isEn = this._lang() === 'en';
+    const curr = this._currency();
+    const fmtW = (w) => (w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W`);
+    const mins = (ph.startTime && ph.endTime)
+      ? Math.max(0, Math.round((ph.endTime.getTime() - ph.startTime.getTime()) / 60000))
+      : Math.round((ph.slotCount || 1) * 30);
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    const durStr = (h > 0 && m > 0) ? `${h}h ${m}m` : (h > 0 ? `${h}h` : `${m}m`);
+
+    const sep = '<span class="price-cmp-arrow">·</span>';
+    const item = (lbl, val, cls = 'price-cmp-val') =>
+      `<span class="price-cmp-lbl">${escapeHtml(lbl)}</span> <span class="${cls}">${escapeHtml(val)}</span>`;
+
+    const parts = [item(isEn ? 'Duration' : 'Czas', durStr)];
+    let rightHtml = '';
+
+    if (ph.type === 'CHARGE') {
+      parts.push(item(isEn ? 'Energy' : 'Energia', `${(ph.energyKwh || 0).toFixed(1)} kWh`));
+      if ((ph.peakPowerW || 0) >= 50) {
+        parts.push(item(isEn ? 'Peak' : 'Moc maks.', fmtW(ph.peakPowerW)));
+      }
+      const srcMap = isEn
+        ? { grid: 'Grid', pv: 'PV', mixed: 'Grid + PV' }
+        : { grid: 'Sieć', pv: 'PV', mixed: 'Sieć + PV' };
+      if (ph.chargeSource && srcMap[ph.chargeSource]) {
+        parts.push(item(isEn ? 'Source' : 'Źródło', srcMap[ph.chargeSource]));
+      }
+      if (ph.reasonCode === 'CHARGE_FOR_PV' && ph.reasonMeta?.pvSpacePct) {
+        rightHtml = `<span class="price-cmp-save">${escapeHtml(isEn ? 'PV headroom' : 'Miejsce na PV')}: +${ph.reasonMeta.pvSpacePct}%</span>`;
+      } else if (ph.chargeSource === 'pv' && (ph.pvKwh || 0) > 0.05) {
+        rightHtml = `<span class="price-cmp-save">${escapeHtml(isEn ? 'PV yield' : 'Produkcja PV')}: ${ph.pvKwh.toFixed(1)} kWh</span>`;
+      } else if (ph.avgBuyPrice !== null && ph.avgBuyPrice !== undefined) {
+        rightHtml = `<span class="price-cmp-lbl">${escapeHtml(isEn ? 'Tariff' : 'Taryfa')}: <span class="price-cmp-val">${ph.avgBuyPrice.toFixed(2)} ${escapeHtml(curr)}/kWh</span></span>`;
+      }
+    } else if (ph.type === 'DISCHARGE') {
+      parts.push(item(isEn ? 'Energy' : 'Energia', `${(ph.energyKwh || 0).toFixed(1)} kWh`));
+      if ((ph.peakPowerW || 0) >= 50) {
+        parts.push(item(isEn ? 'Peak' : 'Moc maks.', fmtW(ph.peakPowerW)));
+      }
+      if (ph.avgBuyPrice !== null && ph.avgBuyPrice !== undefined) {
+        rightHtml = `<span class="price-cmp-lbl">${escapeHtml(isEn ? 'Window tariff' : 'Taryfa w oknie')}: <span class="price-cmp-val">${ph.avgBuyPrice.toFixed(2)} ${escapeHtml(curr)}/kWh</span></span>`;
+      }
+    } else if (ph.type === 'EXPORT') {
+      parts.push(item(isEn ? 'Energy' : 'Energia', `${(ph.energyKwh || 0).toFixed(1)} kWh`));
+      if ((ph.peakPowerW || 0) >= 50) {
+        parts.push(item(isEn ? 'Peak' : 'Moc maks.', fmtW(ph.peakPowerW)));
+      }
+      if (ph.avgSellPrice !== null && ph.avgSellPrice !== undefined) {
+        rightHtml = `<span class="price-cmp-save">${escapeHtml(isEn ? 'Sell price' : 'Cena sprzedaży')}: ${ph.avgSellPrice.toFixed(2)} ${escapeHtml(curr)}/kWh</span>`;
+      }
+    } else if (ph.type === 'DEFICIT') {
+      parts.push(item(isEn ? 'Grid import' : 'Pobór z sieci', `${(ph.gridImportKwh || 0).toFixed(1)} kWh`));
+      if ((ph.avgGridImportW || 0) >= 50) {
+        parts.push(item(isEn ? 'Avg power' : 'Moc śr.', fmtW(ph.avgGridImportW)));
+      }
+      if (ph.avgBuyPrice !== null && ph.avgBuyPrice !== undefined) {
+        rightHtml = `<span class="price-cmp-peak">${escapeHtml(isEn ? 'Tariff' : 'Taryfa')}: ${ph.avgBuyPrice.toFixed(2)} ${escapeHtml(curr)}/kWh</span>`;
+      }
+    } else {
+      // HOLD (all variants) & IDLE: show what happens in this window
+      if ((ph.gridImportKwh || 0) >= 0.1) {
+        parts.push(item(isEn ? 'From grid' : 'Z sieci', `${ph.gridImportKwh.toFixed(1)} kWh`));
+      }
+      if ((ph.avgGridImportW || 0) >= 50) {
+        parts.push(item(isEn ? 'Avg power' : 'Moc śr.', fmtW(ph.avgGridImportW)));
+      } else if ((ph.pvKwh || 0) >= 0.2) {
+        parts.push(item('PV', `${ph.pvKwh.toFixed(1)} kWh`));
+      } else {
+        parts.push(item(isEn ? 'Min reserve' : 'Rezerwa min.', `${Math.round(ph.minSoc || 0)}%`));
+      }
+      if (ph.avgBuyPrice !== null && ph.avgBuyPrice !== undefined) {
+        rightHtml = `<span class="price-cmp-lbl">${escapeHtml(isEn ? 'Tariff' : 'Taryfa')}: <span class="price-cmp-val">${ph.avgBuyPrice.toFixed(2)} ${escapeHtml(curr)}/kWh</span></span>`;
+      }
+    }
+
+    return `
+      <div class="price-cmp">
+        <span class="price-cmp-flow">${parts.join(` ${sep} `)}</span>
+        ${rightHtml}
+      </div>
+    `;
+  }
+
   _renderPhaseDrawer(phases) {
     const drawer = this.content.querySelector('#phaseReasonDrawer');
     if (!drawer) return;
@@ -2027,56 +2124,12 @@ class SmartStorageChartCard extends _BaseHTMLElement {
 
     const summary = this._formatReasonSummary(ph);
     const timeRange = `${fmt(ph.startTime)}–${fmt(ph.endTime)}`;
-    const socFlow = `${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%`;
+    const powerRate = this._formatPhasePower(ph);
+    const socFlow = powerRate
+      ? `${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%, ${powerRate}`
+      : `${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%`;
 
-    let visualHtml = '';
-
-    // Visual A: Battery Capacity Split Bar for CHARGE phases stopping below 95%
-    if (ph.type === 'CHARGE' && ph.socEnd < 95 && (ph.reasonCode === 'CHARGE_FOR_PV' || ph.reasonCode === 'CHARGE_EXACT_FIT' || ph.reasonCode === 'CHARGE_FOR_PEAK' || ph.reasonCode === 'CHARGE_POWER_LIMIT')) {
-      const resPct = Math.max(0, Math.min(100, Math.round(ph.minSoc)));
-      const endPct = Math.max(resPct, Math.min(100, Math.round(ph.socEnd)));
-      const chargedPct = Math.max(0, endPct - resPct);
-      const remPct = Math.max(0, 100 - endPct);
-      const remLabel = ph.reasonCode === 'CHARGE_FOR_PV' ? t.drawerPvSpace : t.drawerUnused;
-      const remBg = ph.reasonCode === 'CHARGE_FOR_PV' ? 'rgba(250, 204, 21, 0.55)' : 'rgba(100, 116, 139, 0.35)';
-
-      visualHtml = `
-        <div class="cap-bar">
-          <div class="cap-seg" style="width: ${resPct}%; background: rgba(244, 63, 94, 0.55);">${resPct >= 14 ? `${resPct}%` : ''}</div>
-          <div class="cap-seg" style="width: ${chargedPct}%; background: #22c55e;">${chargedPct >= 14 ? `${endPct}%` : ''}</div>
-          <div class="cap-seg" style="width: ${remPct}%; background: ${remBg};">${remPct >= 16 ? `+${remPct}%` : ''}</div>
-        </div>
-        <div class="cap-legend">
-          <span><span class="dot" style="background: rgba(244,63,94,0.75);"></span> ${escapeHtml(t.drawerReserve)} (${resPct}%)</span>
-          <span><span class="dot" style="background: #22c55e;"></span> ${escapeHtml(t.drawerGridCharge)} (→ ${endPct}%)</span>
-          <span><span class="dot" style="background: ${ph.reasonCode === 'CHARGE_FOR_PV' ? '#facc15' : '#64748b'};"></span> ${escapeHtml(remLabel)} (${remPct}%)</span>
-        </div>
-      `;
-    }
-
-    // Visual B: Two-Bar Price Comparison for HOLD_FOR_PEAK
-    if (ph.reasonCode === 'HOLD_FOR_PEAK' && ph.reasonMeta && ph.reasonMeta.peakPrice > 0) {
-      const nowP = ph.reasonMeta.nowPrice || 0;
-      const peakP = ph.reasonMeta.peakPrice || 1;
-      const deltaP = ph.reasonMeta.deltaPrice || 0;
-      const nowW = Math.max(12, Math.min(100, Math.round((nowP / peakP) * 100)));
-
-      visualHtml = `
-        <div class="price-cmp">
-          <div class="price-cmp-row">
-            <span style="color: #94a3b8;">${escapeHtml(t.drawerNow)} (${escapeHtml(fmt(ph.startTime))})</span>
-            <div class="price-cmp-track"><div class="price-cmp-fill" style="width: ${nowW}%; background: #38bdf8;"></div></div>
-            <span style="text-align: right; font-weight: 600;">${nowP.toFixed(2)} ${escapeHtml(curr)}</span>
-          </div>
-          <div class="price-cmp-row">
-            <span style="color: #fcd34d;">${escapeHtml(t.drawerPeak)} (${escapeHtml(ph.reasonMeta.peakTime || '--:--')})</span>
-            <div class="price-cmp-track"><div class="price-cmp-fill" style="width: 100%; background: #f43f5e;"></div></div>
-            <span style="text-align: right; font-weight: 700; color: #fda4af;">${peakP.toFixed(2)} ${escapeHtml(curr)}</span>
-          </div>
-          <div style="font-size: 0.67rem; color: #86efac; text-align: right;">${escapeHtml(t.drawerSaves)}: +${deltaP.toFixed(2)} ${escapeHtml(curr)}/kWh</div>
-        </div>
-      `;
-    }
+    const visualHtml = this._renderPhaseDetailRow(ph);
 
     const nextDrawerHtml = `
       <div class="reason-top">
@@ -2126,7 +2179,11 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       const pctWidth = (ph.slotCount / totalSlots) * 100;
       const innerLabel = pctWidth >= 11 ? `${ph.socEnd.toFixed(0)}%` : '';
       const summary = this._formatReasonSummary(ph);
-      const titleAttr = `${fmt(ph.startTime)}–${fmt(ph.endTime)} · ${this._phaseLabel(ph.type)} (${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%) — ${summary.text}`;
+      const powerRate = this._formatPhasePower(ph);
+      const socPart = powerRate
+        ? `${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%, ${powerRate}`
+        : `${ph.socStart.toFixed(0)}% → ${ph.socEnd.toFixed(0)}%`;
+      const titleAttr = `${fmt(ph.startTime)}–${fmt(ph.endTime)} · ${this._phaseLabel(ph.type)} (${socPart}) — ${summary.text}`;
       const selClass = (this._selectedPhaseIdx === idx) ? ' selected' : '';
       html += `<div class="timeline-phase${selClass}" data-phase-idx="${idx}" style="flex: ${ph.slotCount}; background: ${color};" title="${escapeHtml(titleAttr)}">${escapeHtml(innerLabel)}</div>`;
     });
