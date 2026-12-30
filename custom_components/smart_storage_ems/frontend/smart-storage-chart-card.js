@@ -100,6 +100,9 @@ const CHART_I18N = {
     pinHold: 'Czeka na szczyt',
     legExpensiveImport: 'Drogi zakup (Szczyt)',
     legTariffZones: 'Strefy taryfowe',
+    ttSyncVisible: 'Tooltip: Widoczne',
+    ttSyncAll: 'Tooltip: Pełny',
+    ttSyncTitle: 'Koreluj tooltip z widocznymi elementami wykresu',
   },
   en: {
     defaultTitle: 'Smart Storage EMS: Battery Schedule & Forecasts',
@@ -196,6 +199,9 @@ const CHART_I18N = {
     pinHold: 'Holding for peak',
     legExpensiveImport: 'Peak Grid Import',
     legTariffZones: 'Tariff Zones',
+    ttSyncVisible: 'Tooltip: Visible',
+    ttSyncAll: 'Tooltip: Full',
+    ttSyncTitle: 'Sync tooltip with visible chart elements',
   },
 };
 
@@ -950,6 +956,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     this._horizonHours = this.config.horizon_hours || 48;
     this._viewTab = this.config.default_view || 'all'; // 'battery', 'solar', 'prices', 'all'
     this._zoomToday = false; // default false (full 48h horizon)
+    this._syncTooltip = this.config.sync_tooltip !== false;
     this._applyTabVisibility(this._viewTab);
   }
 
@@ -1562,6 +1569,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
             <button class="tab-btn${this._viewTab === 'all' ? ' active' : ''}" data-tab="all">${t.tabAll}</button>
           </div>
           <div class="right-controls">
+            <button class="zoom-btn${this._syncTooltip ? ' active' : ''}" id="tooltipSyncBtn" title="${escapeHtml(t.ttSyncTitle)}">${this._syncTooltip ? t.ttSyncVisible : t.ttSyncAll}</button>
             <button class="zoom-btn" id="zoomToggleBtn" title="Przełącz widok 24h / 48h">${this._zoomToday ? t.zoomToday : t.zoom48}</button>
             <div class="sub-info" id="chartHeaderSubtitle">
               ${t.horizonPrefix}
@@ -1652,6 +1660,16 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         this._zoomToday = !this._zoomToday;
         zoomBtn.textContent = this._zoomToday ? t.zoomToday : t.zoom48;
         this.render(true);
+      };
+    }
+
+    // Tooltip correlation toggle handler
+    const ttSyncBtn = this.content.querySelector('#tooltipSyncBtn');
+    if (ttSyncBtn) {
+      ttSyncBtn.onclick = () => {
+        this._syncTooltip = !this._syncTooltip;
+        ttSyncBtn.classList.toggle('active', this._syncTooltip);
+        ttSyncBtn.textContent = this._syncTooltip ? t.ttSyncVisible : t.ttSyncAll;
       };
     }
 
@@ -2683,6 +2701,19 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const datePart = point.time.toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'numeric' });
     const timeRangeStr = `${datePart} · ${fmt(point.time)}–${fmt(point.endTime)}`;
 
+    const vis = this._visibleSeries || {};
+    const sync = !!this._syncTooltip;
+    const showSoc = !sync || vis.soc || vis.min_soc;
+    const showBatt = !sync || vis.charging || vis.self_use || vis.export;
+    const showGrid = !sync || vis.grid_import || vis.export || vis.expensive_import;
+    const showPv = !sync || vis.pv;
+    const showLoad = !sync || vis.load;
+    const showTariff = !sync || vis.tariff || vis.tariff_zones;
+    const showZoneTag = !sync || vis.tariff_zones;
+    const showPeakTag = !sync || vis.expensive_import || vis.tariff_zones;
+    const showRce = !sync || vis.rce;
+    const showReason = !sync || vis.charging || vis.self_use || vis.export || vis.soc;
+
     let battVal = '0 W';
     let battColor = '#94a3b8';
     if (point.p_batt < -20) {
@@ -2696,9 +2727,9 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     let gridValHtml = '0 W';
     let gridColor = '#94a3b8';
     if (point.grid > 20) {
-      const peakTag = point.expensive_import ? ` <span style="color:#fda4af;">(${escapeHtml(t.zonePeak)})</span>` : '';
+      const peakTag = (point.expensive_import && showPeakTag) ? ` <span style="color:#fda4af;">(${escapeHtml(t.zonePeak)})</span>` : '';
       gridValHtml = `+${Math.round(point.grid)} W${peakTag}`;
-      gridColor = point.expensive_import ? '#fda4af' : '#fdba74';
+      gridColor = (point.expensive_import && showPeakTag) ? '#fda4af' : '#fdba74';
     } else if (point.grid < -20) {
       gridValHtml = `-${Math.round(Math.abs(point.grid))} W`;
       gridColor = '#fcd34d';
@@ -2706,39 +2737,50 @@ class SmartStorageChartCard extends _BaseHTMLElement {
 
     const zoneColorMap = { cheap: '#86efac', mid: '#cbd5e1', peak: '#fda4af', flat: '#cbd5e1' };
     const zoneTextMap = { cheap: t.zoneCheap, mid: t.zoneMid, peak: t.zonePeak, flat: '' };
-    const zText = zoneTextMap[point.priceZone] || '';
-    const zColor = zoneColorMap[point.priceZone] || '#cbd5e1';
+    const zText = showZoneTag ? (zoneTextMap[point.priceZone] || '') : '';
+    const zColor = showZoneTag ? (zoneColorMap[point.priceZone] || '#cbd5e1') : '#cbd5e1';
 
-    const tariffCell = (point.buy_price !== null && !isNaN(point.buy_price))
+    const battCell = showBatt
+      ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttBattPlan)}</span><span class="tt-v" style="color:${battColor};">${escapeHtml(battVal)}</span></div>`
+      : '';
+
+    const gridCell = showGrid
+      ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttGrid)}</span><span class="tt-v" style="color:${gridColor};">${gridValHtml}</span></div>`
+      : '';
+
+    const pvCell = showPv
+      ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttPv)}</span><span class="tt-v">${Math.round(point.pv)} W</span></div>`
+      : '';
+
+    const loadCell = showLoad
+      ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttLoad)}</span><span class="tt-v">${Math.round(point.load)} W</span></div>`
+      : '';
+
+    const tariffCell = (showTariff && point.buy_price !== null && !isNaN(point.buy_price))
       ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttBuy)}</span><span class="tt-v" style="color:${zColor};">${point.buy_price.toFixed(2)} ${escapeHtml(curr)}${zText ? ` · ${escapeHtml(zText)}` : ''}</span></div>`
       : '';
 
-    const rceCell = (point.sell_price !== null && !isNaN(point.sell_price))
+    const rceCell = (showRce && point.sell_price !== null && !isNaN(point.sell_price))
       ? `<div class="tt-row"><span class="tt-k">${escapeHtml(t.ttSell)}</span><span class="tt-v">${point.sell_price.toFixed(3)} ${escapeHtml(curr)}</span></div>`
       : '';
 
     const phase = this._planAnalysis?.slotPhaseMap?.[idx] || null;
     let reasonLine = '';
-    if (phase && phase.reasonCode && phase.reasonCode !== 'IDLE') {
+    if (showReason && phase && phase.reasonCode && phase.reasonCode !== 'IDLE') {
       const summary = this._formatReasonSummary(phase);
       reasonLine = `<div class="tt-reason">${escapeHtml(summary.text)}</div>`;
     }
 
     const socText = `${point.soc_start.toFixed(0)}% → ${point.soc_end.toFixed(0)}%`;
+    const socBadge = showSoc ? `<span class="tt-soc">SoC ${escapeHtml(socText)}</span>` : '';
+    const rowsHtml = `${battCell}${gridCell}${pvCell}${loadCell}${tariffCell}${rceCell}`;
 
     this._tooltip.innerHTML = `
       <div class="tt-head">
         <span>${escapeHtml(timeRangeStr)}</span>
-        <span class="tt-soc">SoC ${escapeHtml(socText)}</span>
+        ${socBadge}
       </div>
-      <div class="tt-grid">
-        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttBattPlan)}</span><span class="tt-v" style="color:${battColor};">${escapeHtml(battVal)}</span></div>
-        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttGrid)}</span><span class="tt-v" style="color:${gridColor};">${gridValHtml}</span></div>
-        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttPv)}</span><span class="tt-v">${Math.round(point.pv)} W</span></div>
-        <div class="tt-row"><span class="tt-k">${escapeHtml(t.ttLoad)}</span><span class="tt-v">${Math.round(point.load)} W</span></div>
-        ${tariffCell}
-        ${rceCell}
-      </div>
+      ${rowsHtml ? `<div class="tt-grid">${rowsHtml}</div>` : ''}
       ${reasonLine}
     `;
 
