@@ -99,6 +99,7 @@ const CHART_I18N = {
     pinPvCap: 'Miejsce na PV',
     pinHold: 'Czeka na szczyt',
     legExpensiveImport: 'Drogi zakup (Szczyt)',
+    legTariffZones: 'Strefy taryfowe',
   },
   en: {
     defaultTitle: 'Smart Storage EMS: Battery Schedule & Forecasts',
@@ -194,6 +195,7 @@ const CHART_I18N = {
     pinPvCap: 'Room for PV',
     pinHold: 'Holding for peak',
     legExpensiveImport: 'Peak Grid Import',
+    legTariffZones: 'Tariff Zones',
   },
 };
 
@@ -953,6 +955,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
 
   _applyTabVisibility(tab) {
     this._viewTab = tab;
+    const allowZones = this.config?.show_tariff_zones !== false;
+    const allowExpensive = this.config?.show_expensive_import !== false;
     if (tab === 'battery') {
       this._visibleSeries = {
         charging: true,
@@ -965,6 +969,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         min_soc: true,
         tariff: false,
         rce: false,
+        tariff_zones: allowZones,
+        expensive_import: allowExpensive,
       };
     } else if (tab === 'solar') {
       this._visibleSeries = {
@@ -978,6 +984,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         min_soc: false,
         tariff: false,
         rce: false,
+        tariff_zones: false,
+        expensive_import: false,
       };
     } else if (tab === 'prices') {
       this._visibleSeries = {
@@ -991,6 +999,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         min_soc: false,
         tariff: true,
         rce: true,
+        tariff_zones: allowZones,
+        expensive_import: allowExpensive,
       };
     } else {
       // 'all'
@@ -1005,12 +1015,25 @@ class SmartStorageChartCard extends _BaseHTMLElement {
         min_soc: true,
         tariff: true,
         rce: true,
+        tariff_zones: allowZones,
+        expensive_import: allowExpensive,
       };
+    }
+    if (Array.isArray(this.config?.hidden_series)) {
+      this.config.hidden_series.forEach((k) => {
+        if (k in this._visibleSeries) this._visibleSeries[k] = false;
+      });
     }
   }
 
   getCardSize() {
     return 6;
+  }
+
+  getGridOptions() {
+    return {
+      columns: 'full',
+    };
   }
 
   _initCanvas() {
@@ -1586,6 +1609,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
           <div class="legend-item" data-series="min_soc"><div class="legend-dash" style="border-top-color: #d32f2f;"></div> ${t.legMinSoc}</div>
           <div class="legend-item" data-series="tariff"><div class="legend-line" style="background: #ab47bc;"></div> ${escapeHtml(t.legTariff)} (${escapeHtml(curr)}/kWh)</div>
           <div class="legend-item" data-series="rce"><div class="legend-line" style="background: #00bcd4;"></div> ${t.legRce} (${curr}/kWh)</div>
+          <div class="legend-item" data-series="tariff_zones"><div class="legend-box" style="background: rgba(34, 197, 94, 0.35); border: 1px solid rgba(34, 197, 94, 0.7);"></div> ${escapeHtml(t.legTariffZones)}</div>
+          <div class="legend-item" data-series="expensive_import"><div class="legend-box" style="background: #f43f5e;"></div> ${escapeHtml(t.legExpensiveImport)}</div>
         </div>
         <div id="emsVersionFooter" style="text-align: right; font-size: 0.68rem; color: rgba(148, 163, 184, 0.48); margin-top: 6px; letter-spacing: 0.02em;"></div>
       </div>
@@ -2316,9 +2341,9 @@ class SmartStorageChartCard extends _BaseHTMLElement {
 
     this._plotParams = { padLeft, padRight, padTop, padBottom, plotW, plotH, minPower, maxPower, powerRange };
 
-    // 0. Always-on Cheap Tariff Background Bands (for variable tariffs)
+    // 0. Tariff Background Bands (cheap zone + boundary + "Tania" label, toggleable via tariff_zones)
     const hasCheapBands = points.some(p => p.priceZone === 'cheap');
-    if (hasCheapBands) {
+    if (this._visibleSeries.tariff_zones && hasCheapBands) {
       let bandStart = -1;
       for (let i = 0; i <= points.length; i++) {
         const isCheap = i < points.length && points[i].priceZone === 'cheap';
@@ -2413,8 +2438,8 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       const priceCeil = Math.max(maxPrice * 1.15, 0.5);
       const getYPrice = (price) => padTop + plotH - ((price - minPrice) / (priceCeil - minPrice)) * (plotH * 0.42);
 
-      // Subtle purple background column for peak/higher-cost buy zones when tariff series is active
-      if (vis.tariff && validBuyPrices.length > 0) {
+      // Subtle purple background column for peak/higher-cost buy zones when tariff & tariff_zones are active
+      if (vis.tariff_zones && vis.tariff && validBuyPrices.length > 0) {
         const minBuy = Math.min(...validBuyPrices);
         const maxBuy = Math.max(...validBuyPrices);
         if (maxBuy > minBuy) {
@@ -2504,19 +2529,21 @@ class SmartStorageChartCard extends _BaseHTMLElement {
       });
     }
 
-    // 2A. Expensive Peak Grid Import Warning Bars (always visible when expensive_import occurs)
-    points.forEach((p, idx) => {
-      if (p.expensive_import) {
-        const xLeft = getXEdge(idx);
-        const xRight = getXEdge(idx + 1);
-        const wSeg = Math.max(1, xRight - xLeft);
-        const yTop = getYPower(p.grid_import);
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
-        ctx.fillRect(xLeft, yTop, wSeg, yZero - yTop);
-        ctx.fillStyle = '#f43f5e';
-        ctx.fillRect(xLeft, yTop, wSeg, 2);
-      }
-    });
+    // 2A. Expensive Peak Grid Import Warning Bars (toggleable via expensive_import)
+    if (vis.expensive_import) {
+      points.forEach((p, idx) => {
+        if (p.expensive_import) {
+          const xLeft = getXEdge(idx);
+          const xRight = getXEdge(idx + 1);
+          const wSeg = Math.max(1, xRight - xLeft);
+          const yTop = getYPower(p.grid_import);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+          ctx.fillRect(xLeft, yTop, wSeg, yZero - yTop);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(xLeft, yTop, wSeg, 2);
+        }
+      });
+    }
 
     // 2B. Grid Import Curve
     if (vis.grid_import) {
