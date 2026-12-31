@@ -28,6 +28,25 @@ from .base import BaseInverter
 
 _LOGGER = logging.getLogger(__name__)
 
+# Case-insensitive option preferences when CONF_DEYE_SWITCH_GRID_CHARGE points to a select entity
+# (e.g. ha-solarman `select.inverter_program_1_charging` with options: disabled, grid, generator, both)
+DEYE_GRID_CHARGE_SELECT_ON_OPTIONS: tuple[str, ...] = (
+    "grid",
+    "grid charge",
+    "grid_charge",
+    "enabled",
+    "enable",
+    "on",
+    "true",
+)
+DEYE_GRID_CHARGE_SELECT_OFF_OPTIONS: tuple[str, ...] = (
+    "disabled",
+    "disable",
+    "off",
+    "none",
+    "false",
+)
+
 
 class DeyeInverter(BaseInverter):
     """Driver for Deye / SunSynk Hybrid Inverters via high-level Home Assistant entities."""
@@ -286,6 +305,47 @@ class DeyeInverter(BaseInverter):
         _LOGGER.error("Deye: Failed to verify number %s -> %.1f A after 2 attempts", entity_id, value)
         return False
 
+    async def _async_set_grid_charge(self, turn_on: bool) -> bool:
+        """Enable or disable grid charging via either switch.* or select.* (e.g. program_1_charging)."""
+        entity_id = self._switch_grid_charge
+        if not entity_id:
+            return False
+
+        if not entity_id.startswith("select."):
+            return await self._async_set_switch(entity_id, turn_on)
+
+        state = self.hass.states.get(entity_id)
+        if not state:
+            _LOGGER.warning("Deye: Grid charge select entity %s not found in Home Assistant", entity_id)
+            return False
+
+        available_options = state.attributes.get("options") or []
+        prefs = DEYE_GRID_CHARGE_SELECT_ON_OPTIONS if turn_on else DEYE_GRID_CHARGE_SELECT_OFF_OPTIONS
+
+        target_option: str | None = None
+        if available_options:
+            lower_map = {str(opt).strip().lower(): str(opt) for opt in available_options}
+            for pref in prefs:
+                if pref in lower_map:
+                    target_option = lower_map[pref]
+                    break
+            if target_option is None:
+                _LOGGER.error(
+                    "Deye: Grid charge select %s has no matching %s option in %r; refusing write",
+                    entity_id,
+                    "ON" if turn_on else "OFF",
+                    available_options,
+                )
+                return False
+        else:
+            target_option = "grid" if turn_on else "disabled"
+
+        if str(state.state).strip().lower() == target_option.strip().lower():
+            _LOGGER.debug("Deye: Grid charge select %s already %s", entity_id, state.state)
+            return False
+
+        return await self._async_set_select(entity_id, [target_option])
+
     async def async_on_offgrid(self) -> None:
         """Emergency Off-Grid hook: immediately unlock discharge current if frozen at 0A."""
         if self._number_discharge_current:
@@ -306,7 +366,7 @@ class DeyeInverter(BaseInverter):
                 await self._async_set_number(
                     self._number_discharge_current, restore_current, deadband=1.0, force=True
                 )
-        await self._async_set_switch(self._switch_grid_charge, False)
+        await self._async_set_grid_charge(False)
 
     async def async_hold_battery(self) -> None:
         """Put battery into standby (EPS-safe ToU SOC = 100% if enabled, else discharge current = 0A)."""
@@ -320,7 +380,7 @@ class DeyeInverter(BaseInverter):
                         self._last_tou_soc = cur_soc
                 except (ValueError, TypeError):
                     pass
-            await self._async_set_switch(self._switch_grid_charge, False)
+            await self._async_set_grid_charge(False)
             await self._async_set_number(self._number_tou_soc, 100.0, deadband=1.0, force=False)
             return
 
@@ -338,7 +398,7 @@ class DeyeInverter(BaseInverter):
 
         await self._async_set_number(self._number_discharge_current, 0.0, deadband=0.5, force=False)
         # Disable forced grid charging switch if active
-        await self._async_set_switch(self._switch_grid_charge, False)
+        await self._async_set_grid_charge(False)
 
     async def async_self_consumption(self) -> None:
         """Put inverter into normal self-consumption (preserve user's discharge cap and Zero Export mode)."""
@@ -379,7 +439,7 @@ class DeyeInverter(BaseInverter):
                 restore_current = self._get_restore_discharge_current()
                 await self._async_set_number(self._number_discharge_current, restore_current, deadband=2.0)
         # 3. Ensure grid charging switch is off during standard self-consumption
-        await self._async_set_switch(self._switch_grid_charge, False)
+        await self._async_set_grid_charge(False)
         # 4. Preserve user's Zero Export mode (Zero Export To Load vs Zero Export To CT)
         if self._select_work_mode:
             current_state = self.hass.states.get(self._select_work_mode)
@@ -439,7 +499,7 @@ class DeyeInverter(BaseInverter):
                     pass
             await self._async_set_number(self._number_tou_soc, 100.0, deadband=1.0, force=False)
         # 2. Enable Grid Charge switch
-        await self._async_set_switch(self._switch_grid_charge, True)
+        await self._async_set_grid_charge(True)
         # 3. Set grid charge current
         await self._async_set_number(self._number_charge_current, target_amperes, deadband=2.0)
 
@@ -449,7 +509,7 @@ class DeyeInverter(BaseInverter):
         _LOGGER.info("Deye: Executing EXPORT TO GRID (%d W -> %.1f A)", power_w, target_amperes)
 
         # 1. Disable grid charge & unfreeze ToU SOC if active
-        await self._async_set_switch(self._switch_grid_charge, False)
+        await self._async_set_grid_charge(False)
         if self._use_tou_soc_hold():
             restore_soc = max(10.0, min(90.0, float(self.dynamic_min_soc_pct)))
             await self._async_set_number(self._number_tou_soc, restore_soc, deadband=1.0, force=False)

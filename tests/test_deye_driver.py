@@ -729,3 +729,138 @@ def test_deye_hold_to_charge_restores_discharge_current_no_attribute_error():
         {"entity_id": "number.deye_max_discharge_current", "value": 350.0},
         blocking=True,
     )
+
+
+def test_deye_grid_charge_select_program_1_charging_lifecycle():
+    """select.inverter_program_1_charging (disabled/grid/generator/both) works across all modes."""
+    from unittest.mock import patch
+
+    hass = MagicMock()
+    st_select = MagicMock()
+    st_select.state = "disabled"
+    st_select.attributes = {"options": ["disabled", "grid", "generator", "both"]}
+
+    st_tou = MagicMock()
+    st_tou.state = "20.0"
+
+    st_chg = MagicMock()
+    st_chg.state = "50.0"
+    st_chg.attributes = {"max": 240.0}
+
+    st_dis = MagicMock()
+    st_dis.state = "120.0"
+    st_dis.attributes = {"max": 240.0}
+
+    st_mode = MagicMock()
+    st_mode.state = "Zero Export To CT"
+    st_mode.attributes = {"options": ["Export First", "Zero Export To Load", "Zero Export To CT"]}
+
+    states = {
+        "select.inverter_program_1_charging": st_select,
+        "number.inverter_program_1_soc": st_tou,
+        "number.inverter_battery_grid_charging_current": st_chg,
+        "number.inverter_battery_max_discharging_current": st_dis,
+        "select.inverter_work_mode": st_mode,
+    }
+
+    async def fake_call(domain, service, data, blocking=True):
+        eid = data["entity_id"]
+        if domain == "select" and service == "select_option":
+            states[eid].state = data["option"]
+        elif domain == "number" and service == "set_value":
+            states[eid].state = str(data["value"])
+
+    hass.services.async_call = AsyncMock(side_effect=fake_call)
+    hass.states.get = MagicMock(side_effect=lambda e: states.get(e))
+
+    config = {
+        CONF_DEYE_SELECT_WORK_MODE: "select.inverter_work_mode",
+        CONF_DEYE_SWITCH_GRID_CHARGE: "select.inverter_program_1_charging",
+        CONF_DEYE_NUMBER_CHARGE_CURRENT: "number.inverter_battery_grid_charging_current",
+        CONF_DEYE_NUMBER_DISCHARGE_CURRENT: "number.inverter_battery_max_discharging_current",
+        CONF_DEYE_HOLD_MODE: DEYE_HOLD_MODE_TOU_SOC,
+        CONF_DEYE_NUMBER_TOU_SOC: "number.inverter_program_1_soc",
+        CONF_DEYE_BATTERY_NOMINAL_VOLTAGE: 51.2,
+        CONF_BASE_MIN_SOC: 0.20,
+    }
+    inv = DeyeInverter(hass, config)
+
+    with patch("custom_components.smart_storage_ems.inverters.deye.asyncio.sleep", new_callable=AsyncMock):
+        # 1. Force charge -> select 'grid' + ToU SOC 100%
+        asyncio.run(inv.async_charge_battery(3500))
+        assert st_select.state == "grid"
+        assert float(st_tou.state) == 100.0
+
+        # 2. Idempotency: calling force charge again with same power must NOT write again
+        writes_before = inv.write_count
+        asyncio.run(inv.async_charge_battery(3500))
+        assert inv.write_count == writes_before
+
+        # 3. HOLD (EPS-safe ToU SOC) -> select 'disabled' + ToU SOC stays 100%
+        asyncio.run(inv.async_hold_battery())
+        assert st_select.state == "disabled"
+        assert float(st_tou.state) == 100.0
+
+        # 4. Self-consumption -> keeps 'disabled' + restores ToU SOC to 20%
+        asyncio.run(inv.async_self_consumption())
+        assert st_select.state == "disabled"
+        assert float(st_tou.state) == 20.0
+
+        # 5. Off-Grid safety while charging -> forces 'disabled'
+        st_select.state = "grid"
+        asyncio.run(inv.async_on_offgrid())
+        assert st_select.state == "disabled"
+
+
+def test_deye_grid_charge_select_case_insensitive_and_invalid_guard():
+    """Verify case-insensitive matching ('Grid'/'Disabled') and refusal on unrelated select."""
+    from unittest.mock import patch
+
+    hass = MagicMock()
+    st_cap = MagicMock()
+    st_cap.state = "Disabled"
+    st_cap.attributes = {"options": ["Disabled", "Grid", "Generator", "Both"]}
+
+    st_bad = MagicMock()
+    st_bad.state = "Alpha"
+    st_bad.attributes = {"options": ["Alpha", "Beta"]}
+
+    async def fake_call(domain, service, data, blocking=True):
+        if data["entity_id"] == "select.deye_p1":
+            st_cap.state = data["option"]
+
+    hass.services.async_call = AsyncMock(side_effect=fake_call)
+    hass.states.get = MagicMock(
+        side_effect=lambda e: st_cap if e == "select.deye_p1" else (st_bad if e == "select.wrong" else None)
+    )
+
+    with patch("custom_components.smart_storage_ems.inverters.deye.asyncio.sleep", new_callable=AsyncMock):
+        inv_ok = DeyeInverter(hass, {CONF_DEYE_SWITCH_GRID_CHARGE: "select.deye_p1"})
+        assert asyncio.run(inv_ok._async_set_grid_charge(True)) is True
+        assert st_cap.state == "Grid"
+        assert asyncio.run(inv_ok._async_set_grid_charge(False)) is True
+        assert st_cap.state == "Disabled"
+
+        # Invalid select entity: must refuse write cleanly (0 writes)
+        inv_bad = DeyeInverter(hass, {CONF_DEYE_SWITCH_GRID_CHARGE: "select.wrong"})
+        assert asyncio.run(inv_bad._async_set_grid_charge(True)) is False
+        assert asyncio.run(inv_bad._async_set_grid_charge(False)) is False
+        assert inv_bad.write_count == 0
+
+
+def test_deye_grid_charge_select_contract_accepts_select_and_switch():
+    """EntityContract for deye_switch_grid_charge must accept both switch.* and select.*."""
+    from custom_components.smart_storage_ems.contracts import CONTRACT_REGISTRY
+
+    contract = next(c for c in CONTRACT_REGISTRY if c.conf_key == CONF_DEYE_SWITCH_GRID_CHARGE)
+    assert "switch" in contract.expected_ha_domains
+    assert "select" in contract.expected_ha_domains
+
+    hass = MagicMock()
+    st = MagicMock()
+    st.state = "disabled"
+    st.attributes = {"options": ["disabled", "grid", "generator", "both"]}
+    st.last_updated = None
+    hass.states.get = MagicMock(return_value=st)
+    _, res = contract.validate(hass, {CONF_DEYE_SWITCH_GRID_CHARGE: "select.inverter_program_1_charging"})
+    assert res.status == "OK", f"Expected OK, got {res}"

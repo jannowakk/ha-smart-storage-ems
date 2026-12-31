@@ -237,7 +237,7 @@ def _build_inverter_actuators_schema_dict(inv_type: str, data: dict[str, Any]) -
                 vol.Optional(
                     CONF_DEYE_SWITCH_GRID_CHARGE,
                     description={"suggested_value": data.get(CONF_DEYE_SWITCH_GRID_CHARGE) or None},
-                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="switch")),
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain=["switch", "select"])),
                 vol.Optional(
                     CONF_DEYE_SWITCH_SELL_SOLAR,
                     description={"suggested_value": data.get(CONF_DEYE_SWITCH_SELL_SOLAR) or None},

@@ -640,7 +640,7 @@ CONTRACT_REGISTRY: list[EntityContract] = [
         domain_type=DomainType.BINARY,
         is_critical=True,
         applicable_inverters=[INVERTER_TYPE_DEYE],
-        expected_ha_domains=["switch"],
+        expected_ha_domains=["switch", "select"],
     ),
     EntityContract(
         conf_key=CONF_DEYE_SELECT_WORK_MODE,

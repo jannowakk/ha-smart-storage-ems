@@ -345,6 +345,9 @@ if __name__ == "__main__":
         test_external_min_soc_sensor_storm_fallback_and_mpc_trigger,
         test_config_flow_safe_float_and_zero_static_sell_price,
         test_deye_hold_to_charge_restores_discharge_current_no_attribute_error,
+        test_deye_grid_charge_select_program_1_charging_lifecycle,
+        test_deye_grid_charge_select_case_insensitive_and_invalid_guard,
+        test_deye_grid_charge_select_contract_accepts_select_and_switch,
     )
     test_deye_power_to_amperes_conversion()
     test_deye_hold_battery()
@@ -363,7 +366,10 @@ if __name__ == "__main__":
     test_external_min_soc_sensor_storm_fallback_and_mpc_trigger()
     test_config_flow_safe_float_and_zero_static_sell_price()
     test_deye_hold_to_charge_restores_discharge_current_no_attribute_error()
-    print("✓ TestDeyeDriver (ToU SOC hold + dynamic Min SoC restore, select RestoreEntity, flat weekend econ, external Min SoC, Issue #6 safe_float) passed")
+    test_deye_grid_charge_select_program_1_charging_lifecycle()
+    test_deye_grid_charge_select_case_insensitive_and_invalid_guard()
+    test_deye_grid_charge_select_contract_accepts_select_and_switch()
+    print("✓ TestDeyeDriver (ToU SOC hold + dynamic Min SoC restore, select program_1_charging, select RestoreEntity, flat weekend econ, external Min SoC, Issue #6 safe_float) passed")
 
     from tests.test_hoymiles_driver import (
         test_hoymiles_power_to_percent,
