@@ -70,6 +70,7 @@ class SmartStorageCard extends HTMLElement {
     if (!this.content) {
       this.style.display = 'block';
       this.style.width = '100%';
+      this.style.overflowAnchor = 'none';
       const card = document.createElement('ha-card');
       card.style.display = 'block';
       card.style.width = '100%';
@@ -77,8 +78,10 @@ class SmartStorageCard extends HTMLElement {
       card.style.border = 'none';
       card.style.boxShadow = 'none';
       card.style.overflow = 'hidden';
+      card.style.overflowAnchor = 'none';
       this.content = document.createElement('div');
       this.content.style.width = '100%';
+      this.content.style.overflowAnchor = 'none';
       card.appendChild(this.content);
       this.appendChild(card);
     }

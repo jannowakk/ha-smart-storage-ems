@@ -278,6 +278,8 @@ class SmartStorageDiagnosticCard extends HTMLElement {
     if (!this.content) {
       this.style.display = 'block';
       this.style.width = '100%';
+      this.style.overflowAnchor = 'none';
+      this.style.contain = 'layout style';
       const card = document.createElement('ha-card');
       this._card = card;
       card.style.display = 'block';
@@ -286,8 +288,10 @@ class SmartStorageDiagnosticCard extends HTMLElement {
       card.style.border = 'none';
       card.style.boxShadow = 'none';
       card.style.overflow = 'hidden';
+      card.style.overflowAnchor = 'none';
       this.content = document.createElement('div');
       this.content.style.width = '100%';
+      this.content.style.overflowAnchor = 'none';
       card.appendChild(this.content);
       this.appendChild(card);
     }

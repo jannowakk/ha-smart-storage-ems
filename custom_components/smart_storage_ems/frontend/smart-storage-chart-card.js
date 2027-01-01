@@ -256,7 +256,7 @@ const SmartStoragePlanAnalyzer = {
     return diffs[Math.floor(diffs.length / 2)];
   },
 
-  classifyPriceZones(points) {
+  classifyPriceZones(points, tariffMode = '') {
     const valid = points
       .map(p => p.buy_price)
       .filter(v => v !== null && v !== undefined && !isNaN(v));
@@ -267,6 +267,9 @@ const SmartStoragePlanAnalyzer = {
     const maxPrice = Math.max(...valid);
     const spread = maxPrice - minPrice;
     if (spread < 0.05) {
+      if (/^G1[23]/i.test(String(tariffMode || ''))) {
+        return { tariffType: 'all_cheap', minPrice, maxPrice, spread };
+      }
       return { tariffType: 'flat', minPrice, maxPrice, spread };
     }
     return { tariffType: 'variable', minPrice, maxPrice, spread };
@@ -278,7 +281,7 @@ const SmartStoragePlanAnalyzer = {
     }
     const dtHours = this.computeDtHours(rawPoints);
     const dtMs = dtHours * 3600000.0;
-    const priceStats = this.classifyPriceZones(rawPoints);
+    const priceStats = this.classifyPriceZones(rawPoints, options.tariffMode);
     const liveSoc = (typeof options.liveSocPct === 'number' && !isNaN(options.liveSocPct)) ? options.liveSocPct : null;
 
     const points = rawPoints.map((p, idx) => {
@@ -293,7 +296,9 @@ const SmartStoragePlanAnalyzer = {
       }
 
       let priceZone = 'flat';
-      if (priceStats.tariffType === 'variable' && p.buy_price !== null && p.buy_price !== undefined && !isNaN(p.buy_price)) {
+      if (priceStats.tariffType === 'all_cheap' && p.buy_price !== null && p.buy_price !== undefined && !isNaN(p.buy_price)) {
+        priceZone = 'cheap';
+      } else if (priceStats.tariffType === 'variable' && p.buy_price !== null && p.buy_price !== undefined && !isNaN(p.buy_price)) {
         const norm = (p.buy_price - priceStats.minPrice) / priceStats.spread;
         if (norm <= 0.25) priceZone = 'cheap';
         else if (norm <= 0.65) priceZone = 'mid';
@@ -434,7 +439,7 @@ const SmartStoragePlanAnalyzer = {
 
     const visCount = Math.min(fullPoints.length, Math.max(1, displayCount || fullPoints.length));
     const displayPoints = fullPoints.slice(0, visCount);
-    const priceStats = this.classifyPriceZones(displayPoints);
+    const priceStats = this.classifyPriceZones(displayPoints, options.tariffMode);
 
     // 1. Compute Health KPIs on displayed horizon
     let expensiveImportKwh = 0;
@@ -533,7 +538,7 @@ const SmartStoragePlanAnalyzer = {
 
     // 3. Deterministic Reason Engine (looks ahead across fullPoints 48h!)
     const fullTypes = fullPoints.map(p => this._classifySlot(p));
-    const fullPriceStats = this.classifyPriceZones(fullPoints);
+    const fullPriceStats = this.classifyPriceZones(fullPoints, options.tariffMode);
 
     for (const ph of phases) {
       if (ph.type === 'CHARGE') {
@@ -842,6 +847,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     this._hass = hass;
     const t = this._t();
     if (!this.content) {
+      this.style.overflowAnchor = 'none';
       this._card = document.createElement('ha-card');
       this._card.style.background = 'linear-gradient(160deg, #0b1222 0%, #111c33 55%, #0f172a 100%)';
       this._card.style.border = '1px solid rgba(56, 189, 248, 0.24)';
@@ -1853,7 +1859,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const maxChgAttr = parseFloat(statusEntity?.attributes?.max_charge_power_w);
     const maxChargePowerW = (!isNaN(maxChgAttr) && maxChgAttr > 200) ? maxChgAttr : null;
 
-    const enriched = SmartStoragePlanAnalyzer.enrichPoints(dataPoints, { liveSocPct });
+    const enriched = SmartStoragePlanAnalyzer.enrichPoints(dataPoints, { liveSocPct, tariffMode });
 
     return {
       dataPoints: enriched.points,
@@ -2279,6 +2285,7 @@ class SmartStorageChartCard extends _BaseHTMLElement {
     const analysis = SmartStoragePlanAnalyzer.analyzePlan(dataPoints, displayPoints.length, {
       rte,
       maxChargePowerW,
+      tariffMode,
     });
     this._planAnalysis = analysis;
 

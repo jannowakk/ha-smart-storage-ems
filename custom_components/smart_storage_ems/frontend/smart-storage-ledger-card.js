@@ -229,10 +229,12 @@ class SmartStorageLedgerCard extends HTMLElement {
   _build() {
     this.style.display = "block";
     this.style.width = "100%";
+    this.style.overflowAnchor = "none";
 
     this._card = document.createElement("ha-card");
     this._card.style.display = "block";
     this._card.style.width = "100%";
+    this._card.style.overflowAnchor = "none";
     this._card.style.background = "transparent";
     this._card.style.border = "none";
     this._card.style.boxShadow = "none";
