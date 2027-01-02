@@ -1,0 +1,37 @@
+name: "🎫 Eskalacja z Asystenta AI (L2) / Support Escalation"
+description: "Przekaż sprawę z czatbota wsparcia L1 z numerem Ticket ID / Escalate a case from L1 Support Bot"
+title: "[L2]: "
+labels: ["support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ten formularz służy do przekazania sprawy z asystenta wsparcia L1.
+        Jeśli rozmowa i raport diagnostyczny zostały już zapisane w czatbocie, wystarczy numer **Ticket ID** i krótka uwaga.
+
+  - type: input
+    id: ticket_id
+    attributes:
+      label: "Numer zgłoszenia z czatbota (Ticket ID)"
+      description: "Wygenerowany po kliknięciu „Umów kontakt bezpośredni (L2)”."
+      placeholder: "np. SSE-20270102-A1B2C3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: "Krótki opis problemu / uwaga dla autora"
+      description: "Co dokładnie się dzieje, o której godzinie wystąpił objaw i czego nie udało się rozwiązać z botem."
+      placeholder: "Np. O 13:00 przy nadwyżce PV magazyn stał w Standby..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: support_report
+    attributes:
+      label: "Dodatkowy raport „Kopiuj dla supportu” lub zrzuty ekranu (opcjonalnie)"
+      description: "Jeśli nie wrzucałeś jeszcze raportu w czatbocie, wklej go tutaj lub przeciągnij zrzuty ekranu wykresu 48h / karty Autodiagnostyka."
+      render: text
+    validations:
+      required: false
